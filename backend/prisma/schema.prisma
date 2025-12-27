@@ -562,3 +562,235 @@ enum WeatherCondition {
   EXTREME     // Extreme weather
 }
 
+// ============================================
+// BOOSTER 2.0 - Predictive ML Service Models (Phase 4)
+// ============================================
+
+model DemandPrediction {
+  id              String      @id @default(uuid())
+  
+  // Prediction target
+  region          String      // Geographic region or zone
+  regionLat       Float?
+  regionLng       Float?
+  
+  // Time period
+  predictionDate  DateTime    // Date of prediction
+  dayOfWeek       Int         // 0-6
+  hourOfDay       Int?        // 0-23 for hourly predictions
+  
+  // Predicted values
+  predictedDemand     Float   // Number of shipments expected
+  predictedVolume     Float   // Volume in m3
+  predictedWeight     Float   // Weight in kg
+  confidenceScore     Float   // 0-1 confidence level
+  
+  // Cargo type breakdown
+  cargoTypeBreakdown  Json?   // {"perishable": 0.3, "general": 0.5, ...}
+  
+  // Model info
+  modelVersion        String  @default("v1.0")
+  modelAccuracy       Float?  // Historical accuracy of this model
+  featureImportance   Json?   // Feature importance scores
+  
+  // Actual values (filled after the fact for model improvement)
+  actualDemand        Float?
+  actualVolume        Float?
+  actualWeight        Float?
+  predictionError     Float?  // Calculated error for learning
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([region, predictionDate])
+  @@index([predictionDate])
+  @@index([modelVersion])
+}
+
+model FleetPositionRecommendation {
+  id              String      @id @default(uuid())
+  
+  // Target vehicle/fleet
+  vehicleId       String?     // Specific vehicle or null for fleet-wide
+  vehicleType     VehicleType
+  
+  // Recommended position
+  recommendedRegion   String
+  recommendedLat      Float
+  recommendedLng      Float
+  currentRegion       String?
+  currentLat          Float?
+  currentLng          Float?
+  
+  // Prediction basis
+  expectedDemandScore Float   // 0-100 demand score for region
+  expectedWaitTime    Int     // Minutes until next load
+  competitorDensity   Float   // 0-1 competitor presence
+  
+  // Economic analysis
+  potentialRevenue    Float?  // Estimated revenue opportunity
+  repositionCost      Float?  // Cost to reposition
+  netBenefit          Float?  // Net benefit of repositioning
+  
+  // Timing
+  recommendedArrival  DateTime
+  validUntil          DateTime
+  
+  // Status
+  status              RecommendationStatus @default(PENDING)
+  acceptedAt          DateTime?
+  executedAt          DateTime?
+  actualWaitTime      Int?    // For learning
+  
+  // Model info
+  modelVersion        String  @default("v1.0")
+  confidenceScore     Float
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([vehicleType, recommendedRegion])
+  @@index([status])
+  @@index([recommendedArrival])
+}
+
+model AnomalyDetection {
+  id              String      @id @default(uuid())
+  
+  // Entity with anomaly
+  entityType      EntityType  // What type of entity has the anomaly
+  entityId        String      // ID of the entity
+  
+  // Anomaly details
+  anomalyType     AnomalyType
+  severity        AnomalySeverity
+  description     String
+  
+  // Detection data
+  expectedValue   Float?      // What was expected
+  actualValue     Float?      // What was observed
+  deviationScore  Float       // How many std devs from norm (z-score)
+  
+  // Context
+  detectedAt      DateTime    @default(now())
+  context         Json?       // Additional context data
+  
+  // Location if applicable
+  latitude        Float?
+  longitude       Float?
+  
+  // Resolution
+  status          AnomalyStatus @default(DETECTED)
+  acknowledgedAt  DateTime?
+  resolvedAt      DateTime?
+  resolution      String?
+  falsePositive   Boolean     @default(false)
+  
+  // Model info
+  modelVersion    String      @default("v1.0")
+  confidenceScore Float
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@index([entityType, entityId])
+  @@index([anomalyType])
+  @@index([severity])
+  @@index([status])
+  @@index([detectedAt])
+}
+
+model ETAPrediction {
+  id              String      @id @default(uuid())
+  
+  // Route/shipment reference
+  shipmentId      String?
+  routeId         String?
+  
+  // Origin and destination
+  origin          String
+  destination     String
+  originLat       Float?
+  originLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
+  
+  // Prediction inputs
+  departureTime       DateTime
+  vehicleType         VehicleType
+  cargoWeightKg       Float?
+  weatherCondition    WeatherCondition @default(CLEAR)
+  trafficCondition    TrafficCondition @default(NORMAL)
+  
+  // Predictions
+  predictedDuration   Int         // Minutes
+  predictedArrival    DateTime
+  confidenceInterval  Int         // +/- minutes
+  confidenceScore     Float       // 0-1
+  
+  // Breakdown
+  baselineDuration    Int         // Without conditions
+  trafficImpact       Int         // Additional minutes from traffic
+  weatherImpact       Int         // Additional minutes from weather
+  historicalAdjust    Int         // Adjustment from historical data
+  
+  // Actual values (for learning)
+  actualDuration      Int?
+  actualArrival       DateTime?
+  predictionError     Int?        // Minutes difference
+  
+  // Model info
+  modelVersion        String      @default("v1.0")
+  featuresUsed        Json?       // Features used in prediction
+  
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  
+  @@index([shipmentId])
+  @@index([routeId])
+  @@index([departureTime])
+  @@index([origin, destination])
+}
+
+enum RecommendationStatus {
+  PENDING     // Recommendation created
+  ACCEPTED    // User accepted recommendation
+  REJECTED    // User rejected recommendation
+  EXECUTED    // Recommendation was executed
+  EXPIRED     // Recommendation expired
+}
+
+enum EntityType {
+  SHIPMENT
+  VEHICLE
+  DRIVER
+  ROUTE
+  CARGO
+  USER
+}
+
+enum AnomalyType {
+  DELAY           // Unusual delay
+  ROUTE_DEVIATION // Vehicle off expected route
+  SPEED           // Unusual speed (too fast or slow)
+  FUEL_CONSUMPTION // Abnormal fuel usage
+  TEMPERATURE     // Temperature anomaly (refrigerated)
+  IDLE_TIME       // Excessive idle time
+  LOCATION        // Unexpected location
+  PATTERN         // Pattern anomaly
+}
+
+enum AnomalySeverity {
+  LOW         // Minor anomaly, informational
+  MEDIUM      // Notable anomaly, should review
+  HIGH        // Significant anomaly, action needed
+  CRITICAL    // Critical anomaly, immediate action
+}
+
+enum AnomalyStatus {
+  DETECTED        // Just detected
+  ACKNOWLEDGED    // User acknowledged
+  INVESTIGATING   // Under investigation
+  RESOLVED        // Issue resolved
+  DISMISSED       // Dismissed as not relevant
+}

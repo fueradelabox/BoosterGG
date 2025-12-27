@@ -11,6 +11,7 @@ import iotRoutes from './routes/iot.routes.js';
 import matchingRoutes from './routes/matching.routes.js';
 import carbonRoutes from './routes/carbon.routes.js';
 import routingRoutes from './routes/routing.routes.js';
+import predictiveRoutes from './routes/predictive.routes.js';
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use('/api/iot', iotRoutes);
 app.use('/api/matching', matchingRoutes);  // Booster 2.0: Smart Matching Engine
 app.use('/api/carbon', carbonRoutes);      // Booster 2.0: Carbon Footprint Engine
 app.use('/api/routes', routingRoutes);     // Booster 2.0: AI Route Optimizer
+app.use('/api/predictions', predictiveRoutes); // Booster 2.0: Predictive ML Service
 
 // 404 handler
 app.use((_req, res) => {
