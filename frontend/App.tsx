@@ -36,6 +36,9 @@ const AvailableRequestsPage = lazy(() => import('./pages/AvailableRequestsPage')
 const CarrierDashboard = lazy(() => import('./pages/CarrierDashboard'));
 const CarrierCompanyDashboard = lazy(() => import('./pages/CarrierCompanyDashboard'));
 const CarrierIndependentDashboard = lazy(() => import('./pages/CarrierIndependentDashboard'));
+// Driver / Owner workflow
+const DriverDashboard = lazy(() => import('./pages/DriverDashboard'));
+const OwnerDriverDashboard = lazy(() => import('./pages/OwnerDriverDashboard'));
 
 
 const App: React.FC = () => {
@@ -78,6 +81,9 @@ const App: React.FC = () => {
                       <Route path="/carrier-dashboard" element={<CarrierDashboard />} />
                       <Route path="/carrier-company" element={<CarrierCompanyDashboard />} />
                       <Route path="/carrier-independent" element={<CarrierIndependentDashboard />} />
+                      {/* Driver / Owner Routes */}
+                      <Route path="/driver-dashboard" element={<DriverDashboard />} />
+                      <Route path="/owner-driver-dashboard" element={<OwnerDriverDashboard />} />
                       <Route path="/settings" element={<SettingsPage />} />
 
                       {/* Old path redirects */}

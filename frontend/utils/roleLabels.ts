@@ -96,3 +96,53 @@ export const ROLE_SELECT_OPTIONS = REGISTRABLE_ROLES.map((role) => ({
     label: ROLE_LABELS[role].label,
     icon: ROLE_LABELS[role].icon,
 }));
+
+// =============================================================================
+// TransportRole Labels (for Carrier differentiation)
+// =============================================================================
+
+export type TransportRoleKey = 'OWNER' | 'DRIVER' | 'OWNER_DRIVER';
+
+interface TransportRoleTranslation {
+    label: string;
+    labelShort: string;
+    description: string;
+    icon: string;
+}
+
+export const TRANSPORT_ROLE_LABELS: Record<TransportRoleKey, TransportRoleTranslation> = {
+    OWNER: {
+        label: 'Dueño de Vehículo',
+        labelShort: 'Dueño',
+        description: 'Soy dueño del vehículo pero no conduzco',
+        icon: '🔑',
+    },
+    DRIVER: {
+        label: 'Conductor',
+        labelShort: 'Conductor',
+        description: 'Trabajo como conductor para una empresa',
+        icon: '🚗',
+    },
+    OWNER_DRIVER: {
+        label: 'Dueño-Conductor',
+        labelShort: 'Dueño-Conductor',
+        description: 'Soy dueño del vehículo y también conduzco',
+        icon: '🚛',
+    },
+};
+
+export const getTransportRoleLabel = (role: TransportRoleKey): string => {
+    return TRANSPORT_ROLE_LABELS[role]?.label || role;
+};
+
+export const getTransportRoleIcon = (role: TransportRoleKey): string => {
+    return TRANSPORT_ROLE_LABELS[role]?.icon || '👤';
+};
+
+export const TRANSPORT_ROLE_OPTIONS = Object.entries(TRANSPORT_ROLE_LABELS).map(([key, val]) => ({
+    value: key as TransportRoleKey,
+    label: val.label,
+    description: val.description,
+    icon: val.icon,
+}));
+
