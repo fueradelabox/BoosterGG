@@ -227,7 +227,7 @@ export async function verifyCertificate(req: Request, res: Response) {
  * Get global carbon stats
  * GET /api/carbon/stats
  */
-export async function getGlobalStats(req: Request, res: Response) {
+export async function getGlobalStats(_req: Request, res: Response) {
     try {
         const stats = await carbonService.getGlobalCarbonStats();
 

@@ -1,5 +1,5 @@
 import prisma from '../config/database.js';
-import { VehicleType, VehicleAvailability } from '@prisma/client';
+import { VehicleType, VehicleAvailability, MatchStatus } from '@prisma/client';
 
 // ============================================
 // GLEC Framework Emission Factors

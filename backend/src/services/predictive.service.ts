@@ -578,7 +578,7 @@ export async function detectAnomaly(input: AnomalyInput) {
             expectedValue,
             actualValue,
             deviationScore: zScore,
-            context: context || {},
+            context: (context || {}) as any,
             latitude,
             longitude,
             status: 'DETECTED',

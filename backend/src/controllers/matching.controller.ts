@@ -43,7 +43,7 @@ export async function findMatches(req: Request, res: Response) {
  * Get all available empty legs
  * GET /api/matching/empty-legs
  */
-export async function getEmptyLegs(req: Request, res: Response) {
+export async function getEmptyLegs(_req: Request, res: Response) {
     try {
         const emptyLegs = await matchingService.findEmptyLegs();
 
@@ -163,7 +163,7 @@ export async function rejectMatch(req: Request, res: Response) {
  * Get carbon impact summary
  * GET /api/matching/carbon-impact
  */
-export async function getCarbonImpact(req: Request, res: Response) {
+export async function getCarbonImpact(_req: Request, res: Response) {
     try {
         const summary = await matchingService.getCarbonImpactSummary();
 
