@@ -25,12 +25,22 @@ model User {
   avatarUrl         String?
   certifications    String[] // Array of certifications
   
+  // Carrier-specific fields
+  carrierType       CarrierType?     // COMPANY o INDEPENDENT
+  transportRole     TransportRole?   // OWNER, DRIVER, OWNER_DRIVER
+  parentCompanyId   String?          // Si es conductor de una empresa
+  parentCompany     User?            @relation("CompanyDrivers", fields: [parentCompanyId], references: [id])
+  companyDrivers    User[]           @relation("CompanyDrivers")
+  
   // Relations
   cargoOffers       CargoOffer[]
   vehicles          Vehicle[]
   alerts            Alert[]
   blockchainEvents  BlockchainEvent[]
   esgCertificates   ESGCertificate[]
+  serviceRequests   ServiceRequest[] @relation("ShipperRequests")
+  serviceOffers     ServiceOffer[]   @relation("CarrierOffers")
+  assignedServices  ServiceRequest[] @relation("AssignedDriver")
   
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -38,12 +48,32 @@ model User {
   @@index([username])
   @@index([email])
   @@index([role])
+  @@index([carrierType])
+  @@index([parentCompanyId])
 }
 
+// ========================================
+// ROLE & USER TYPE ENUMS
+// ========================================
+
 enum Role {
-  Admin
-  Shipper
-  Carrier
+  Admin           // Administrador de plataforma
+  Shipper         // Generador de carga
+  Carrier         // Transportista (empresa o independiente)
+  Driver          // Conductor (solo ejecuta viajes)
+  ESGCertifier    // Certificador de huella de carbono
+  BoosterOperator // Operador interno de Booster
+}
+
+enum CarrierType {
+  COMPANY         // Empresa de transporte con múltiples vehículos
+  INDEPENDENT     // Transportista independiente
+}
+
+enum TransportRole {
+  OWNER           // Dueño del vehículo (puede o no conducir)
+  DRIVER          // Solo conductor (no es dueño)
+  OWNER_DRIVER    // Dueño que también conduce
 }
 
 enum UserStatus {
@@ -794,3 +824,148 @@ enum AnomalyStatus {
   RESOLVED        // Issue resolved
   DISMISSED       // Dismissed as not relevant
 }
+
+// ========================================
+// SERVICE REQUEST & OFFER MODELS (Booster 2.0 Workflow)
+// ========================================
+
+// Requerimiento de transporte creado por el Shipper
+model ServiceRequest {
+  id                  String   @id @default(uuid())
+  
+  // Información del envío
+  origin              String
+  originLat           Float?
+  originLng           Float?
+  destination         String
+  destinationLat      Float?
+  destinationLng      Float?
+  
+  // Detalles de la carga
+  cargoType           String
+  cargoDescription    String?
+  weightKg            Float
+  volumeM3            Float
+  specialRequirements String[] // refrigerado, frágil, peligroso, etc.
+  
+  // Fechas
+  pickupDate          DateTime
+  pickupTimeWindow    String?  // "08:00-12:00"
+  deliveryDate        DateTime
+  deliveryTimeWindow  String?  // "14:00-18:00"
+  
+  // Condiciones
+  paymentTerms        PaymentTerms  @default(PAYMENT_30_DAYS)
+  budgetMin           Float?
+  budgetMax           Float?
+  currency            String        @default("CLP")
+  
+  // Estado
+  status              ServiceRequestStatus @default(OPEN)
+  expiresAt           DateTime?
+  
+  // Ubicación en tiempo real (cuando está en tránsito)
+  currentLat          Float?
+  currentLng          Float?
+  currentLocation     String?
+  lastLocationUpdate  DateTime?
+  
+  // Relaciones
+  shipperId           String
+  shipper             User     @relation("ShipperRequests", fields: [shipperId], references: [id])
+  offers              ServiceOffer[]
+  acceptedOfferId     String?  @unique
+  acceptedOffer       ServiceOffer? @relation("AcceptedOffer", fields: [acceptedOfferId], references: [id])
+  assignedDriverId    String?
+  assignedDriver      User?    @relation("AssignedDriver", fields: [assignedDriverId], references: [id])
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([shipperId])
+  @@index([status])
+  @@index([pickupDate])
+  @@index([origin])
+  @@index([destination])
+}
+
+// Oferta de servicio creada por el Carrier
+model ServiceOffer {
+  id                  String   @id @default(uuid())
+  
+  // Precio y condiciones
+  proposedPrice       Float
+  currency            String   @default("CLP")
+  deliveryConditions  String?  // Condiciones de entrega
+  paymentConditions   String?  // Condiciones de pago propuestas
+  
+  // Vehículo y conductor
+  vehicleId           String?
+  vehicleType         VehicleType
+  vehicleDescription  String?
+  driverId            String?
+  driverName          String?
+  
+  // Información adicional
+  estimatedPickup     DateTime?
+  estimatedDelivery   DateTime?
+  notes               String?
+  
+  // Métricas de sostenibilidad
+  estimatedEmissions  Float?   // kg CO2e
+  carbonScore         Float?   // 0-100
+  
+  // Estado
+  status              ServiceOfferStatus @default(PENDING)
+  
+  // Relaciones
+  requestId           String
+  request             ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  carrierId           String
+  carrier             User     @relation("CarrierOffers", fields: [carrierId], references: [id])
+  acceptedRequest     ServiceRequest? @relation("AcceptedOffer")
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  expiresAt           DateTime?
+  
+  @@index([requestId])
+  @@index([carrierId])
+  @@index([status])
+}
+
+// Estados del requerimiento de servicio
+enum ServiceRequestStatus {
+  OPEN              // Abierto para ofertas
+  PENDING_OFFERS    // Esperando ofertas
+  REVIEWING_OFFERS  // Shipper revisando ofertas
+  OFFER_ACCEPTED    // Oferta aceptada, pendiente inicio
+  IN_PROGRESS       // Servicio en ejecución (conductor en camino o cargando)
+  IN_TRANSIT        // En tránsito
+  DELIVERED         // Entregado
+  COMPLETED         // Completado y cerrado
+  CANCELLED         // Cancelado
+  EXPIRED           // Expirado sin ofertas aceptadas
+}
+
+// Estados de la oferta
+enum ServiceOfferStatus {
+  PENDING           // Pendiente de revisión
+  VIEWED            // Vista por el shipper
+  SHORTLISTED       // Preseleccionada
+  ACCEPTED          // Aceptada
+  REJECTED          // Rechazada
+  EXPIRED           // Expirada
+  WITHDRAWN         // Retirada por el carrier
+}
+
+// Términos de pago
+enum PaymentTerms {
+  IMMEDIATE         // Pago inmediato
+  PAYMENT_15_DAYS   // Pago a 15 días
+  PAYMENT_30_DAYS   // Pago a 30 días
+  PAYMENT_45_DAYS   // Pago a 45 días
+  PAYMENT_60_DAYS   // Pago a 60 días
+  ON_DELIVERY       // Pago contra entrega
+}
+

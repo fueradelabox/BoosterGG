@@ -28,6 +28,11 @@ const CarbonDashboardPage = lazy(() => import('./pages/CarbonDashboardPage')); /
 const RouteOptimizerPage = lazy(() => import('./pages/RouteOptimizerPage')); // Booster 2.0
 const PredictiveAnalyticsPage = lazy(() => import('./pages/PredictiveAnalyticsPage')); // Booster 2.0
 const FleetPage = lazy(() => import('./pages/FleetPage')); // Carrier-specific
+// Shipper workflow
+const CreateShipmentRequestPage = lazy(() => import('./pages/CreateShipmentRequestPage'));
+const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage'));
+// Carrier workflow
+const AvailableRequestsPage = lazy(() => import('./pages/AvailableRequestsPage'));
 
 const App: React.FC = () => {
   return (
@@ -61,6 +66,11 @@ const App: React.FC = () => {
                       <Route path="/routes" element={<RouteOptimizerPage />} />
                       <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
                       <Route path="/fleet" element={<FleetPage />} />
+                      {/* Shipper Workflow */}
+                      <Route path="/create-request" element={<CreateShipmentRequestPage />} />
+                      <Route path="/my-requests" element={<MyRequestsPage />} />
+                      {/* Carrier Workflow */}
+                      <Route path="/opportunities" element={<AvailableRequestsPage />} />
                       <Route path="/settings" element={<SettingsPage />} />
 
                       {/* Old path redirects */}

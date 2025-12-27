@@ -25,30 +25,32 @@ if (!GOOGLE_MAPS_API_KEY) {
 
 export const NAV_ITEMS = [
   // Todos los usuarios autenticados
-  { name: 'Inicio', path: '/', icon: 'HouseIcon', description: 'Volver a la página principal de bienvenida.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Guest'] },
-  { name: 'Panel', path: '/dashboard', icon: 'DashboardIcon', description: 'Visualiza métricas clave y actividades recientes.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
+  { name: 'Inicio', path: '/', icon: 'HouseIcon', description: 'Página principal.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Guest'] },
+  { name: 'Panel', path: '/dashboard', icon: 'DashboardIcon', description: 'Métricas y actividades recientes.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
 
-  // Shipper: Gestión de cargas y envíos
-  { name: 'Mis Envíos', path: '/shipments', icon: 'PackageIconPhosphor', description: 'Realiza seguimiento en tiempo real de tus envíos.', allowedRoles: ['Admin', 'Shipper'] },
-  { name: 'Crear Carga', path: '/loads', icon: 'TruckIconPhosphor', description: 'Crea ofertas de carga y encuentra transportistas.', allowedRoles: ['Admin', 'Shipper'] },
+  // Shipper: Flujo completo de transporte
+  { name: 'Nuevo Envío', path: '/create-request', icon: 'PackageIconPhosphor', description: 'Crea un requerimiento de transporte.', allowedRoles: ['Admin', 'Shipper'], isNew: true },
+  { name: 'Mis Requerimientos', path: '/my-requests', icon: 'TruckIconPhosphor', description: 'Gestiona requerimientos y ofertas.', allowedRoles: ['Admin', 'Shipper'], isNew: true },
+  { name: 'Seguimiento', path: '/shipments', icon: 'RouteIcon', description: 'Seguimiento de envíos en tiempo real.', allowedRoles: ['Admin', 'Shipper'] },
 
-  // Carrier: Gestión de flota y oportunidades
-  { name: 'Mi Flota', path: '/fleet', icon: 'TruckIconPhosphor', description: 'Gestiona tus vehículos y disponibilidad.', allowedRoles: ['Admin', 'Carrier'], isNew: true },
-  { name: 'Oportunidades', path: '/loads', icon: 'PackageIconPhosphor', description: 'Encuentra cargas disponibles para tu flota.', allowedRoles: ['Carrier'] },
+  // Carrier: Flujo completo de transporte
+  { name: 'Oportunidades', path: '/opportunities', icon: 'ZapIcon', description: 'Encuentra cargas disponibles.', allowedRoles: ['Admin', 'Carrier'], isNew: true },
+  { name: 'Mi Flota', path: '/fleet', icon: 'TruckIconPhosphor', description: 'Gestiona tus vehículos.', allowedRoles: ['Admin', 'Carrier'] },
+  { name: 'Mis Servicios', path: '/loads', icon: 'PackageIconPhosphor', description: 'Servicios activos y completados.', allowedRoles: ['Carrier'] },
 
-  // Booster 2.0 Features - diferenciados por rol
-  { name: 'Smart Matching', path: '/matching', icon: 'LinkIcon', description: 'Matching inteligente de carga con vehículos.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
-  { name: 'Huella Carbono', path: '/carbon', icon: 'LeafIcon', description: 'Dashboard de sostenibilidad con certificaciones ESG.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  // Booster 2.0 Features
+  { name: 'Smart Matching', path: '/matching', icon: 'LinkIcon', description: 'Matching inteligente de carga.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  { name: 'Huella Carbono', path: '/carbon', icon: 'LeafIcon', description: 'Dashboard de sostenibilidad.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
   { name: 'Rutas IA', path: '/routes', icon: 'RouteIcon', description: 'Optimización de rutas con IA.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
-  { name: 'Predicciones', path: '/predictions', icon: 'BrainIcon', description: 'Analytics predictivo con ML.', allowedRoles: ['Admin'], isNew: true },
+  { name: 'Predicciones', path: '/predictions', icon: 'BrainIcon', description: 'Analytics predictivo ML.', allowedRoles: ['Admin'], isNew: true },
 
   // Comunes
-  { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Revisa alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
+  { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
   { name: 'Análisis', path: '/analytics', icon: 'ChartLineIcon', description: 'Métricas de rendimiento.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
 
-  // Admin only
-  { name: 'Usuarios', path: '/settings', icon: 'GearIcon', description: 'Administra usuarios y configuración.', allowedRoles: ['Admin'] },
-  { name: 'Configuración', path: '/settings', icon: 'GearIcon', description: 'Configuración de tu perfil.', allowedRoles: ['Shipper', 'Carrier'] },
+  // Configuración
+  { name: 'Usuarios', path: '/settings', icon: 'GearIcon', description: 'Administra usuarios.', allowedRoles: ['Admin'] },
+  { name: 'Configuración', path: '/settings', icon: 'GearIcon', description: 'Mi perfil.', allowedRoles: ['Shipper', 'Carrier'] },
 ];
 
 export const DEFAULT_ERROR_MESSAGE = "Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.";
