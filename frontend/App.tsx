@@ -33,6 +33,10 @@ const CreateShipmentRequestPage = lazy(() => import('./pages/CreateShipmentReque
 const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage'));
 // Carrier workflow
 const AvailableRequestsPage = lazy(() => import('./pages/AvailableRequestsPage'));
+const CarrierDashboard = lazy(() => import('./pages/CarrierDashboard'));
+const CarrierCompanyDashboard = lazy(() => import('./pages/CarrierCompanyDashboard'));
+const CarrierIndependentDashboard = lazy(() => import('./pages/CarrierIndependentDashboard'));
+
 
 const App: React.FC = () => {
   return (
@@ -71,6 +75,9 @@ const App: React.FC = () => {
                       <Route path="/my-requests" element={<MyRequestsPage />} />
                       {/* Carrier Workflow */}
                       <Route path="/opportunities" element={<AvailableRequestsPage />} />
+                      <Route path="/carrier-dashboard" element={<CarrierDashboard />} />
+                      <Route path="/carrier-company" element={<CarrierCompanyDashboard />} />
+                      <Route path="/carrier-independent" element={<CarrierIndependentDashboard />} />
                       <Route path="/settings" element={<SettingsPage />} />
 
                       {/* Old path redirects */}

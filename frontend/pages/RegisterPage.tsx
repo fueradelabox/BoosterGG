@@ -83,10 +83,53 @@ const RegisterPage: React.FC = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label htmlFor="companyName" className={labelStyle}>Nombre de la Empresa</label>
+                                    <label htmlFor="companyName" className={labelStyle}>
+                                        {formData.role === 'Carrier' ? 'Nombre / Razón Social' : 'Nombre de la Empresa'}
+                                    </label>
                                     <input type="text" id="companyName" name="companyName" value={formData.companyName} onChange={handleInputChange} className={inputStyle} required />
                                 </div>
                             </div>
+                            {formData.role === 'Carrier' && (
+                                <div>
+                                    <label className={labelStyle}>Tipo de Transportista</label>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+                                        <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${(formData as any).carrierType === 'INDEPENDENT' || !(formData as any).carrierType
+                                                ? 'border-green-500 bg-green-500/10'
+                                                : 'border-[#40474f] hover:border-[#5a6270]'
+                                            }`}>
+                                            <input
+                                                type="radio"
+                                                name="carrierType"
+                                                value="INDEPENDENT"
+                                                checked={(formData as any).carrierType === 'INDEPENDENT' || !(formData as any).carrierType}
+                                                onChange={handleInputChange}
+                                                className="mt-1"
+                                            />
+                                            <div>
+                                                <p className="text-white font-medium">🚛 Independiente</p>
+                                                <p className="text-[#a2abb3] text-sm">Tengo mi propio vehículo y realizo servicios personalmente.</p>
+                                            </div>
+                                        </label>
+                                        <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${(formData as any).carrierType === 'COMPANY'
+                                                ? 'border-green-500 bg-green-500/10'
+                                                : 'border-[#40474f] hover:border-[#5a6270]'
+                                            }`}>
+                                            <input
+                                                type="radio"
+                                                name="carrierType"
+                                                value="COMPANY"
+                                                checked={(formData as any).carrierType === 'COMPANY'}
+                                                onChange={handleInputChange}
+                                                className="mt-1"
+                                            />
+                                            <div>
+                                                <p className="text-white font-medium">🏢 Empresa de Transporte</p>
+                                                <p className="text-[#a2abb3] text-sm">Gestiono una flota con múltiples vehículos y conductores.</p>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            )}
                             <div>
                                 <label htmlFor="name" className={labelStyle}>Nombre Completo (Contacto)</label>
                                 <input type="text" id="name" name="name" value={formData.name} onChange={handleInputChange} className={inputStyle} required />
