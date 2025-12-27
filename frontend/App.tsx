@@ -43,6 +43,8 @@ const OwnerDriverDashboard = lazy(() => import('./pages/OwnerDriverDashboard'));
 const ESGCertifierDashboard = lazy(() => import('./pages/ESGCertifierDashboard'));
 // Transport Observatory (public)
 const TransportObservatoryPage = lazy(() => import('./pages/TransportObservatoryPage'));
+// Booster Operator (internal)
+const BoosterOperatorDashboard = lazy(() => import('./pages/BoosterOperatorDashboard'));
 
 
 const App: React.FC = () => {
@@ -92,6 +94,8 @@ const App: React.FC = () => {
                       <Route path="/esg-certifier" element={<ESGCertifierDashboard />} />
                       {/* Transport Observatory */}
                       <Route path="/observatorio" element={<TransportObservatoryPage />} />
+                      {/* Booster Operator */}
+                      <Route path="/operator" element={<BoosterOperatorDashboard />} />
                       <Route path="/settings" element={<SettingsPage />} />
 
                       {/* Old path redirects */}
