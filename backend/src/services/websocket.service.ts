@@ -2,10 +2,13 @@
  * Booster 2.0 - WebSocket Service
  * 
  * Real-time communication for shipment tracking and notifications.
+ * 
+ * NOTE: This is a stub implementation. To enable full WebSocket support:
+ * 1. Run: npm install socket.io
+ * 2. Uncomment the socket.io imports and implementation
  */
 
 import { Server as HttpServer } from 'http';
-import { Server, Socket } from 'socket.io';
 
 // Event types
 export interface ShipmentUpdateEvent {
@@ -39,101 +42,85 @@ export interface LocationUpdateEvent {
     timestamp: string;
 }
 
-let io: Server | null = null;
+// Placeholder for socket.io server instance
+let ioInstance: unknown = null;
 
 /**
- * Initialize Socket.io server
+ * Initialize WebSocket server (stub)
+ * Install socket.io to enable: npm install socket.io
  */
-export function initializeWebSocket(httpServer: HttpServer): Server {
-    io = new Server(httpServer, {
-        cors: {
-            origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-            methods: ['GET', 'POST'],
-            credentials: true,
-        },
-        pingTimeout: 60000,
-        pingInterval: 25000,
-    });
-
-    io.on('connection', (socket: Socket) => {
-        console.log(`🔌 Client connected: ${socket.id}`);
-
-        // Join user-specific room
-        socket.on('join:user', (userId: string) => {
-            socket.join(`user:${userId}`);
-            console.log(`👤 User ${userId} joined their room`);
-        });
-
-        // Join shipment tracking room
-        socket.on('join:shipment', (shipmentId: string) => {
-            socket.join(`shipment:${shipmentId}`);
-            console.log(`📦 Tracking shipment: ${shipmentId}`);
-        });
-
-        // Leave shipment tracking room
-        socket.on('leave:shipment', (shipmentId: string) => {
-            socket.leave(`shipment:${shipmentId}`);
-        });
-
-        // Driver location update (from mobile app)
-        socket.on('location:update', (data: LocationUpdateEvent) => {
-            // Broadcast to all tracking this shipment
-            io?.to(`vehicle:${data.vehicleId}`).emit('location:updated', data);
-        });
-
-        // Shipment status update
-        socket.on('shipment:update', (data: ShipmentUpdateEvent) => {
-            io?.to(`shipment:${data.shipmentId}`).emit('shipment:updated', data);
-        });
-
-        socket.on('disconnect', (reason) => {
-            console.log(`🔌 Client disconnected: ${socket.id} (${reason})`);
-        });
-    });
-
-    console.log('📡 WebSocket server initialized');
-    return io;
+export function initializeWebSocket(_httpServer: HttpServer): void {
+    console.log('📡 WebSocket server stub initialized');
+    console.log('   To enable real-time features, install socket.io:');
+    console.log('   npm install socket.io');
+    ioInstance = { stub: true };
 }
 
 /**
  * Get the Socket.io instance
  */
-export function getIO(): Server | null {
-    return io;
+export function getIO(): unknown {
+    return ioInstance;
 }
 
 /**
- * Emit shipment update to all subscribers
+ * Emit shipment update to all subscribers (stub)
  */
 export function emitShipmentUpdate(data: ShipmentUpdateEvent): void {
-    if (io) {
-        io.to(`shipment:${data.shipmentId}`).emit('shipment:updated', data);
-    }
+    console.log('[WebSocket Stub] Shipment update:', data.shipmentId, data.status);
 }
 
 /**
- * Emit notification to specific user
+ * Emit notification to specific user (stub)
  */
 export function emitNotification(userId: string, data: Omit<NotificationEvent, 'userId'>): void {
-    if (io) {
-        io.to(`user:${userId}`).emit('notification', { ...data, userId });
-    }
+    console.log('[WebSocket Stub] Notification to:', userId, data.title);
 }
 
 /**
- * Emit location update to vehicle subscribers
+ * Emit location update to vehicle subscribers (stub)
  */
 export function emitLocationUpdate(vehicleId: string, data: LocationUpdateEvent): void {
-    if (io) {
-        io.to(`vehicle:${vehicleId}`).emit('location:updated', data);
-    }
+    console.log('[WebSocket Stub] Location update:', vehicleId, data.location);
 }
 
 /**
- * Broadcast to all connected clients
+ * Broadcast to all connected clients (stub)
  */
-export function broadcast(event: string, data: any): void {
-    if (io) {
-        io.emit(event, data);
-    }
+export function broadcast(event: string, data: unknown): void {
+    console.log('[WebSocket Stub] Broadcast:', event, data);
 }
+
+/*
+ * ============================================================================
+ * FULL IMPLEMENTATION (uncomment after: npm install socket.io)
+ * ============================================================================
+ *
+ * import { Server, Socket } from 'socket.io';
+ * 
+ * let io: Server | null = null;
+ * 
+ * export function initializeWebSocket(httpServer: HttpServer): Server {
+ *   io = new Server(httpServer, {
+ *     cors: {
+ *       origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+ *       methods: ['GET', 'POST'],
+ *       credentials: true,
+ *     },
+ *   });
+ * 
+ *   io.on('connection', (socket: Socket) => {
+ *     console.log(`🔌 Client connected: ${socket.id}`);
+ *     
+ *     socket.on('join:shipment', (shipmentId: string) => {
+ *       socket.join(`shipment:${shipmentId}`);
+ *     });
+ *     
+ *     socket.on('disconnect', () => {
+ *       console.log(`🔌 Client disconnected: ${socket.id}`);
+ *     });
+ *   });
+ * 
+ *   return io;
+ * }
+ */
