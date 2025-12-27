@@ -1,8 +1,8 @@
 
 import { MockUserCredentials } from "./types";
 
-export const APP_NAME = "Booster 1.0";
-export const APP_SUBTITLE = "Logística impulsada por IA";
+export const APP_NAME = "Booster 2.0";
+export const APP_SUBTITLE = "Plataforma de Carga Sostenible con IA";
 export const GEMINI_TEXT_MODEL = "gemini-2.5-flash";
 export const GEMINI_IMAGE_MODEL = "imagen-3.0-generate-002";
 
@@ -28,9 +28,15 @@ export const NAV_ITEMS = [
   { name: 'Panel', path: '/dashboard', icon: 'DashboardIcon', description: 'Visualiza métricas clave y actividades recientes.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
   { name: 'Envíos', path: '/shipments', icon: 'PackageIconPhosphor', description: 'Realiza seguimiento en tiempo real de tus envíos y gestiona la seguridad.', allowedRoles: ['Admin', 'Shipper'] },
   { name: 'Cargas', path: '/loads', icon: 'TruckIconPhosphor', description: 'Orquesta ofertas de carga, encuentra vehículos y optimiza rutas con IA.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
+  // Booster 2.0 Features
+  { name: 'Smart Matching', path: '/matching', icon: 'LinkIcon', description: 'Matching inteligente de carga con vehículos en retorno vacío.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  { name: 'Huella Carbono', path: '/carbon', icon: 'LeafIcon', description: 'Dashboard de sostenibilidad con certificaciones ESG.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  { name: 'Rutas IA', path: '/routes', icon: 'RouteIcon', description: 'Optimización de rutas con IA y tráfico en tiempo real.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  { name: 'Predicciones', path: '/predictions', icon: 'BrainIcon', description: 'Analytics predictivo con Machine Learning.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  // Original navigation
   { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Revisa y gestiona alertas operativas y del sistema.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
   { name: 'Análisis', path: '/analytics', icon: 'ChartLineIcon', description: 'Analiza el rendimiento, la huella de carbono y otras métricas de sostenibilidad.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
-  { name: 'Configuración', path: '/settings', icon: 'GearIcon', description: 'Administra usuarios, perfiles, y configura las herramientas de colaboración.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] }, // Admins manage all, users manage own profile.
+  { name: 'Configuración', path: '/settings', icon: 'GearIcon', description: 'Administra usuarios, perfiles, y configura las herramientas de colaboración.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
 ];
 
 export const DEFAULT_ERROR_MESSAGE = "Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.";

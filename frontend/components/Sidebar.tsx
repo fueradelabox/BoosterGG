@@ -4,8 +4,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { NAV_ITEMS, APP_NAME, APP_SUBTITLE } from '../constants';
 import NavItem from './NavItem';
 import { useAuth } from '../contexts/AuthContext';
-import { 
-  HouseIcon, PackageIconPhosphor, TruckIconPhosphor, BellIcon, ChartLineIcon, GearIcon, ClosePhosphorIcon, DashboardIcon, SignOutIcon, UserCircleIcon
+import {
+  HouseIcon, PackageIconPhosphor, TruckIconPhosphor, BellIcon, ChartLineIcon, GearIcon, ClosePhosphorIcon, DashboardIcon, SignOutIcon, UserCircleIcon,
+  // Booster 2.0 Icons
+  LinkIcon, LeafIcon, RouteIcon, BrainIcon
 } from './icons';
 
 interface SidebarProps {
@@ -21,6 +23,11 @@ const iconMap: { [key: string]: React.FC<React.SVGProps<SVGSVGElement>> } = {
   ChartLineIcon,
   GearIcon,
   DashboardIcon,
+  // Booster 2.0
+  LinkIcon,
+  LeafIcon,
+  RouteIcon,
+  BrainIcon,
 };
 
 const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
@@ -28,7 +35,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
   const isHomePage = location.pathname === '/';
-  
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -73,14 +80,14 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
           );
         })}
       </nav>
-      
+
       {currentUser && (
         <div className="mt-auto pt-4 border-t border-[#40474f]">
           <div className="flex items-center gap-3">
             <img src={currentUser.avatarUrl} alt={currentUser.name} className="h-10 w-10 rounded-full" />
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white truncate">{currentUser.name}</p>
-                <p className="text-xs text-[#a2abb3] truncate">{currentUser.role} @ {currentUser.companyName}</p>
+              <p className="text-sm font-semibold text-white truncate">{currentUser.name}</p>
+              <p className="text-xs text-[#a2abb3] truncate">{currentUser.role} @ {currentUser.companyName}</p>
             </div>
             <button
               onClick={handleLogout}
@@ -100,16 +107,15 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
     <>
       {/* Mobile sidebar */}
       <div
-        className={`fixed inset-0 z-40 flex md:hidden transition-transform duration-300 ease-in-out ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-0 z-40 flex md:hidden transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
         role="dialog"
         aria-modal="true"
       >
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" aria-hidden="true" onClick={() => setSidebarOpen(false)}></div>
-        
+
         <div className="relative flex-1 flex flex-col max-w-xs w-full">
-         {sidebarContent(true)}
+          {sidebarContent(true)}
         </div>
         <div className="flex-shrink-0 w-14" aria-hidden="true"></div>
       </div>

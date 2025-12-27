@@ -27,7 +27,7 @@ export { default as CheckCircleIcon } from './CheckCircleIcon';
 export { default as WarningCircleIcon } from './WarningCircleIcon';
 export { default as MenuPhosphorIcon } from './MenuPhosphorIcon';
 export { default as ClosePhosphorIcon } from './ClosePhosphorIcon';
-export { default as InformationCircleIcon } from './InformationCircleIcon'; 
+export { default as InformationCircleIcon } from './InformationCircleIcon';
 
 // Icons for Settings Page
 export { default as IdentificationBadgeIcon } from './IdentificationBadgeIcon';
@@ -42,3 +42,7 @@ export { default as SignOutIcon } from './SignOutIcon';
 // Icons for Enhanced Carrier Registration
 export { default as ClipboardTextIcon } from './ClipboardTextIcon';
 export { default as ShieldCheckIcon } from './ShieldCheckIcon';
+
+// Booster 2.0 Icons
+export { default as LinkIcon } from './LinkIcon';
+export { default as BrainIcon } from './BrainIcon';
