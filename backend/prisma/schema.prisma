@@ -30,6 +30,7 @@ model User {
   vehicles          Vehicle[]
   alerts            Alert[]
   blockchainEvents  BlockchainEvent[]
+  esgCertificates   ESGCertificate[]
   
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -133,6 +134,7 @@ model Shipment {
   vehicle           Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   alerts            Alert[]
   sensorReadings    SensorReading[]
+  carbonRecords     CarbonRecord[]
   
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -270,3 +272,116 @@ enum MatchStatus {
   CANCELLED   // Match was cancelled after acceptance
 }
 
+// ============================================
+// BOOSTER 2.0 - Carbon Footprint Engine Models
+// ============================================
+
+model CarbonRecord {
+  id              String      @id @default(uuid())
+  
+  // Related shipment
+  shipmentId      String
+  shipment        Shipment    @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  
+  // Trip data
+  distanceKm      Float
+  vehicleType     VehicleType
+  fuelType        FuelType
+  fuelConsumed    Float       // Liters consumed
+  cargoWeightKg   Float
+  
+  // GLEC Framework calculations
+  emissionsKgCO2e     Float   // Total emissions for this trip
+  emissionFactor      Float   // kgCO2e per ton-km
+  wellToWheelFactor   Float   @default(1.0) // WTW multiplier
+  
+  // Empty leg savings tracking
+  wasEmptyLeg         Boolean @default(false)
+  emissionsSaved      Float?  // kg CO2e saved if empty leg was used
+  emptyLegMatchId     String? // Reference to the match if applicable
+  
+  // Verification/Certification
+  verified            Boolean @default(false)
+  verifiedAt          DateTime?
+  verifiedBy          String?
+  verificationNotes   String?
+  
+  // Methodology tracking
+  methodology         String  @default("GLEC_V3")
+  calculationVersion  String  @default("1.0")
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([shipmentId])
+  @@index([verified])
+  @@index([createdAt])
+}
+
+model ESGCertificate {
+  id              String      @id @default(uuid())
+  
+  // Company/User reference
+  companyId       String
+  company         User        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  // Certificate period
+  periodStart     DateTime
+  periodEnd       DateTime
+  
+  // Emissions summary
+  totalEmissions      Float   // kg CO2e total for period
+  emissionsSaved      Float   // kg CO2e saved via empty leg matches
+  netEmissions        Float   // total - saved
+  
+  // Activity metrics
+  tripCount           Int
+  totalDistanceKm     Float
+  totalCargoTonKm     Float   // ton-km transported
+  emptyLegMatches     Int     // Number of empty leg matches used
+  
+  // ESG Scores
+  carbonIntensity     Float   // kgCO2e per ton-km
+  sustainabilityScore Float   // 0-100 score
+  improvementVsPrevious Float? // % improvement vs previous period
+  
+  // Certificate document
+  certificateNumber   String  @unique
+  certificateUrl      String?
+  qrCode              String? // QR code for blockchain verification
+  blockchainTxHash    String? // Blockchain transaction hash
+  
+  // Status
+  status              CertStatus @default(DRAFT)
+  issuedAt            DateTime?
+  expiresAt           DateTime?
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([companyId])
+  @@index([status])
+  @@index([periodStart, periodEnd])
+}
+
+enum FuelType {
+  DIESEL
+  GASOLINE
+  BIODIESEL_B5
+  BIODIESEL_B20
+  BIODIESEL_B100
+  ELECTRIC
+  HYBRID_DIESEL
+  HYBRID_GASOLINE
+  LNG
+  CNG
+  HYDROGEN
+}
+
+enum CertStatus {
+  DRAFT           // Being prepared
+  PENDING_REVIEW  // Submitted for review
+  VERIFIED        // Verified and issued
+  EXPIRED         // Certificate expired
+  REVOKED         // Certificate revoked
+}

@@ -9,6 +9,7 @@ import shipmentRoutes from './routes/shipment.routes.js';
 import alertRoutes from './routes/alert.routes.js';
 import iotRoutes from './routes/iot.routes.js';
 import matchingRoutes from './routes/matching.routes.js';
+import carbonRoutes from './routes/carbon.routes.js';
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.use('/api/shipments', shipmentRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/iot', iotRoutes);
 app.use('/api/matching', matchingRoutes);  // Booster 2.0: Smart Matching Engine
+app.use('/api/carbon', carbonRoutes);      // Booster 2.0: Carbon Footprint Engine
 
 // 404 handler
 app.use((_req, res) => {
