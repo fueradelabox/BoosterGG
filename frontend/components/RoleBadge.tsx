@@ -6,13 +6,22 @@
 
 import React from 'react';
 
+type RoleType = 'Admin' | 'Shipper' | 'Carrier' | 'Driver' | 'ESGCertifier' | 'BoosterOperator';
+
 interface RoleBadgeProps {
-    role: 'Admin' | 'Shipper' | 'Carrier';
+    role: RoleType;
     size?: 'sm' | 'md' | 'lg';
     showIcon?: boolean;
 }
 
-const roleConfig = {
+const roleConfig: Record<RoleType, {
+    label: string;
+    bgColor: string;
+    textColor: string;
+    borderColor: string;
+    icon: string;
+    description: string;
+}> = {
     Admin: {
         label: 'Administrador',
         bgColor: 'bg-purple-500/20',
@@ -36,6 +45,30 @@ const roleConfig = {
         borderColor: 'border-green-500/30',
         icon: '🚛',
         description: 'Gestión de flota y servicios',
+    },
+    Driver: {
+        label: 'Conductor',
+        bgColor: 'bg-orange-500/20',
+        textColor: 'text-orange-400',
+        borderColor: 'border-orange-500/30',
+        icon: '🚗',
+        description: 'Ejecución de viajes asignados',
+    },
+    ESGCertifier: {
+        label: 'Certificador ESG',
+        bgColor: 'bg-emerald-500/20',
+        textColor: 'text-emerald-400',
+        borderColor: 'border-emerald-500/30',
+        icon: '🌱',
+        description: 'Certificación de huella de carbono',
+    },
+    BoosterOperator: {
+        label: 'Operador Booster',
+        bgColor: 'bg-cyan-500/20',
+        textColor: 'text-cyan-400',
+        borderColor: 'border-cyan-500/30',
+        icon: '🎯',
+        description: 'Equipo comercial Booster',
     },
 };
 
@@ -64,8 +97,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
     );
 };
 
-export const getRoleConfig = (role: 'Admin' | 'Shipper' | 'Carrier') => {
+export const getRoleConfig = (role: RoleType) => {
     return roleConfig[role] || roleConfig.Shipper;
 };
 
 export default RoleBadge;
+
