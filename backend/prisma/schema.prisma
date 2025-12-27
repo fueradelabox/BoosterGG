@@ -385,3 +385,180 @@ enum CertStatus {
   EXPIRED         // Certificate expired
   REVOKED         // Certificate revoked
 }
+
+// ============================================
+// BOOSTER 2.0 - AI Route Optimizer Models (Phase 3)
+// ============================================
+
+model OptimizedRoute {
+  id              String      @id @default(uuid())
+  
+  // Route request
+  origin          String      // Origin address or coordinates
+  destination     String      // Destination address or coordinates
+  originLat       Float?
+  originLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
+  
+  // Vehicle and cargo info
+  vehicleType     VehicleType
+  cargoType       String?
+  cargoWeightKg   Float?
+  
+  // Route result
+  distanceKm          Float
+  durationMinutes     Int
+  polyline            String?     // Encoded polyline for map display
+  
+  // Traffic and conditions
+  trafficCondition    TrafficCondition @default(NORMAL)
+  departureTime       DateTime
+  predictedArrival    DateTime
+  congestionZones     Json?       // Array of congestion areas
+  
+  // Carbon metrics
+  estimatedEmissions  Float       // kg CO2e
+  carbonScore         Float       // 0-100 (higher = greener)
+  fuelConsumption     Float       // Estimated liters
+  
+  // AI Analysis
+  aiRecommendations   Json?       // Tips from Gemini AI
+  alternativesCount   Int         @default(0)
+  selectedReason      String?     // Why this route was selected
+  
+  // Waypoints
+  waypoints           RouteWaypoint[]
+  
+  // Status
+  status              RouteStatus @default(PLANNED)
+  actualDuration      Int?        // Actual minutes after completion
+  actualEmissions     Float?      // Actual emissions after trip
+  
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  completedAt         DateTime?
+  
+  @@index([origin, destination])
+  @@index([departureTime])
+  @@index([status])
+  @@index([carbonScore])
+}
+
+model RouteWaypoint {
+  id              String      @id @default(uuid())
+  
+  // Parent route
+  routeId         String
+  route           OptimizedRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  
+  // Waypoint data
+  sequence        Int         // Order in the route
+  location        String      // Address or name
+  latitude        Float
+  longitude       Float
+  
+  // Timing
+  estimatedArrival DateTime
+  estimatedDeparture DateTime?
+  actualArrival   DateTime?
+  dwellTimeMinutes Int        @default(0)
+  
+  // Purpose
+  waypointType    WaypointType @default(STOP)
+  notes           String?
+  
+  createdAt       DateTime    @default(now())
+  
+  @@index([routeId])
+  @@index([sequence])
+}
+
+model RouteHistory {
+  id              String      @id @default(uuid())
+  
+  // Route information
+  origin          String
+  destination     String
+  originLat       Float?
+  originLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
+  
+  // Vehicle and cargo
+  vehicleType     VehicleType
+  cargoType       String?
+  cargoWeightKg   Float?
+  
+  // Timing
+  departureTime   DateTime
+  arrivalTime     DateTime
+  plannedDuration Int         // Planned minutes
+  actualDuration  Int         // Actual minutes
+  delayMinutes    Int         @default(0)
+  
+  // Conditions during trip
+  weatherCondition WeatherCondition @default(CLEAR)
+  trafficLevel    Int         // 1-10 scale
+  dayOfWeek       Int         // 0-6 (Sunday = 0)
+  isHoliday       Boolean     @default(false)
+  isPeakHours     Boolean     @default(false)
+  
+  // Results
+  distanceKm      Float
+  fuelConsumed    Float       // Liters
+  emissionsKgCO2e Float
+  incidentCount   Int         @default(0)
+  
+  // Quality metrics
+  driverRating    Float?      // 1-5 rating
+  onTimeDelivery  Boolean     @default(true)
+  routeEfficiency Float       // % efficiency vs optimal
+  
+  // ML Features (pre-computed for training)
+  features        Json?       // Computed features for ML model
+  
+  createdAt       DateTime    @default(now())
+  
+  @@index([origin, destination])
+  @@index([departureTime])
+  @@index([vehicleType])
+  @@index([weatherCondition])
+}
+
+enum TrafficCondition {
+  CLEAR       // Free flow
+  NORMAL      // Normal traffic
+  MODERATE    // Some congestion
+  HEAVY       // Heavy congestion
+  BLOCKED     // Route blocked
+}
+
+enum RouteStatus {
+  PLANNED     // Route planned but not started
+  IN_PROGRESS // Currently navigating
+  COMPLETED   // Trip completed
+  CANCELLED   // Route cancelled
+  REROUTED    // Route was changed mid-trip
+}
+
+enum WaypointType {
+  ORIGIN      // Starting point
+  STOP        // Regular stop
+  FUEL        // Fuel stop
+  REST        // Rest stop (driver break)
+  PICKUP      // Cargo pickup
+  DELIVERY    // Cargo delivery
+  DESTINATION // Final destination
+}
+
+enum WeatherCondition {
+  CLEAR       // Clear skies
+  CLOUDY      // Overcast
+  RAIN        // Light to moderate rain
+  HEAVY_RAIN  // Heavy rain
+  SNOW        // Snow
+  FOG         // Fog/low visibility
+  EXTREME     // Extreme weather
+}
+

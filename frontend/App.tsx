@@ -25,6 +25,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const SmartMatchingPage = lazy(() => import('./pages/SmartMatchingPage')); // Booster 2.0
 const CarbonDashboardPage = lazy(() => import('./pages/CarbonDashboardPage')); // Booster 2.0
+const RouteOptimizerPage = lazy(() => import('./pages/RouteOptimizerPage')); // Booster 2.0
 
 const App: React.FC = () => {
   return (
@@ -55,6 +56,7 @@ const App: React.FC = () => {
                       <Route path="/analytics" element={<AnalyticsPage />} />
                       <Route path="/matching" element={<SmartMatchingPage />} />
                       <Route path="/carbon" element={<CarbonDashboardPage />} />
+                      <Route path="/routes" element={<RouteOptimizerPage />} />
                       <Route path="/settings" element={<SettingsPage />} />
 
                       {/* Old path redirects */}

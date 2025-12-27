@@ -1,0 +1,744 @@
+/**
+ * Booster 2.0 - AI Route Optimizer Service (Phase 3)
+ * 
+ * Provides intelligent route optimization with:
+ * - Google Directions API integration for route alternatives
+ * - Real-time traffic prediction
+ * - Carbon emission calculations per route
+ * - Gemini AI analysis for multi-objective optimization
+ * - Congestion zone detection and avoidance
+ * - Smart parking/rest stop suggestions
+ */
+
+import prisma from '../lib/prisma';
+import { VehicleType, TrafficCondition, RouteStatus, WaypointType, WeatherCondition } from '@prisma/client';
+
+// =============================================================================
+// CONSTANTS & CONFIGURATION
+// =============================================================================
+
+// Fuel consumption by vehicle type (L/100km)
+const FUEL_CONSUMPTION: Record<VehicleType, number> = {
+    TRUCK_FTL: 32,       // Full truck
+    TRUCK_LTL: 25,       // Less than truckload
+    VAN: 12,             // Delivery van
+    REFRIGERATED_TRUCK: 38, // Includes refrigeration load
+};
+
+// CO2 emission factor (kg CO2e per liter diesel)
+const DIESEL_EMISSION_FACTOR = 2.67;
+
+// Traffic multipliers for duration estimation
+const TRAFFIC_MULTIPLIERS: Record<TrafficCondition, number> = {
+    CLEAR: 1.0,
+    NORMAL: 1.15,
+    MODERATE: 1.35,
+    HEAVY: 1.65,
+    BLOCKED: 3.0,
+};
+
+// Weather impact on fuel consumption
+const WEATHER_FUEL_IMPACT: Record<WeatherCondition, number> = {
+    CLEAR: 1.0,
+    CLOUDY: 1.0,
+    RAIN: 1.05,
+    HEAVY_RAIN: 1.12,
+    SNOW: 1.20,
+    FOG: 1.08,
+    EXTREME: 1.25,
+};
+
+// Peak hours in Chile
+const PEAK_HOURS = {
+    morning: { start: 7, end: 9 },
+    evening: { start: 17, end: 20 },
+};
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+interface RouteRequest {
+    origin: string;
+    destination: string;
+    vehicleType: VehicleType;
+    departureTime: Date;
+    cargoType?: string;
+    cargoWeightKg?: number;
+    avoidTolls?: boolean;
+    avoidHighways?: boolean;
+    priorities?: ('time' | 'carbon' | 'cost' | 'safety')[];
+}
+
+interface RouteAlternative {
+    polyline: string;
+    distanceKm: number;
+    durationMinutes: number;
+    trafficCondition: TrafficCondition;
+    congestionZones: CongestionZone[];
+    estimatedEmissions: number;
+    carbonScore: number;
+    fuelConsumption: number;
+    tolls?: number;
+    routeDescription: string;
+}
+
+interface CongestionZone {
+    name: string;
+    latitude: number;
+    longitude: number;
+    severity: 'low' | 'medium' | 'high';
+    estimatedDelay: number; // minutes
+    suggestion?: string;
+}
+
+interface OptimizedRouteResult {
+    selectedRoute: RouteAlternative;
+    alternatives: RouteAlternative[];
+    aiRecommendations: AIRecommendation[];
+    estimatedArrival: Date;
+    carbonSaved?: number; // vs worst alternative
+    weatherAlert?: string;
+}
+
+interface AIRecommendation {
+    type: 'PARKING_SUGGESTION' | 'REST_STOP' | 'FUEL_STOP' | 'ROUTE_CHANGE' | 'TIMING' | 'WEATHER_ALERT';
+    message: string;
+    priority: 'low' | 'medium' | 'high';
+    impact?: {
+        fuelSaved?: string;
+        timeSaved?: string;
+        emissionsSaved?: string;
+    };
+    location?: {
+        name: string;
+        latitude: number;
+        longitude: number;
+    };
+}
+
+interface TrafficPrediction {
+    condition: TrafficCondition;
+    confidence: number;
+    congestionZones: CongestionZone[];
+    peakHoursActive: boolean;
+    estimatedClearTime?: Date;
+}
+
+// =============================================================================
+// HELPER FUNCTIONS
+// =============================================================================
+
+/**
+ * Check if departure time is during peak hours
+ */
+function isPeakHours(time: Date): boolean {
+    const hour = time.getHours();
+    return (
+        (hour >= PEAK_HOURS.morning.start && hour < PEAK_HOURS.morning.end) ||
+        (hour >= PEAK_HOURS.evening.start && hour < PEAK_HOURS.evening.end)
+    );
+}
+
+/**
+ * Calculate day of week (0 = Sunday, 6 = Saturday)
+ */
+function getDayOfWeek(date: Date): number {
+    return date.getDay();
+}
+
+/**
+ * Check if date is a Chilean holiday (simplified)
+ */
+function isChileanHoliday(date: Date): boolean {
+    const holidays = [
+        '01-01', // Año Nuevo
+        '05-01', // Día del Trabajador
+        '05-21', // Glorias Navales
+        '06-20', // Día de los Pueblos Indígenas
+        '06-29', // San Pedro y San Pablo
+        '07-16', // Virgen del Carmen
+        '08-15', // Asunción de la Virgen
+        '09-18', // Fiestas Patrias
+        '09-19', // Día del Ejército
+        '10-12', // Encuentro de Dos Mundos
+        '10-31', // Día de las Iglesias Evangélicas
+        '11-01', // Todos los Santos
+        '12-08', // Inmaculada Concepción
+        '12-25', // Navidad
+    ];
+
+    const monthDay = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return holidays.includes(monthDay);
+}
+
+/**
+ * Calculate carbon score (0-100, higher = greener)
+ */
+function calculateCarbonScore(emissions: number, distance: number, cargoWeight: number): number {
+    // Base score from emissions per ton-km
+    const tonKm = (cargoWeight / 1000) * distance;
+    const emissionsPerTonKm = tonKm > 0 ? emissions / tonKm : emissions / distance;
+
+    // Reference: Average truck is about 0.1 kg CO2e per ton-km
+    // Electric would be ~0.02, old diesel ~0.15
+    const referenceEmissionsFactor = 0.1;
+
+    // Score: 100 for zero emissions, 0 for 2x reference
+    const score = Math.max(0, Math.min(100, 100 - (emissionsPerTonKm / (referenceEmissionsFactor * 2)) * 100));
+
+    return Math.round(score);
+}
+
+/**
+ * Estimate fuel consumption for a route
+ */
+function estimateFuelConsumption(
+    distanceKm: number,
+    vehicleType: VehicleType,
+    weather: WeatherCondition = 'CLEAR',
+    traffic: TrafficCondition = 'NORMAL'
+): number {
+    const baseConsumption = FUEL_CONSUMPTION[vehicleType];
+    const weatherImpact = WEATHER_FUEL_IMPACT[weather];
+    const trafficImpact = traffic === 'HEAVY' ? 1.15 : traffic === 'BLOCKED' ? 1.25 : 1.0;
+
+    return (distanceKm / 100) * baseConsumption * weatherImpact * trafficImpact;
+}
+
+/**
+ * Calculate emissions for a route
+ */
+function calculateRouteEmissions(
+    distanceKm: number,
+    vehicleType: VehicleType,
+    weather: WeatherCondition = 'CLEAR',
+    traffic: TrafficCondition = 'NORMAL'
+): number {
+    const fuelConsumption = estimateFuelConsumption(distanceKm, vehicleType, weather, traffic);
+    return fuelConsumption * DIESEL_EMISSION_FACTOR;
+}
+
+// =============================================================================
+// MOCK EXTERNAL API INTEGRATIONS
+// =============================================================================
+
+/**
+ * Simulate Google Directions API response
+ * In production, this would call the actual API
+ */
+async function getRouteAlternatives(
+    origin: string,
+    destination: string,
+    _departureTime: Date
+): Promise<RouteAlternative[]> {
+    // Simulate 3 route alternatives
+    const baseDistance = 150 + Math.random() * 100; // 150-250 km
+    const baseDuration = Math.floor(baseDistance * 1.2); // ~1.2 min per km
+
+    const alternatives: RouteAlternative[] = [
+        {
+            polyline: 'encoded_polyline_fastest_route',
+            distanceKm: baseDistance,
+            durationMinutes: baseDuration,
+            trafficCondition: 'NORMAL',
+            congestionZones: [],
+            estimatedEmissions: 0, // Will calculate
+            carbonScore: 0, // Will calculate
+            fuelConsumption: 0, // Will calculate
+            routeDescription: 'Ruta más rápida vía Autopista Central',
+        },
+        {
+            polyline: 'encoded_polyline_eco_route',
+            distanceKm: baseDistance * 1.1, // 10% longer
+            durationMinutes: Math.floor(baseDuration * 1.15), // 15% more time
+            trafficCondition: 'CLEAR',
+            congestionZones: [],
+            estimatedEmissions: 0,
+            carbonScore: 0,
+            fuelConsumption: 0,
+            routeDescription: 'Ruta ecológica vía caminos secundarios',
+        },
+        {
+            polyline: 'encoded_polyline_scenic_route',
+            distanceKm: baseDistance * 1.2, // 20% longer
+            durationMinutes: Math.floor(baseDuration * 1.25),
+            trafficCondition: 'CLEAR',
+            congestionZones: [],
+            estimatedEmissions: 0,
+            carbonScore: 0,
+            fuelConsumption: 0,
+            tolls: 0, // No tolls
+            routeDescription: 'Ruta sin peajes vía Ruta 5',
+        },
+    ];
+
+    return alternatives;
+}
+
+/**
+ * Simulate real-time traffic prediction
+ */
+async function getTrafficPrediction(
+    _route: RouteAlternative,
+    departureTime: Date
+): Promise<TrafficPrediction> {
+    const isPeak = isPeakHours(departureTime);
+    const isHoliday = isChileanHoliday(departureTime);
+    const dayOfWeek = getDayOfWeek(departureTime);
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+    let condition: TrafficCondition;
+    let congestionZones: CongestionZone[] = [];
+
+    if (isHoliday || isWeekend) {
+        condition = 'CLEAR';
+    } else if (isPeak) {
+        condition = 'HEAVY';
+        congestionZones = [
+            {
+                name: 'Costanera Norte - Plaza Italia',
+                latitude: -33.435,
+                longitude: -70.634,
+                severity: 'high',
+                estimatedDelay: 15,
+                suggestion: 'Considere esperar 30 min o tomar ruta alternativa por Américo Vespucio',
+            },
+            {
+                name: 'Rotonda Quilín',
+                latitude: -33.489,
+                longitude: -70.572,
+                severity: 'medium',
+                estimatedDelay: 8,
+            },
+        ];
+    } else {
+        condition = 'NORMAL';
+    }
+
+    return {
+        condition,
+        confidence: 0.85,
+        congestionZones,
+        peakHoursActive: isPeak,
+        estimatedClearTime: isPeak ? new Date(departureTime.getTime() + 2 * 60 * 60 * 1000) : undefined,
+    };
+}
+
+/**
+ * Simulate weather API
+ */
+async function getWeatherCondition(_origin: string, _destination: string): Promise<WeatherCondition> {
+    // In production, this would call a weather API
+    const conditions: WeatherCondition[] = ['CLEAR', 'CLOUDY', 'RAIN'];
+    const randomIndex = Math.floor(Math.random() * 3);
+    return conditions[randomIndex];
+}
+
+/**
+ * Simulate Gemini AI analysis
+ */
+async function analyzeRoutesWithAI(
+    routes: RouteAlternative[],
+    request: RouteRequest,
+    weather: WeatherCondition,
+    traffic: TrafficPrediction
+): Promise<{
+    bestRouteIndex: number;
+    recommendations: AIRecommendation[];
+    selectedReason: string;
+}> {
+    const priorities = request.priorities || ['time', 'carbon'];
+
+    // Score each route based on priorities
+    const scores = routes.map((route, index) => {
+        let score = 0;
+
+        if (priorities.includes('time')) {
+            score += (1 - route.durationMinutes / Math.max(...routes.map(r => r.durationMinutes))) * 30;
+        }
+        if (priorities.includes('carbon')) {
+            score += route.carbonScore * 0.4;
+        }
+        if (priorities.includes('cost')) {
+            const tollScore = route.tolls === 0 ? 20 : 0;
+            const fuelScore = (1 - route.fuelConsumption / Math.max(...routes.map(r => r.fuelConsumption))) * 10;
+            score += tollScore + fuelScore;
+        }
+        if (priorities.includes('safety')) {
+            const trafficPenalty = route.trafficCondition === 'HEAVY' ? -10 : 0;
+            score += 20 + trafficPenalty;
+        }
+
+        return { index, score };
+    });
+
+    scores.sort((a, b) => b.score - a.score);
+    const bestRouteIndex = scores[0].index;
+
+    // Generate AI recommendations
+    const recommendations: AIRecommendation[] = [];
+
+    // Traffic-based recommendations
+    if (traffic.peakHoursActive && traffic.congestionZones.length > 0) {
+        recommendations.push({
+            type: 'TIMING',
+            message: `Se detecta hora punta. Salir después de las ${PEAK_HOURS.evening.end}:00 podría ahorrar ${traffic.congestionZones[0].estimatedDelay} minutos.`,
+            priority: 'medium',
+            impact: {
+                timeSaved: `${traffic.congestionZones[0].estimatedDelay} min`,
+                fuelSaved: `${(traffic.congestionZones[0].estimatedDelay * 0.3).toFixed(1)} L`,
+            },
+        });
+    }
+
+    // Congestion zone suggestions
+    for (const zone of traffic.congestionZones) {
+        if (zone.severity === 'high') {
+            recommendations.push({
+                type: 'PARKING_SUGGESTION',
+                message: `Atochamiento severo en ${zone.name}. Considere estacionar temporalmente para evitar consumo innecesario.`,
+                priority: 'high',
+                impact: {
+                    fuelSaved: '2.5 L',
+                    emissionsSaved: '6.7 kg CO2e',
+                },
+                location: zone.suggestion ? undefined : {
+                    name: `Estacionamiento cerca de ${zone.name}`,
+                    latitude: zone.latitude + 0.005,
+                    longitude: zone.longitude + 0.005,
+                },
+            });
+        }
+    }
+
+    // Weather recommendations
+    if (weather === 'RAIN' || weather === 'HEAVY_RAIN') {
+        recommendations.push({
+            type: 'WEATHER_ALERT',
+            message: 'Lluvia pronosticada en la ruta. Aumente distancia de frenado y considere tiempo adicional.',
+            priority: weather === 'HEAVY_RAIN' ? 'high' : 'medium',
+        });
+    }
+
+    // Rest stop for long journeys
+    const selectedRoute = routes[bestRouteIndex];
+    if (selectedRoute.durationMinutes > 240) {
+        recommendations.push({
+            type: 'REST_STOP',
+            message: 'Viaje largo detectado. Recomendamos parada de descanso obligatoria cada 4 horas según normativa chilena.',
+            priority: 'high',
+            location: {
+                name: 'Copec Ruta 5 Sur km 120',
+                latitude: -34.0,
+                longitude: -70.8,
+            },
+        });
+    }
+
+    // Carbon savings opportunity
+    const carbonDifference = Math.max(...routes.map(r => r.estimatedEmissions)) - selectedRoute.estimatedEmissions;
+    if (carbonDifference > 5) {
+        recommendations.push({
+            type: 'ROUTE_CHANGE',
+            message: `Esta ruta ahorra ${carbonDifference.toFixed(1)} kg CO2e comparada con alternativas.`,
+            priority: 'low',
+            impact: {
+                emissionsSaved: `${carbonDifference.toFixed(1)} kg CO2e`,
+            },
+        });
+    }
+
+    // Reason for selection
+    let selectedReason = 'Ruta óptima basada en ';
+    const reasonParts: string[] = [];
+    if (priorities.includes('time')) reasonParts.push('menor tiempo');
+    if (priorities.includes('carbon')) reasonParts.push('menor huella de carbono');
+    if (priorities.includes('cost')) reasonParts.push('menor costo');
+    if (priorities.includes('safety')) reasonParts.push('mayor seguridad');
+    selectedReason += reasonParts.join(', ');
+
+    return { bestRouteIndex, recommendations, selectedReason };
+}
+
+// =============================================================================
+// MAIN SERVICE FUNCTIONS
+// =============================================================================
+
+/**
+ * Optimize a route with AI-powered analysis
+ */
+export async function optimizeRoute(request: RouteRequest): Promise<OptimizedRouteResult> {
+    // 1. Get route alternatives from routing API
+    const alternatives = await getRouteAlternatives(
+        request.origin,
+        request.destination,
+        request.departureTime
+    );
+
+    // 2. Get traffic prediction for each route
+    const weather = await getWeatherCondition(request.origin, request.destination);
+
+    for (const route of alternatives) {
+        const traffic = await getTrafficPrediction(route, request.departureTime);
+        route.trafficCondition = traffic.condition;
+        route.congestionZones = traffic.congestionZones;
+
+        // Apply traffic multiplier to duration
+        route.durationMinutes = Math.floor(
+            route.durationMinutes * TRAFFIC_MULTIPLIERS[traffic.condition]
+        );
+
+        // 3. Calculate carbon metrics for each route
+        route.fuelConsumption = estimateFuelConsumption(
+            route.distanceKm,
+            request.vehicleType,
+            weather,
+            traffic.condition
+        );
+        route.estimatedEmissions = route.fuelConsumption * DIESEL_EMISSION_FACTOR;
+        route.carbonScore = calculateCarbonScore(
+            route.estimatedEmissions,
+            route.distanceKm,
+            request.cargoWeightKg || 1000
+        );
+    }
+
+    // 4. Get traffic prediction for AI analysis
+    const trafficForAI = await getTrafficPrediction(alternatives[0], request.departureTime);
+
+    // 5. AI analysis for optimal route selection
+    const aiAnalysis = await analyzeRoutesWithAI(alternatives, request, weather, trafficForAI);
+
+    const selectedRoute = alternatives[aiAnalysis.bestRouteIndex];
+    const estimatedArrival = new Date(
+        request.departureTime.getTime() + selectedRoute.durationMinutes * 60 * 1000
+    );
+
+    // Calculate carbon saved vs worst route
+    const worstEmissions = Math.max(...alternatives.map(r => r.estimatedEmissions));
+    const carbonSaved = worstEmissions - selectedRoute.estimatedEmissions;
+
+    return {
+        selectedRoute,
+        alternatives,
+        aiRecommendations: aiAnalysis.recommendations,
+        estimatedArrival,
+        carbonSaved: carbonSaved > 0 ? carbonSaved : undefined,
+        weatherAlert: weather !== 'CLEAR' && weather !== 'CLOUDY'
+            ? `Alerta: ${weather.toLowerCase().replace('_', ' ')} pronosticada en la ruta`
+            : undefined,
+    };
+}
+
+/**
+ * Save an optimized route to the database
+ */
+export async function saveOptimizedRoute(
+    request: RouteRequest,
+    result: OptimizedRouteResult
+): Promise<string> {
+    const route = await prisma.optimizedRoute.create({
+        data: {
+            origin: request.origin,
+            destination: request.destination,
+            vehicleType: request.vehicleType,
+            cargoType: request.cargoType,
+            cargoWeightKg: request.cargoWeightKg,
+            distanceKm: result.selectedRoute.distanceKm,
+            durationMinutes: result.selectedRoute.durationMinutes,
+            polyline: result.selectedRoute.polyline,
+            trafficCondition: result.selectedRoute.trafficCondition,
+            departureTime: request.departureTime,
+            predictedArrival: result.estimatedArrival,
+            congestionZones: result.selectedRoute.congestionZones,
+            estimatedEmissions: result.selectedRoute.estimatedEmissions,
+            carbonScore: result.selectedRoute.carbonScore,
+            fuelConsumption: result.selectedRoute.fuelConsumption,
+            aiRecommendations: result.aiRecommendations,
+            alternativesCount: result.alternatives.length,
+            selectedReason: result.aiRecommendations.find(r => r.type === 'ROUTE_CHANGE')?.message,
+            status: 'PLANNED',
+        },
+    });
+
+    return route.id;
+}
+
+/**
+ * Get route by ID
+ */
+export async function getRouteById(routeId: string) {
+    return prisma.optimizedRoute.findUnique({
+        where: { id: routeId },
+        include: { waypoints: { orderBy: { sequence: 'asc' } } },
+    });
+}
+
+/**
+ * Update route status
+ */
+export async function updateRouteStatus(
+    routeId: string,
+    status: RouteStatus,
+    actualData?: { durationMinutes?: number; emissions?: number }
+) {
+    return prisma.optimizedRoute.update({
+        where: { id: routeId },
+        data: {
+            status,
+            actualDuration: actualData?.durationMinutes,
+            actualEmissions: actualData?.emissions,
+            completedAt: status === 'COMPLETED' ? new Date() : undefined,
+        },
+    });
+}
+
+/**
+ * Get recent optimized routes
+ */
+export async function getRecentRoutes(limit: number = 10) {
+    return prisma.optimizedRoute.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        include: { waypoints: { orderBy: { sequence: 'asc' } } },
+    });
+}
+
+/**
+ * Save route history for ML training
+ */
+export async function saveRouteHistory(
+    routeId: string,
+    actualData: {
+        arrivalTime: Date;
+        actualDuration: number;
+        fuelConsumed: number;
+        incidentCount?: number;
+        driverRating?: number;
+    }
+) {
+    const route = await prisma.optimizedRoute.findUnique({
+        where: { id: routeId },
+    });
+
+    if (!route) throw new Error('Route not found');
+
+    const weather = await getWeatherCondition(route.origin, route.destination);
+    const dayOfWeek = getDayOfWeek(route.departureTime);
+    const isPeak = isPeakHours(route.departureTime);
+    const isHoliday = isChileanHoliday(route.departureTime);
+
+    const emissions = actualData.fuelConsumed * DIESEL_EMISSION_FACTOR;
+    const routeEfficiency = route.durationMinutes > 0
+        ? (route.durationMinutes / actualData.actualDuration) * 100
+        : 100;
+
+    return prisma.routeHistory.create({
+        data: {
+            origin: route.origin,
+            destination: route.destination,
+            originLat: route.originLat,
+            originLng: route.originLng,
+            destinationLat: route.destinationLat,
+            destinationLng: route.destinationLng,
+            vehicleType: route.vehicleType,
+            cargoType: route.cargoType,
+            cargoWeightKg: route.cargoWeightKg,
+            departureTime: route.departureTime,
+            arrivalTime: actualData.arrivalTime,
+            plannedDuration: route.durationMinutes,
+            actualDuration: actualData.actualDuration,
+            delayMinutes: Math.max(0, actualData.actualDuration - route.durationMinutes),
+            weatherCondition: weather,
+            trafficLevel: route.trafficCondition === 'HEAVY' ? 8 : route.trafficCondition === 'MODERATE' ? 5 : 3,
+            dayOfWeek,
+            isHoliday,
+            isPeakHours: isPeak,
+            distanceKm: route.distanceKm,
+            fuelConsumed: actualData.fuelConsumed,
+            emissionsKgCO2e: emissions,
+            incidentCount: actualData.incidentCount || 0,
+            driverRating: actualData.driverRating,
+            onTimeDelivery: actualData.actualDuration <= route.durationMinutes * 1.1,
+            routeEfficiency,
+        },
+    });
+}
+
+/**
+ * Get route statistics for analytics
+ */
+export async function getRouteStatistics() {
+    const [totalRoutes, completedRoutes, avgEmissions, avgCarbonScore] = await Promise.all([
+        prisma.optimizedRoute.count(),
+        prisma.optimizedRoute.count({ where: { status: 'COMPLETED' } }),
+        prisma.optimizedRoute.aggregate({
+            _avg: { estimatedEmissions: true },
+        }),
+        prisma.optimizedRoute.aggregate({
+            _avg: { carbonScore: true },
+        }),
+    ]);
+
+    const recentHistory = await prisma.routeHistory.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+    });
+
+    const avgEfficiency = recentHistory.length > 0
+        ? recentHistory.reduce((sum, r) => sum + r.routeEfficiency, 0) / recentHistory.length
+        : 100;
+
+    const onTimeRate = recentHistory.length > 0
+        ? (recentHistory.filter(r => r.onTimeDelivery).length / recentHistory.length) * 100
+        : 100;
+
+    return {
+        totalRoutes,
+        completedRoutes,
+        avgEmissions: avgEmissions._avg.estimatedEmissions || 0,
+        avgCarbonScore: avgCarbonScore._avg.carbonScore || 0,
+        avgEfficiency,
+        onTimeRate,
+        totalHistoricalRecords: recentHistory.length,
+    };
+}
+
+/**
+ * Get ML training features from route history
+ */
+export async function getMLTrainingData(limit: number = 1000) {
+    return prisma.routeHistory.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        select: {
+            origin: true,
+            destination: true,
+            vehicleType: true,
+            departureTime: true,
+            plannedDuration: true,
+            actualDuration: true,
+            delayMinutes: true,
+            weatherCondition: true,
+            trafficLevel: true,
+            dayOfWeek: true,
+            isHoliday: true,
+            isPeakHours: true,
+            distanceKm: true,
+            fuelConsumed: true,
+            routeEfficiency: true,
+        },
+    });
+}
+
+export default {
+    optimizeRoute,
+    saveOptimizedRoute,
+    getRouteById,
+    updateRouteStatus,
+    getRecentRoutes,
+    saveRouteHistory,
+    getRouteStatistics,
+    getMLTrainingData,
+};
