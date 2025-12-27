@@ -1,4 +1,4 @@
-name: Deploy to Production
+name: Deploy to Google Cloud Run
 
 on:
   push:
@@ -7,23 +7,38 @@ on:
 
 env:
   NODE_VERSION: '20.x'
+  GCP_REGION: us-central1
 
 jobs:
   # ============================================
-  # Build & Deploy Frontend
+  # Build & Deploy Frontend to Cloud Run
   # ============================================
   deploy-frontend:
     name: Deploy Frontend
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     
-    defaults:
-      run:
-        working-directory: ./frontend
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -33,39 +48,99 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
+        working-directory: ./frontend
         run: npm ci
 
       - name: Build for production
+        working-directory: ./frontend
         run: npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
 
-      - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        if: ${{ secrets.VERCEL_TOKEN }}
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          working-directory: ./frontend
-          vercel-args: '--prod'
+      - name: Create Dockerfile for Frontend
+        working-directory: ./frontend
+        run: |
+          cat > Dockerfile << 'EOF'
+          FROM nginx:alpine
+          COPY dist /usr/share/nginx/html
+          COPY nginx.conf /etc/nginx/conf.d/default.conf
+          EXPOSE 8080
+          CMD ["nginx", "-g", "daemon off;"]
+          EOF
+
+      - name: Create nginx config
+        working-directory: ./frontend
+        run: |
+          cat > nginx.conf << 'EOF'
+          server {
+              listen 8080;
+              server_name _;
+              root /usr/share/nginx/html;
+              index index.html;
+              
+              location / {
+                  try_files $uri $uri/ /index.html;
+              }
+              
+              location /api {
+                  return 404;
+              }
+              
+              gzip on;
+              gzip_types text/plain text/css application/json application/javascript text/xml application/xml;
+          }
+          EOF
+
+      - name: Build and Push Docker Image
+        working-directory: ./frontend
+        run: |
+          IMAGE_NAME="${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/booster2/frontend:${{ github.sha }}"
+          docker build -t $IMAGE_NAME .
+          docker push $IMAGE_NAME
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy booster2-frontend \
+            --image=${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/booster2/frontend:${{ github.sha }} \
+            --region=${{ env.GCP_REGION }} \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8080 \
+            --memory=256Mi \
+            --cpu=1 \
+            --min-instances=0 \
+            --max-instances=10
 
   # ============================================
-  # Build & Deploy Backend
+  # Build & Deploy Backend to Cloud Run
   # ============================================
   deploy-backend:
     name: Deploy Backend
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     
-    defaults:
-      run:
-        working-directory: ./backend
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -75,24 +150,55 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
+        working-directory: ./backend
         run: npm ci
 
       - name: Generate Prisma client
+        working-directory: ./backend
         run: npx prisma generate
 
       - name: Build application
+        working-directory: ./backend
         run: npm run build
 
-      # Add your deployment step here
-      # Example for Railway:
-      # - name: Deploy to Railway
-      #   uses: bervProject/railway-deploy@main
-      #   with:
-      #     railway_token: ${{ secrets.RAILWAY_TOKEN }}
-      #     service: backend
+      - name: Create Dockerfile for Backend
+        working-directory: ./backend
+        run: |
+          cat > Dockerfile << 'EOF'
+          FROM node:20-alpine
+          WORKDIR /app
+          COPY package*.json ./
+          RUN npm ci --only=production
+          COPY dist ./dist
+          COPY prisma ./prisma
+          RUN npx prisma generate
+          EXPOSE 8080
+          ENV PORT=8080
+          CMD ["node", "dist/index.js"]
+          EOF
 
-      - name: Deployment placeholder
-        run: echo "Backend build complete. Configure deployment target (Railway, Render, etc.)"
+      - name: Build and Push Docker Image
+        working-directory: ./backend
+        run: |
+          IMAGE_NAME="${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/booster2/backend:${{ github.sha }}"
+          docker build -t $IMAGE_NAME .
+          docker push $IMAGE_NAME
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy booster2-backend \
+            --image=${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/booster2/backend:${{ github.sha }} \
+            --region=${{ env.GCP_REGION }} \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8080 \
+            --memory=512Mi \
+            --cpu=1 \
+            --min-instances=0 \
+            --max-instances=10 \
+            --set-env-vars="DATABASE_URL=${{ secrets.DATABASE_URL }}" \
+            --set-env-vars="JWT_SECRET=${{ secrets.JWT_SECRET }}" \
+            --set-env-vars="CORS_ORIGIN=${{ secrets.CORS_ORIGIN }}"
 
   # ============================================
   # Notify on Completion
@@ -106,6 +212,10 @@ jobs:
     steps:
       - name: Deployment Summary
         run: |
-          echo "🚀 Deployment completed!"
+          echo "🚀 Deployment to Google Cloud Run completed!"
           echo "Frontend: ${{ needs.deploy-frontend.result }}"
           echo "Backend: ${{ needs.deploy-backend.result }}"
+          echo ""
+          echo "URLs:"
+          echo "Frontend: https://booster2-frontend-${{ secrets.GCP_PROJECT_ID }}.run.app"
+          echo "Backend: https://booster2-backend-${{ secrets.GCP_PROJECT_ID }}.run.app"
