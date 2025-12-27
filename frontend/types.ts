@@ -33,7 +33,7 @@ export interface OptimizedRoute {
   fuelConsumptionLiters: number;
   tollCosts: number;
   waypoints: string[];
-  summary?: string; 
+  summary?: string;
 }
 
 export interface Shipment {
@@ -89,32 +89,32 @@ export interface UserProfile { // This type is primarily used by CollaborationPa
 }
 
 export interface PlatformSettings {
-    platformName: string;
-    platformVersion: string;
-    adminContactEmail: string;
-    lastMaintenanceDate: string;
-    privacyPolicyLink: string;
-    termsOfServiceLink: string;
-    mainCurrency: 'USD' | 'CLP' | 'EUR';
-    weightUnit: 'kg' | 'lb';
-    volumeUnit: 'm3' | 'ft3';
+  platformName: string;
+  platformVersion: string;
+  adminContactEmail: string;
+  lastMaintenanceDate: string;
+  privacyPolicyLink: string;
+  termsOfServiceLink: string;
+  mainCurrency: 'USD' | 'CLP' | 'EUR';
+  weightUnit: 'kg' | 'lb';
+  volumeUnit: 'm3' | 'ft3';
 }
 
 
 export enum AlertSeverity {
-    INFO = "Info",
-    WARNING = "Warning",
-    CRITICAL = "Critical",
+  INFO = "Info",
+  WARNING = "Warning",
+  CRITICAL = "Critical",
 }
 
 export interface Alert {
-    id: string;
-    timestamp: string;
-    message: string;
-    severity: AlertSeverity;
-    relatedShipmentId?: string;
-    isRead?: boolean;
-    recipientId?: string; // To target notifications to a user
+  id: string;
+  timestamp: string;
+  message: string;
+  severity: AlertSeverity;
+  relatedShipmentId?: string;
+  isRead?: boolean;
+  recipientId?: string; // To target notifications to a user
 }
 
 export interface GeminiRouteSuggestion {
@@ -184,9 +184,9 @@ export interface GeminiFtlBackhaulResponse {
 // Expected JSON structure from Gemini for Forward Haul
 export interface GeminiForwardHaulResponse {
   is_compatible_for_forward_haul: boolean;
-  reasoning: string; 
+  reasoning: string;
   pickup_feasibility_notes?: string;
-  delivery_alignment_notes?: string; 
+  delivery_alignment_notes?: string;
 }
 
 
@@ -311,7 +311,7 @@ export interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  register: (userData: MockUserCredentials) => Promise<{success: boolean; message?: string}>;
+  register: (userData: MockUserCredentials) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
 }
 
@@ -322,8 +322,8 @@ export interface ApiResponse<T> {
 }
 
 export interface LoginResponse {
-    token: string;
-    user: UserProfile;
+  token: string;
+  user: UserProfile;
 }
 
 // Using 'Alert' type for notifications for simplicity
@@ -341,3 +341,63 @@ export interface ToastMessage {
 export interface ToastContextType {
   addToast: (message: string, type: ToastType) => void;
 }
+
+// ============================================
+// BOOSTER 2.0 - Smart Matching Types
+// ============================================
+
+export type MatchStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'COMPLETED' | 'CANCELLED';
+
+export interface MatchCandidate {
+  vehicleId: string;
+  vehicleType: string;
+  carrierName: string;
+  currentLocation: string;
+  originalDestination: string;
+  originalEta: string;
+  matchScore: number;
+  distanceDetour: number;
+  timeDetour: number;
+  carbonSaved: number;
+  capacityKg: number;
+  capacityM3: number;
+}
+
+export interface EmptyLegInfo {
+  vehicleId: string;
+  vehicleType: string;
+  carrierName: string;
+  currentLocation: string;
+  plannedDestination: string;
+  eta: string;
+  availableCapacityKg: number;
+  availableCapacityM3: number;
+}
+
+export interface EmptyLegMatch {
+  id: string;
+  vehicleId: string;
+  vehicle?: Vehicle;
+  originalOrigin: string;
+  originalDestination: string;
+  originalEta: string;
+  matchedCargoId?: string;
+  matchedCargo?: CargoOffer;
+  matchScore: number;
+  distanceDetour: number;
+  timeDetour: number;
+  carbonSaved: number;
+  carbonFormula: string;
+  status: MatchStatus;
+  expiresAt: string;
+  createdAt: string;
+  acceptedAt?: string;
+}
+
+export interface CarbonImpactSummary {
+  acceptedMatches: number;
+  completedMatches: number;
+  totalCarbonSavedKg: number;
+  potentialTrees: number;
+}
+
