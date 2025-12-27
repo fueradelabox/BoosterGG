@@ -30,7 +30,8 @@ jobs:
         id: auth
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: 'projects/448545840272/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'github-actions@big-cabinet-482101-s3.iam.gserviceaccount.com'
 
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
@@ -132,7 +133,8 @@ jobs:
         id: auth
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: 'projects/448545840272/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'github-actions@big-cabinet-482101-s3.iam.gserviceaccount.com'
 
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
