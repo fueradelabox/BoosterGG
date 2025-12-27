@@ -46,3 +46,5 @@ export { default as ShieldCheckIcon } from './ShieldCheckIcon';
 // Booster 2.0 Icons
 export { default as LinkIcon } from './LinkIcon';
 export { default as BrainIcon } from './BrainIcon';
+export { default as CalendarIcon } from './CalendarIcon';
+export { default as FilePdfIcon } from './FilePdfIcon';
