@@ -8,6 +8,7 @@ import vehicleRoutes from './routes/vehicle.routes.js';
 import shipmentRoutes from './routes/shipment.routes.js';
 import alertRoutes from './routes/alert.routes.js';
 import iotRoutes from './routes/iot.routes.js';
+import matchingRoutes from './routes/matching.routes.js';
 
 const app = express();
 
@@ -20,7 +21,8 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/health', (_req, res) => {
     res.status(200).json({
         success: true,
-        message: 'Booster API is running',
+        message: 'Booster 2.0 API is running',
+        version: '2.0.0',
         timestamp: new Date().toISOString(),
     });
 });
@@ -32,6 +34,7 @@ app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/shipments', shipmentRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/iot', iotRoutes);
+app.use('/api/matching', matchingRoutes);  // Booster 2.0: Smart Matching Engine
 
 // 404 handler
 app.use((_req, res) => {
@@ -63,6 +66,9 @@ app.listen(PORT, () => {
     console.log(`   GET  /api/vehicles`);
     console.log(`   GET  /api/shipments`);
     console.log(`   GET  /api/alerts`);
+    console.log(`   POST /api/matching/find-matches`);
+    console.log(`   GET  /api/matching/empty-legs`);
+    console.log(`   GET  /api/matching/carbon-impact`);
 });
 
 export default app;

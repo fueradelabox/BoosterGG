@@ -66,6 +66,7 @@ model CargoOffer {
   shipperId       String
   shipper         User     @relation(fields: [shipperId], references: [id], onDelete: Cascade)
   shipments       Shipment[]
+  emptyLegMatches EmptyLegMatch[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -96,6 +97,7 @@ model Vehicle {
   carrierId       String
   carrier         User     @relation(fields: [carrierId], references: [id], onDelete: Cascade)
   shipments       Shipment[]
+  emptyLegMatches EmptyLegMatch[]
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -214,3 +216,57 @@ model SensorReading {
   @@index([sensorType])
   @@index([timestamp])
 }
+
+// ============================================
+// BOOSTER 2.0 - Smart Matching Engine Models
+// ============================================
+
+model EmptyLegMatch {
+  id              String      @id @default(uuid())
+  
+  // Vehicle returning empty
+  vehicleId       String
+  vehicle         Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  
+  // Original route of the vehicle (where it's going anyway)
+  originalOrigin      String
+  originalDestination String
+  originalEta         DateTime
+  
+  // Matched cargo (optional until accepted)
+  matchedCargoId  String?
+  matchedCargo    CargoOffer? @relation(fields: [matchedCargoId], references: [id], onDelete: SetNull)
+  
+  // Matching metrics
+  matchScore      Float       // 0-100 score based on compatibility
+  distanceDetour  Float       // km of detour required
+  timeDetour      Int         // minutes of additional time
+  
+  // Carbon impact
+  carbonSaved     Float       // kg CO2e saved by using this empty leg
+  carbonFormula   String      @default("GLEC_V3") // Calculation methodology
+  
+  // Status tracking
+  status          MatchStatus @default(PENDING)
+  expiresAt       DateTime    // When this match opportunity expires
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  acceptedAt      DateTime?
+  
+  @@index([vehicleId])
+  @@index([matchedCargoId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+enum MatchStatus {
+  PENDING     // Match suggested, waiting for carrier acceptance
+  ACCEPTED    // Carrier accepted the match
+  REJECTED    // Carrier rejected the match
+  EXPIRED     // Match expired without response
+  COMPLETED   // Trip completed successfully
+  CANCELLED   // Match was cancelled after acceptance
+}
+
