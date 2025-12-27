@@ -16,8 +16,6 @@ import {
     EntityType,
     AnomalyType,
     AnomalySeverity,
-    AnomalyStatus,
-    RecommendationStatus
 } from '@prisma/client';
 
 // =============================================================================

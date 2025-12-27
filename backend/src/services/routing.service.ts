@@ -11,7 +11,7 @@
  */
 
 import prisma from '../config/database.js';
-import { VehicleType, TrafficCondition, RouteStatus, WaypointType, WeatherCondition } from '@prisma/client';
+import { VehicleType, TrafficCondition, RouteStatus, WeatherCondition } from '@prisma/client';
 
 // =============================================================================
 // CONSTANTS & CONFIGURATION

@@ -2,6 +2,8 @@ import express from 'express';
 import { env } from './config/env.js';
 import { corsMiddleware } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { apiRateLimiter, authRateLimiter, statsRateLimiter, heavyRateLimiter } from './middleware/rateLimit.js';
+import { setupSwagger } from './config/swagger.js';
 import authRoutes from './routes/auth.routes.js';
 import cargoRoutes from './routes/cargo.routes.js';
 import vehicleRoutes from './routes/vehicle.routes.js';
@@ -20,6 +22,9 @@ app.use(corsMiddleware);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Swagger API Documentation
+setupSwagger(app);
+
 // Health check endpoint
 app.get('/health', (_req, res) => {
     res.status(200).json({
@@ -30,17 +35,17 @@ app.get('/health', (_req, res) => {
     });
 });
 
-// API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/cargo', cargoRoutes);
-app.use('/api/vehicles', vehicleRoutes);
-app.use('/api/shipments', shipmentRoutes);
-app.use('/api/alerts', alertRoutes);
-app.use('/api/iot', iotRoutes);
-app.use('/api/matching', matchingRoutes);  // Booster 2.0: Smart Matching Engine
-app.use('/api/carbon', carbonRoutes);      // Booster 2.0: Carbon Footprint Engine
-app.use('/api/routes', routingRoutes);     // Booster 2.0: AI Route Optimizer
-app.use('/api/predictions', predictiveRoutes); // Booster 2.0: Predictive ML Service
+// API Routes with Rate Limiting
+app.use('/api/auth', authRateLimiter, authRoutes);  // Strict: 5 req/15min
+app.use('/api/cargo', apiRateLimiter, cargoRoutes);
+app.use('/api/vehicles', apiRateLimiter, vehicleRoutes);
+app.use('/api/shipments', apiRateLimiter, shipmentRoutes);
+app.use('/api/alerts', apiRateLimiter, alertRoutes);
+app.use('/api/iot', apiRateLimiter, iotRoutes);
+app.use('/api/matching', apiRateLimiter, matchingRoutes);  // Booster 2.0: Smart Matching Engine
+app.use('/api/carbon', statsRateLimiter, carbonRoutes);    // Booster 2.0: Carbon Footprint Engine (relaxed for stats)
+app.use('/api/routes', heavyRateLimiter, routingRoutes);   // Booster 2.0: AI Route Optimizer (heavy operations)
+app.use('/api/predictions', heavyRateLimiter, predictiveRoutes); // Booster 2.0: Predictive ML Service (heavy operations)
 
 // 404 handler
 app.use((_req, res) => {
