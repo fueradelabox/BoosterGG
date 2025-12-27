@@ -10,7 +10,7 @@
  * - Smart parking/rest stop suggestions
  */
 
-import prisma from '../lib/prisma';
+import prisma from '../config/database.js';
 import { VehicleType, TrafficCondition, RouteStatus, WaypointType, WeatherCondition } from '@prisma/client';
 
 // =============================================================================

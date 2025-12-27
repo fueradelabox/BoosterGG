@@ -8,7 +8,7 @@
  * - Anomaly detection in shipments and routes
  */
 
-import prisma from '../lib/prisma';
+import prisma from '../config/database.js';
 import {
     VehicleType,
     WeatherCondition,
