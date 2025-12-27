@@ -1,0 +1,109 @@
+{
+    "common": {
+        "loading": "Cargando...",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "delete": "Eliminar",
+        "edit": "Editar",
+        "create": "Crear",
+        "search": "Buscar",
+        "filter": "Filtrar",
+        "export": "Exportar",
+        "import": "Importar",
+        "back": "Volver",
+        "next": "Siguiente",
+        "previous": "Anterior",
+        "confirm": "Confirmar",
+        "close": "Cerrar",
+        "yes": "Sí",
+        "no": "No",
+        "all": "Todos",
+        "none": "Ninguno",
+        "noResults": "No se encontraron resultados",
+        "error": "Error",
+        "success": "Éxito",
+        "warning": "Advertencia"
+    },
+    "auth": {
+        "login": "Iniciar Sesión",
+        "logout": "Cerrar Sesión",
+        "register": "Registrarse",
+        "email": "Correo Electrónico",
+        "password": "Contraseña",
+        "confirmPassword": "Confirmar Contraseña",
+        "forgotPassword": "¿Olvidaste tu contraseña?",
+        "rememberMe": "Recordarme",
+        "welcomeBack": "¡Bienvenido de vuelta!",
+        "createAccount": "Crear una cuenta",
+        "alreadyHaveAccount": "¿Ya tienes cuenta?",
+        "dontHaveAccount": "¿No tienes cuenta?"
+    },
+    "roles": {
+        "Admin": "Administrador",
+        "Shipper": "Generador de Carga",
+        "Carrier": "Transportista",
+        "Driver": "Conductor",
+        "ESGCertifier": "Certificador ESG",
+        "BoosterOperator": "Operador Booster"
+    },
+    "nav": {
+        "dashboard": "Panel Principal",
+        "loads": "Cargas",
+        "shipments": "Envíos",
+        "fleet": "Mi Flota",
+        "analytics": "Analítica",
+        "carbon": "Huella de Carbono",
+        "settings": "Configuración",
+        "opportunities": "Oportunidades",
+        "myRequests": "Mis Solicitudes",
+        "observatory": "Observatorio"
+    },
+    "status": {
+        "pending": "Pendiente",
+        "active": "Activo",
+        "inProgress": "En Progreso",
+        "completed": "Completado",
+        "cancelled": "Cancelado",
+        "delivered": "Entregado",
+        "inTransit": "En Tránsito"
+    },
+    "shipment": {
+        "createNew": "Nueva Solicitud",
+        "origin": "Origen",
+        "destination": "Destino",
+        "weight": "Peso",
+        "volume": "Volumen",
+        "pickupDate": "Fecha de Recogida",
+        "deliveryDate": "Fecha de Entrega",
+        "cargoType": "Tipo de Carga",
+        "price": "Precio",
+        "offers": "Ofertas"
+    },
+    "carrier": {
+        "available": "Disponible",
+        "busy": "Ocupado",
+        "offDuty": "Fuera de Servicio",
+        "company": "Empresa de Transporte",
+        "independent": "Transportista Independiente",
+        "owner": "Dueño",
+        "driver": "Conductor",
+        "ownerDriver": "Dueño-Conductor"
+    },
+    "carbon": {
+        "footprint": "Huella de Carbono",
+        "emissions": "Emisiones",
+        "reduced": "Reducido",
+        "certificate": "Certificado",
+        "rating": "Calificación",
+        "tonCO2": "Toneladas de CO₂"
+    },
+    "errors": {
+        "required": "Este campo es requerido",
+        "invalidEmail": "Email inválido",
+        "minLength": "Mínimo {{min}} caracteres",
+        "maxLength": "Máximo {{max}} caracteres",
+        "networkError": "Error de conexión",
+        "serverError": "Error del servidor",
+        "unauthorized": "No autorizado"
+    }
+}

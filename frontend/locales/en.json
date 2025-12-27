@@ -1,0 +1,109 @@
+{
+    "common": {
+        "loading": "Loading...",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "edit": "Edit",
+        "create": "Create",
+        "search": "Search",
+        "filter": "Filter",
+        "export": "Export",
+        "import": "Import",
+        "back": "Back",
+        "next": "Next",
+        "previous": "Previous",
+        "confirm": "Confirm",
+        "close": "Close",
+        "yes": "Yes",
+        "no": "No",
+        "all": "All",
+        "none": "None",
+        "noResults": "No results found",
+        "error": "Error",
+        "success": "Success",
+        "warning": "Warning"
+    },
+    "auth": {
+        "login": "Login",
+        "logout": "Logout",
+        "register": "Register",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Confirm Password",
+        "forgotPassword": "Forgot password?",
+        "rememberMe": "Remember me",
+        "welcomeBack": "Welcome back!",
+        "createAccount": "Create an account",
+        "alreadyHaveAccount": "Already have an account?",
+        "dontHaveAccount": "Don't have an account?"
+    },
+    "roles": {
+        "Admin": "Administrator",
+        "Shipper": "Shipper",
+        "Carrier": "Carrier",
+        "Driver": "Driver",
+        "ESGCertifier": "ESG Certifier",
+        "BoosterOperator": "Booster Operator"
+    },
+    "nav": {
+        "dashboard": "Dashboard",
+        "loads": "Loads",
+        "shipments": "Shipments",
+        "fleet": "My Fleet",
+        "analytics": "Analytics",
+        "carbon": "Carbon Footprint",
+        "settings": "Settings",
+        "opportunities": "Opportunities",
+        "myRequests": "My Requests",
+        "observatory": "Observatory"
+    },
+    "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "inProgress": "In Progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "delivered": "Delivered",
+        "inTransit": "In Transit"
+    },
+    "shipment": {
+        "createNew": "New Request",
+        "origin": "Origin",
+        "destination": "Destination",
+        "weight": "Weight",
+        "volume": "Volume",
+        "pickupDate": "Pickup Date",
+        "deliveryDate": "Delivery Date",
+        "cargoType": "Cargo Type",
+        "price": "Price",
+        "offers": "Offers"
+    },
+    "carrier": {
+        "available": "Available",
+        "busy": "Busy",
+        "offDuty": "Off Duty",
+        "company": "Transport Company",
+        "independent": "Independent Carrier",
+        "owner": "Owner",
+        "driver": "Driver",
+        "ownerDriver": "Owner-Driver"
+    },
+    "carbon": {
+        "footprint": "Carbon Footprint",
+        "emissions": "Emissions",
+        "reduced": "Reduced",
+        "certificate": "Certificate",
+        "rating": "Rating",
+        "tonCO2": "Tons of CO₂"
+    },
+    "errors": {
+        "required": "This field is required",
+        "invalidEmail": "Invalid email",
+        "minLength": "Minimum {{min}} characters",
+        "maxLength": "Maximum {{max}} characters",
+        "networkError": "Network error",
+        "serverError": "Server error",
+        "unauthorized": "Unauthorized"
+    }
+}
