@@ -1,24 +1,20 @@
-# Ignore node_modules
+# Dockerignore for frontend
+# Only ignore what's not needed in the image
+
 node_modules
-npm-debug.log
-
-# Ignore build outputs
-dist
-
-# Ignore git
+npm-debug.log*
+.env*
 .git
 .gitignore
-
-# Ignore env files
-.env
-.env.*
-
-# Ignore IDE files
+README.md
+*.md
+coverage
+.nyc_output
 .vscode
 .idea
+*.log
 
-# Ignore test files
-*.test.ts
-*.test.tsx
-*.spec.ts
-*.spec.tsx
+# Explicitly DO NOT ignore these (they're needed):
+# - dist (build output)
+# - nginx.conf (nginx config)
+# - Dockerfile (used by docker build)
