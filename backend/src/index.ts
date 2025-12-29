@@ -1,4 +1,5 @@
 import express from 'express';
+import helmet from 'helmet';
 import { env } from './config/env.js';
 import { corsMiddleware } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -18,6 +19,7 @@ import predictiveRoutes from './routes/predictive.routes.js';
 const app = express();
 
 // Middleware
+app.use(helmet()); // Security headers
 app.use(corsMiddleware);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

@@ -34,7 +34,7 @@ const rateLimitResponse = (_req: Request, res: Response) => {
  */
 export const authRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 5, // 5 requests per window
+    max: 10, // 10 requests per window (balanced: usable + secure)
     message: 'Demasiados intentos de autenticación. Intente nuevamente en 15 minutos.',
     standardHeaders: true,
     legacyHeaders: false,
