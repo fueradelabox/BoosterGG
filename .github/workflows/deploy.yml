@@ -171,6 +171,9 @@ jobs:
             --cpu=1 \
             --min-instances=0 \
             --max-instances=2 \
+            --vpc-connector=booster-connector \
+            --vpc-egress=private-ranges-only \
+            --add-cloudsql-instances=big-cabinet-482101-s3:southamerica-west1:booster2-db-new \
             --set-env-vars="DATABASE_URL=${{ secrets.DATABASE_URL }}" \
             --set-env-vars="JWT_SECRET=${{ secrets.JWT_SECRET }}" \
             --set-env-vars="CORS_ORIGIN=${{ secrets.CORS_ORIGIN }}"
