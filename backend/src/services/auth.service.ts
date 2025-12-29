@@ -1,6 +1,6 @@
 import prisma from '../config/database.js';
 import { hashPassword, comparePassword } from '../utils/password.js';
-import { signToken } from '../utils/jwt.js';
+import { signToken, signRefreshToken } from '../utils/jwt.js';
 
 interface RegisterData {
     username: string;
@@ -97,17 +97,18 @@ export const authService = {
             throw new Error('Tu cuenta está pendiente de aprobación.');
         }
 
-        // Generate token
+        // Generate tokens
         const token = signToken({
             userId: user.id,
             username: user.username,
             role: user.role,
         });
+        const refreshToken = signRefreshToken(user.id);
 
         // Return user without password hash
         const { passwordHash: _, ...userWithoutPassword } = user;
 
-        return { user: userWithoutPassword, token };
+        return { user: userWithoutPassword, token, refreshToken };
     },
 
     async validateToken(userId: string) {

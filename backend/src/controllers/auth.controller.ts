@@ -2,6 +2,12 @@ import { Request, Response } from 'express';
 import { authService } from '../services/auth.service.js';
 import { registerSchema, loginSchema } from '../utils/validation.js';
 import { AuthRequest } from '../middleware/auth.js';
+import { verifyRefreshToken, signToken } from '../utils/jwt.js';
+import { z } from 'zod';
+
+const refreshSchema = z.object({
+    refreshToken: z.string().min(1, 'Refresh token is required'),
+});
 
 export const authController = {
     async register(req: Request, res: Response): Promise<void> {
@@ -82,4 +88,44 @@ export const authController = {
             }
         }
     },
+
+    async refresh(req: Request, res: Response): Promise<void> {
+        try {
+            const { refreshToken } = refreshSchema.parse(req.body);
+
+            // Verify refresh token
+            const payload = verifyRefreshToken(refreshToken);
+
+            // Get user data for new access token
+            const user = await authService.validateToken(payload.userId);
+
+            // Generate new access token
+            const newAccessToken = signToken({
+                userId: user.id,
+                username: user.username,
+                role: user.role,
+            });
+
+            res.status(200).json({
+                success: true,
+                data: {
+                    token: newAccessToken,
+                    user,
+                },
+            });
+        } catch (error) {
+            if (error instanceof Error) {
+                res.status(401).json({
+                    success: false,
+                    message: error.message,
+                });
+            } else {
+                res.status(500).json({
+                    success: false,
+                    message: 'Error refreshing token',
+                });
+            }
+        }
+    },
 };
+
