@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
     '/',
     '/index.html',
     '/manifest.json',
+    '/offline.html',
 ];
 
 // Install event - cache static assets

@@ -25,6 +25,59 @@ export const cargoController = {
         }
     },
 
+    /**
+     * Search cargo with filters
+     * GET /api/cargo/search?origin=...&destination=...&applyPreferences=true
+     */
+    async search(req: AuthRequest, res: Response): Promise<void> {
+        try {
+            if (!req.user) {
+                res.status(401).json({ success: false, message: 'Authentication required' });
+                return;
+            }
+
+            const filters = {
+                origin: req.query.origin as string | undefined,
+                destination: req.query.destination as string | undefined,
+                cargoTypes: req.query.cargoTypes
+                    ? (req.query.cargoTypes as string).split(',')
+                    : undefined,
+                minWeight: req.query.minWeight
+                    ? parseFloat(req.query.minWeight as string)
+                    : undefined,
+                maxWeight: req.query.maxWeight
+                    ? parseFloat(req.query.maxWeight as string)
+                    : undefined,
+                minVolume: req.query.minVolume
+                    ? parseFloat(req.query.minVolume as string)
+                    : undefined,
+                maxVolume: req.query.maxVolume
+                    ? parseFloat(req.query.maxVolume as string)
+                    : undefined,
+                applyPreferences: req.query.applyPreferences === 'true',
+            };
+
+            const cargoOffers = await cargoService.searchWithFilters(
+                req.user.userId,
+                filters
+            );
+
+            res.status(200).json({
+                success: true,
+                data: cargoOffers,
+                filters: {
+                    applied: filters,
+                    preferencesApplied: filters.applyPreferences,
+                },
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: error instanceof Error ? error.message : 'Error searching cargo',
+            });
+        }
+    },
+
     async getById(req: AuthRequest, res: Response): Promise<void> {
         try {
             const { id } = req.params;

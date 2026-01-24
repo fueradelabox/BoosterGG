@@ -1,4 +1,6 @@
 import { Response } from 'express';
+import { pubSubService } from '../services/pubsub.service.js';
+import { env } from '../config/env.js';
 import { iotService } from '../services/iot.service.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { z } from 'zod';
@@ -22,12 +24,24 @@ export const iotController = {
     async createReading(req: AuthRequest, res: Response): Promise<void> {
         try {
             const validatedData = sensorReadingSchema.parse(req.body);
-            const reading = await iotService.createReading(validatedData);
-            res.status(201).json({ success: true, data: reading });
+
+            // Asynchronous Ingestion: Publish to Pub/Sub
+            const messageId = await pubSubService.publish(
+                env.PUBSUB_TOPIC_TELEMETRY,
+                { ...validatedData, timestamp: new Date().toISOString() }
+            );
+
+            // Respond immediately with 202 Accepted
+            res.status(202).json({
+                success: true,
+                message: 'Telemetry queued for processing',
+                messageId
+            });
         } catch (error) {
+            console.error('IoT Ingestion Error:', error);
             res.status(400).json({
                 success: false,
-                message: error instanceof Error ? error.message : 'Error creating reading'
+                message: error instanceof Error ? error.message : 'Error queuing telemetry'
             });
         }
     },
@@ -35,12 +49,29 @@ export const iotController = {
     async createBatchReadings(req: AuthRequest, res: Response): Promise<void> {
         try {
             const validatedData = batchReadingsSchema.parse(req.body);
-            const readings = await iotService.createBatchReadings(validatedData.readings);
-            res.status(201).json({ success: true, data: readings });
+
+            // Add timestamp to each reading if missing
+            const enrichedReadings = validatedData.readings.map(r => ({
+                ...r,
+                timestamp: new Date().toISOString()
+            }));
+
+            // Batch Publish
+            const messageIds = await pubSubService.publishBatch(
+                env.PUBSUB_TOPIC_TELEMETRY,
+                enrichedReadings
+            );
+
+            res.status(202).json({
+                success: true,
+                message: `Queued ${messageIds.length} telemetry readings`,
+                messageIds
+            });
         } catch (error) {
+            console.error('IoT Batch Ingestion Error:', error);
             res.status(400).json({
                 success: false,
-                message: error instanceof Error ? error.message : 'Error creating readings'
+                message: error instanceof Error ? error.message : 'Error queuing batch telemetry'
             });
         }
     },

@@ -2,12 +2,14 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
 }
 
 model User {
@@ -41,6 +43,11 @@ model User {
   serviceRequests   ServiceRequest[] @relation("ShipperRequests")
   serviceOffers     ServiceOffer[]   @relation("CarrierOffers")
   assignedServices  ServiceRequest[] @relation("AssignedDriver")
+  notifications     Notification[]
+  
+  // BoosterFMS Orders
+  shipperOrders     Order[]          @relation("ShipperOrders")
+  carrierOrders     Order[]          @relation("CarrierOrders")
   
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -207,6 +214,36 @@ enum AlertSeverity {
   CRITICAL
 }
 
+// ============================================
+// BOOSTER 2.0 - BoosterFEX Notifications
+// ============================================
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?            // { matchId, cargoId, shipmentId, etc }
+  isRead    Boolean          @default(false)
+  emailSent Boolean          @default(false)
+  
+  createdAt DateTime         @default(now())
+  
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+enum NotificationType {
+  MATCH_CREATED      // New match found for your cargo/vehicle
+  CARGO_AVAILABLE    // New cargo matching your preferences
+  MATCH_ACCEPTED     // Your match was accepted
+  MATCH_REJECTED     // Your match was rejected
+  SHIPMENT_UPDATE    // Shipment status changed
+  SYSTEM             // System announcements
+}
+
 model BlockchainEvent {
   id              String   @id @default(uuid())
   timestamp       DateTime @default(now())
@@ -214,13 +251,19 @@ model BlockchainEvent {
   details         Json
   relatedEntityId String?
   
+  // Tamper-Evident Logging (Phase 1)
+  previousHash    String?  // Hash del evento anterior (null para genesis block)
+  currentHash     String   // SHA-256(timestamp + eventType + details + previousHash)
+  
   // Relations
   actorId         String?
   actor           User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
   
   @@index([eventType])
   @@index([timestamp])
+  @@index([currentHash])
 }
+
 
 // IoT Sensor Readings
 enum SensorType {
@@ -969,3 +1012,248 @@ enum PaymentTerms {
   ON_DELIVERY       // Pago contra entrega
 }
 
+// ============================================
+// BOOSTER 2.0 - RAG & Vector Search Models (Phase 5)
+// ============================================
+
+model RouteEmbedding {
+  id          String                 @id @default(uuid())
+  
+  // Reference to historical data
+  routeId     String                 // ID of the source Shipment or RouteHistory
+  
+  // Search keys
+  origin      String
+  destination String
+  
+  // RAG Content
+  summary     String                 // Text summary used for generating embedding
+  embedding   Unsupported("vector(768)") // Dimensions for text-embedding-004
+  
+  // Metadata for filtering/context
+  metadata    Json?                  // { duration: 120, incidents: ["accident"], traffic: "heavy" }
+  
+  createdAt   DateTime               @default(now())
+  
+  // Indexes are managed via raw SQL migration (HNSW)
+  @@index([origin])
+  @@index([destination])
+}
+
+// ============================================
+// BOOSTER FMS - Order Management (Module 2)
+// ============================================
+
+enum OrderStatus {
+  DRAFT           // Order created, not submitted
+  PENDING         // Awaiting carrier acceptance
+  CONFIRMED       // Carrier accepted
+  IN_TRANSIT      // Shipment in progress
+  DELIVERED       // Completed
+  CANCELLED       // Cancelled by either party
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique  // Auto-generated: ORD-2026-0001
+  
+  // Parties
+  shipperId       String
+  shipper         User        @relation("ShipperOrders", fields: [shipperId], references: [id])
+  carrierId       String?
+  carrier         User?       @relation("CarrierOrders", fields: [carrierId], references: [id])
+  
+  // Cargo Details
+  origin          String
+  destination     String
+  cargoType       String
+  weightKg        Float
+  volumeM3        Float
+  pickupDate      DateTime
+  deliveryDate    DateTime
+  specialRequirements String?
+  
+  // Pricing
+  agreedPrice     Float?
+  currency        String      @default("CLP")
+  
+  // Status
+  status          OrderStatus @default(DRAFT)
+  
+  // Relations
+  documents       Document[]
+  quotes          Quote[]
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@index([shipperId])
+  @@index([carrierId])
+  @@index([status])
+  @@index([orderNumber])
+}
+
+// ============================================
+// BOOSTER FMS - Document Management
+// ============================================
+
+enum DocumentType {
+  INVOICE         // Factura
+  DISPATCH_GUIDE  // Guía de despacho
+  CMR             // Carta de porte
+  POD             // Proof of Delivery
+  INSURANCE       // Póliza de seguro
+  OTHER
+}
+
+model Document {
+  id              String       @id @default(uuid())
+  orderId         String
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uploadedById    String
+  
+  type            DocumentType
+  fileName        String
+  fileUrl         String       // GCS URL
+  fileSize        Int          // bytes
+  mimeType        String
+  
+  createdAt       DateTime     @default(now())
+  
+  @@index([orderId])
+  @@index([type])
+}
+
+// ============================================
+// BOOSTER FMS - Quotation System
+// ============================================
+
+enum QuoteStatus {
+  PENDING         // Awaiting response
+  ACCEPTED        
+  REJECTED
+  EXPIRED
+}
+
+model Quote {
+  id              String      @id @default(uuid())
+  orderId         String
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrierId       String
+  
+  price           Float
+  currency        String      @default("CLP")
+  validUntil      DateTime
+  notes           String?
+  
+  status          QuoteStatus @default(PENDING)
+  
+  createdAt       DateTime    @default(now())
+  respondedAt     DateTime?
+  
+  @@index([orderId])
+  @@index([carrierId])
+  @@index([status])
+}
+
+// ============================================
+// BOOSTER TRUST - Verification System (Module 5)
+// ============================================
+
+enum VerificationStatus {
+  PENDING         // Awaiting review
+  APPROVED        // Verified
+  REJECTED        // Rejected
+  EXPIRED         // Needs renewal
+}
+
+enum VerificationDocType {
+  RUT             // Tax ID (Chile)
+  LICENSE         // Transportation license
+  INSURANCE       // Insurance policy
+  VEHICLE_REG     // Vehicle registration
+  DRIVER_LICENSE  // Driver's license
+  OTHER
+}
+
+model VerificationDocument {
+  id              String             @id @default(uuid())
+  userId          String
+  
+  docType         VerificationDocType
+  docNumber       String?            // Document number
+  fileUrl         String             // GCS URL
+  expiresAt       DateTime?          // Expiration date
+  
+  status          VerificationStatus @default(PENDING)
+  reviewedBy      String?            // Admin who reviewed
+  reviewedAt      DateTime?
+  rejectionReason String?
+  
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([docType])
+}
+
+// ============================================
+// BOOSTER TRUST - Bidirectional Ratings
+// ============================================
+
+model Rating {
+  id              String      @id @default(uuid())
+  
+  // Who rated whom
+  fromUserId      String
+  toUserId        String
+  
+  // Context
+  orderId         String?     // Optional: which order this rating is for
+  
+  // Rating details
+  score           Float       // 1-5 stars
+  comment         String?
+  
+  // Aspects (optional detailed ratings)
+  punctuality     Float?      // 1-5
+  communication   Float?      // 1-5
+  professionalism Float?      // 1-5
+  cargoCondition  Float?      // 1-5 (for shipper rating carrier)
+  
+  createdAt       DateTime    @default(now())
+  
+  @@unique([fromUserId, toUserId, orderId])
+  @@index([toUserId])
+  @@index([score])
+}
+
+// ============================================
+// BOOSTER TRUST - Trust Badges
+// ============================================
+
+enum BadgeType {
+  VERIFIED          // Identity verified
+  TOP_PERFORMER     // High rating + many trips
+  ECO_FRIENDLY      // Low carbon intensity
+  FAST_RESPONDER    // Quick quote responses
+  PREMIUM_CARRIER   // Premium subscription
+  RELIABLE          // High on-time rate
+}
+
+model UserBadge {
+  id              String      @id @default(uuid())
+  userId          String
+  
+  badgeType       BadgeType
+  earnedAt        DateTime    @default(now())
+  expiresAt       DateTime?   // Some badges expire
+  
+  // Metadata for badge criteria
+  metadata        Json?       // { "rating": 4.8, "trips": 100 }
+  
+  @@unique([userId, badgeType])
+  @@index([userId])
+  @@index([badgeType])
+}

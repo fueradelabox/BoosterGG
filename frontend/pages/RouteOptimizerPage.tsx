@@ -108,6 +108,8 @@ const trafficLabels: Record<string, string> = {
     BLOCKED: 'Bloqueado',
 };
 
+import { VehicleEmissionSelector } from '../components/VehicleEmissionSelector';
+
 export default function RouteOptimizerPage() {
     const queryClient = useQueryClient();
 
@@ -115,6 +117,7 @@ export default function RouteOptimizerPage() {
     const [origin, setOrigin] = useState('');
     const [destination, setDestination] = useState('');
     const [vehicleType, setVehicleType] = useState('TRUCK_FTL');
+    const [emissionType, setEmissionType] = useState('DIESEL'); // Default for trucks
     const [departureTime, setDepartureTime] = useState(
         new Date().toISOString().slice(0, 16)
     );
@@ -142,6 +145,7 @@ export default function RouteOptimizerPage() {
             origin: string;
             destination: string;
             vehicleType: string;
+            emissionType: string;
             departureTime: string;
             cargoWeightKg: number;
             priorities: string[];
@@ -154,6 +158,7 @@ export default function RouteOptimizerPage() {
                 },
                 body: JSON.stringify({
                     ...params,
+                    vehicleEmissionType: params.emissionType,
                     departureTime: new Date(params.departureTime).toISOString(),
                 }),
             });
@@ -178,6 +183,7 @@ export default function RouteOptimizerPage() {
             origin,
             destination,
             vehicleType,
+            emissionType,
             departureTime,
             cargoWeightKg,
             priorities,
@@ -258,8 +264,9 @@ export default function RouteOptimizerPage() {
                         <div className="space-y-4">
                             {/* Origin */}
                             <div>
-                                <label className="block text-sm text-gray-400 mb-1">Origen</label>
+                                <label className="block text-sm text-gray-400 mb-1" htmlFor="origin">Origen</label>
                                 <input
+                                    id="origin"
                                     type="text"
                                     value={origin}
                                     onChange={(e) => setOrigin(e.target.value)}
@@ -270,8 +277,9 @@ export default function RouteOptimizerPage() {
 
                             {/* Destination */}
                             <div>
-                                <label className="block text-sm text-gray-400 mb-1">Destino</label>
+                                <label className="block text-sm text-gray-400 mb-1" htmlFor="destination">Destino</label>
                                 <input
+                                    id="destination"
                                     type="text"
                                     value={destination}
                                     onChange={(e) => setDestination(e.target.value)}
@@ -282,8 +290,10 @@ export default function RouteOptimizerPage() {
 
                             {/* Vehicle Type */}
                             <div>
-                                <label className="block text-sm text-gray-400 mb-1">Tipo de Vehículo</label>
+                                <label className="block text-sm text-gray-400 mb-1" htmlFor="vehicleType">Tipo de Vehículo</label>
                                 <select
+                                    id="vehicleType"
+                                    title="Tipo de Vehículo"
                                     value={vehicleType}
                                     onChange={(e) => setVehicleType(e.target.value)}
                                     className="w-full bg-gray-900/50 border border-gray-600 rounded-lg px-4 py-2 focus:border-blue-500 focus:outline-none"
@@ -294,10 +304,17 @@ export default function RouteOptimizerPage() {
                                 </select>
                             </div>
 
+                            {/* Emission Type */}
+                            <VehicleEmissionSelector
+                                value={emissionType}
+                                onChange={setEmissionType}
+                            />
+
                             {/* Departure Time */}
                             <div>
-                                <label className="block text-sm text-gray-400 mb-1">Hora de Salida</label>
+                                <label className="block text-sm text-gray-400 mb-1" htmlFor="departureTime">Hora de Salida</label>
                                 <input
+                                    id="departureTime"
                                     type="datetime-local"
                                     value={departureTime}
                                     onChange={(e) => setDepartureTime(e.target.value)}
@@ -307,8 +324,9 @@ export default function RouteOptimizerPage() {
 
                             {/* Cargo Weight */}
                             <div>
-                                <label className="block text-sm text-gray-400 mb-1">Peso Carga (kg)</label>
+                                <label className="block text-sm text-gray-400 mb-1" htmlFor="cargoWeight">Peso Carga (kg)</label>
                                 <input
+                                    id="cargoWeight"
                                     type="number"
                                     value={cargoWeightKg}
                                     onChange={(e) => setCargoWeightKg(Number(e.target.value))}

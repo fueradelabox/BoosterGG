@@ -1,7 +1,7 @@
 
-import { 
-    UserProfile, 
-    MockUserCredentials, 
+import {
+    UserProfile,
+    MockUserCredentials,
     UserPreferences,
     ApiResponse,
     LoginResponse,
@@ -22,9 +22,9 @@ const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 // --- DATA INITIALIZATION ---
 const initialMockUserPreferences: UserPreferences = {
-  language: 'es',
-  notifications: { email: true, inApp: true, sms: false },
-  theme: 'dark',
+    language: 'es',
+    notifications: { email: true, inApp: true, sms: false },
+    theme: 'dark',
 };
 
 const initializeUsers = (): UserProfile[] => {
@@ -57,7 +57,7 @@ const login = async (username: string, password: string): Promise<ApiResponse<Lo
     if (user && storedPassword === password) {
         if (user.status === 'Inactive') return { success: false, message: 'Tu cuenta está inactiva. Contacta al administrador.' };
         if (user.status === 'PendingApproval') return { success: false, message: 'Tu cuenta está pendiente de aprobación.' };
-        
+
         const token = `simulated-token-${user.id}-${Date.now()}`;
         return { success: true, data: { token, user } };
     }
@@ -83,7 +83,7 @@ const register = async (userData: MockUserCredentials): Promise<ApiResponse<User
     };
     users.push(newUser);
     userPasswords.set(newUser.id, userData.password!);
-    
+
     addBlockchainEvent({
         eventType: 'USER_CREATED',
         details: { userId: newUser.id, role: newUser.role, status: newUser.status },
@@ -129,7 +129,7 @@ const deleteUser = async (userId: string): Promise<ApiResponse<{ userId: string 
 };
 
 // --- In-memory data stores ---
-let cargoOffers: CargoOffer[] = []; 
+let cargoOffers: CargoOffer[] = [];
 let vehicles: Vehicle[] = [];
 let shipments: Shipment[] = [];
 let alerts: Alert[] = [];
@@ -144,7 +144,7 @@ let esgReports: EsgReport[] = [];
 let certifications: Certification[] = [];
 
 const initializeData = (dataType: string, data: any[]) => {
-    switch(dataType) {
+    switch (dataType) {
         case 'cargo': cargoOffers = data as CargoOffer[]; break;
         case 'vehicles': vehicles = data as Vehicle[]; break;
         case 'shipments': shipments = data as Shipment[]; break;
@@ -158,7 +158,7 @@ const initializeData = (dataType: string, data: any[]) => {
 const getData = async <T>(dataType: 'cargo' | 'vehicles' | 'shipments' | 'alerts' | 'settings' | 'blockchain' | 'otherInitiatives' | 'esgReports' | 'certifications'): Promise<ApiResponse<T>> => {
     await delay(150);
     let data;
-     switch(dataType) {
+    switch (dataType) {
         case 'cargo': data = cargoOffers; break;
         case 'vehicles': data = vehicles; break;
         case 'shipments': data = shipments; break;
@@ -175,7 +175,7 @@ const getData = async <T>(dataType: 'cargo' | 'vehicles' | 'shipments' | 'alerts
 
 const updateData = async <T>(dataType: string, updatedData: T): Promise<ApiResponse<T>> => {
     await delay(200);
-     switch(dataType) {
+    switch (dataType) {
         case 'cargo': cargoOffers = updatedData as CargoOffer[]; break;
         case 'vehicles': vehicles = updatedData as Vehicle[]; break;
         case 'shipments': shipments = updatedData as Shipment[]; break;
@@ -204,7 +204,37 @@ const createCargoOffer = async (offerData: Omit<CargoOffer, 'id'>): Promise<ApiR
     return { success: true, data: newOffer };
 };
 
-export const apiService = {
-  login, register, validateToken, getUsers, updateUser, deleteUser,
-  initializeData, getData, updateData, addBlockchainEvent, createCargoOffer,
+// --- SMART MATCHING API (Mock) ---
+const getEmptyLegs = async (): Promise<ApiResponse<any[]>> => {
+    await delay(200);
+    return { success: true, data: [] };
 };
+
+const getCarbonImpact = async (): Promise<ApiResponse<any>> => {
+    await delay(100);
+    return {
+        success: true,
+        data: {
+            totalCarbonSavedKg: 0,
+            acceptedMatches: 0,
+            potentialTrees: 0
+        }
+    };
+};
+
+const findMatches = async (params: { origin: string; destination: string; weightKg: number; volumeM3?: number; cargoId?: string }): Promise<ApiResponse<any[]>> => {
+    await delay(300);
+    return { success: true, data: [] };
+};
+
+const proposeMatch = async (params: any): Promise<ApiResponse<any>> => {
+    await delay(200);
+    return { success: true, data: { matchId: crypto.randomUUID(), status: 'pending' } };
+};
+
+export const apiService = {
+    login, register, validateToken, getUsers, updateUser, deleteUser,
+    initializeData, getData, updateData, addBlockchainEvent, createCargoOffer,
+    getEmptyLegs, getCarbonImpact, findMatches, proposeMatch,
+};
+

@@ -1,0 +1,379 @@
+{
+    "info": {
+        "name": "Booster 2.0 API",
+        "description": "Colección completa para probar la API de Booster 2.0 - Plataforma de Logística Sostenible",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:3001",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "",
+            "type": "string"
+        }
+    ],
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "item": [
+        {
+            "name": "Health",
+            "item": [
+                {
+                    "name": "Health Check",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/health"
+                    }
+                },
+                {
+                    "name": "Monitoring - Health",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/monitoring/health"
+                    }
+                },
+                {
+                    "name": "Monitoring - Metrics",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/monitoring/metrics"
+                    }
+                },
+                {
+                    "name": "Monitoring - Prometheus",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/monitoring/metrics/prometheus"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var json = pm.response.json();",
+                                    "if (json.data && json.data.token) {",
+                                    "    pm.collectionVariables.set('token', json.data.token);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/auth/login",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"admin@booster.cl\",\n    \"password\": \"admin123\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Register",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/auth/register",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"test@example.com\",\n    \"password\": \"Test123!\",\n    \"name\": \"Test User\",\n    \"companyName\": \"Test Company\",\n    \"role\": \"Shipper\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Validate Token",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/auth/me"
+                    }
+                },
+                {
+                    "name": "Refresh Token",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/auth/refresh",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"refreshToken\": \"your-refresh-token\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Cargo",
+            "item": [
+                {
+                    "name": "Get All Cargo",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/cargo"
+                    }
+                },
+                {
+                    "name": "Get Cargo by ID",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/cargo/cargo-123"
+                    }
+                },
+                {
+                    "name": "Create Cargo",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/cargo",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"origin\": \"Santiago\",\n    \"destination\": \"Valparaíso\",\n    \"cargoType\": \"General\",\n    \"weightKg\": 5000,\n    \"volumeM3\": 20,\n    \"pickupDate\": \"2026-01-15\",\n    \"deliveryDate\": \"2026-01-16\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Matching",
+            "item": [
+                {
+                    "name": "Find Matches",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/matching/find-matches",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"origin\": \"Santiago\",\n    \"destination\": \"Valparaíso\",\n    \"weightKg\": 5000,\n    \"volumeM3\": 20\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Empty Legs",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/matching/empty-legs"
+                    }
+                },
+                {
+                    "name": "Get Carbon Impact",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/matching/carbon-impact"
+                    }
+                },
+                {
+                    "name": "Propose Match",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/matching/propose",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"vehicleId\": \"vehicle-123\",\n    \"cargoId\": \"cargo-456\",\n    \"matchScore\": 92.5\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Gemini AI",
+            "item": [
+                {
+                    "name": "Generate Text",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/gemini/generate",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"prompt\": \"Analiza la ruta óptima de Santiago a Valparaíso para un camión FTL\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Route Optimization",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/gemini/route-optimization",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"origin\": \"Santiago\",\n    \"destination\": \"Concepción\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Risk Analysis",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/gemini/risk-analysis",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"scenario\": \"Lluvia fuerte en la Ruta 5 Sur, camión refrigerado con productos perecederos\"\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Carbon",
+            "item": [
+                {
+                    "name": "Get Carbon Stats",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/carbon/stats"
+                    }
+                },
+                {
+                    "name": "Calculate Emissions",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/carbon/calculate",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"distanceKm\": 120,\n    \"vehicleType\": \"TRUCK_FTL\",\n    \"fuelType\": \"diesel\",\n    \"cargoWeightKg\": 5000\n}"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Routes",
+            "item": [
+                {
+                    "name": "Optimize Route",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/routes/optimize",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"origin\": \"Santiago, Chile\",\n    \"destination\": \"Valparaíso, Chile\",\n    \"vehicleType\": \"TRUCK_FTL\",\n    \"departureTime\": \"2026-01-15T08:00:00Z\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Route Stats",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/routes/stats"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Predictions",
+            "item": [
+                {
+                    "name": "Get ML Stats",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/predictions/stats"
+                    }
+                },
+                {
+                    "name": "Predict Demand",
+                    "request": {
+                        "method": "POST",
+                        "url": "{{baseUrl}}/api/predictions/demand",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"region\": \"RM\",\n    \"predictionDate\": \"2026-01-20T00:00:00Z\"\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Get Anomalies",
+                    "request": {
+                        "method": "GET",
+                        "url": "{{baseUrl}}/api/predictions/anomalies?limit=10"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,14 +1,10 @@
+/**
+ * Gemini Service - Frontend Proxy
+ * Calls backend API instead of Gemini directly
+ * API key is secure on server-side
+ */
 
-
-import { GoogleGenAI, GenerateContentResponse, GenerateContentParameters } from "@google/genai";
-import { GEMINI_TEXT_MODEL, GEMINI_API_KEY, DEFAULT_ERROR_MESSAGE, GEMINI_THINKING_BUDGET_LOW_LATENCY } from '../constants';
-
-// Validate API key at module load
-if (!GEMINI_API_KEY) {
-    throw new Error("Gemini API key is required. Please set VITE_GEMINI_API_KEY in your .env.local file.");
-}
-
-const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+import { API_BASE_URL } from '../constants';
 
 interface GenerateTextConfig {
     systemInstruction?: string;
@@ -17,80 +13,149 @@ interface GenerateTextConfig {
     temperature?: number;
     responseMimeType?: "text/plain" | "application/json";
     seed?: number;
-    disableThinking?: boolean; // Convenience flag for thinkingBudget
+    disableThinking?: boolean;
 }
 
+interface BackendResponse<T = string> {
+    success: boolean;
+    data?: T;
+    raw?: string;
+    message?: string;
+}
+
+/**
+ * Parse JSON from Gemini response (handles code fences)
+ * Kept on frontend for backward compatibility
+ */
 const parseJsonFromGeminiResponse = <T,>(jsonString: string): T | null => {
+    if (!jsonString || jsonString.trim() === '') {
+        return null;
+    }
+
     let cleanedString = jsonString.trim();
-    const fenceRegex = /^```(\w*)?\s*\n?(.*?)\n?\s*```$/s; // Matches ```json ... ``` or ``` ... ```
+    const fenceRegex = /^```(\w*)?\s*\n?(.*?)\n?\s*```$/s;
     const match = cleanedString.match(fenceRegex);
     if (match && match[2]) {
-        cleanedString = match[2].trim(); // Extract content within fences
+        cleanedString = match[2].trim();
     }
+
     try {
         return JSON.parse(cleanedString) as T;
     } catch (e) {
         console.error("Failed to parse JSON response:", cleanedString, e);
-        // It might be useful to throw a specific error or return a structured error object here
         return null;
     }
 };
 
+/**
+ * Get auth token from localStorage
+ */
+const getAuthToken = (): string | null => {
+    try {
+        const authData = localStorage.getItem('smartCargoApp_authToken');
+        if (authData) {
+            const parsed = JSON.parse(authData);
+            return parsed.token || null;
+        }
+    } catch {
+        return null;
+    }
+    return null;
+};
 
+/**
+ * Make authenticated request to backend Gemini proxy
+ */
+const makeRequest = async <T>(
+    endpoint: string,
+    body: object
+): Promise<BackendResponse<T>> => {
+    const token = getAuthToken();
+
+    const response = await fetch(`${API_BASE_URL}/api/gemini${endpoint}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Backend request failed: ${response.status}`);
+    }
+
+    return response.json();
+};
+
+/**
+ * Generate text using Gemini AI via backend proxy
+ */
 const generateText = async (
     prompt: string,
     config?: GenerateTextConfig
 ): Promise<string> => {
     try {
-        const fullConfig: Partial<GenerateContentParameters['config']> = {};
-        if (config?.systemInstruction) fullConfig.systemInstruction = config.systemInstruction;
-        if (config?.topK) fullConfig.topK = config.topK;
-        if (config?.topP) fullConfig.topP = config.topP;
-        if (config?.temperature) fullConfig.temperature = config.temperature;
-        if (config?.responseMimeType) fullConfig.responseMimeType = config.responseMimeType;
-        if (config?.seed) fullConfig.seed = config.seed;
+        const response = await makeRequest<string>('/generate', { prompt, config });
 
-        // Apply thinkingConfig only if disableThinking is true AND model is compatible
-        if (config?.disableThinking && GEMINI_TEXT_MODEL === "gemini-2.5-flash") {
-            fullConfig.thinkingConfig = { thinkingBudget: GEMINI_THINKING_BUDGET_LOW_LATENCY };
-        } else if (config?.disableThinking) {
-            console.warn(`Thinking config (disableThinking) is only applicable to 'gemini-2.5-flash'. Current model: ${GEMINI_TEXT_MODEL}. It will be ignored.`);
+        if (!response.success) {
+            throw new Error(response.message || 'Failed to generate text');
         }
 
-        const requestParams: GenerateContentParameters = {
-            model: GEMINI_TEXT_MODEL,
-            contents: prompt,
-        };
-
-        if (Object.keys(fullConfig).length > 0) {
-            requestParams.config = fullConfig;
+        // If JSON response, return raw for parsing
+        if (config?.responseMimeType === 'application/json' && response.raw) {
+            return response.raw;
         }
 
-        const response: GenerateContentResponse = await ai.models.generateContent(requestParams);
-
-        return response.text;
+        return response.data || '';
     } catch (error) {
-        console.error("Error calling Gemini API:", error);
-        // Consider more specific error handling based on error type if needed
-        throw new Error(DEFAULT_ERROR_MESSAGE);
+        console.error("Error calling Gemini API via backend:", error);
+        throw new Error("Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.");
     }
 };
 
+/**
+ * Generate route optimization summary
+ */
+const generateRouteOptimizationSummary = async (
+    origin: string,
+    destination: string
+): Promise<string> => {
+    try {
+        const response = await makeRequest<string>('/route-optimization', { origin, destination });
 
-// Example specific functions (can be expanded)
-const generateRouteOptimizationSummary = async (origin: string, destination: string): Promise<string> => {
-    const prompt = `Generate a concise route optimization summary for a truck going from ${origin} to ${destination}. Mention key roads, potential challenges, and estimated travel time.`;
-    return generateText(prompt, { disableThinking: true }); // Low latency for route summary
+        if (!response.success) {
+            throw new Error(response.message || 'Failed to generate route optimization');
+        }
+
+        return response.data || '';
+    } catch (error) {
+        console.error("Error calling route optimization:", error);
+        throw new Error("Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.");
+    }
 };
 
+/**
+ * Generate risk alert text
+ */
 const generateRiskAlertText = async (scenario: string): Promise<string> => {
-    const prompt = `Analyze the following risk scenario for a cargo shipment and provide a brief alert text (max 3 sentences): "${scenario}"`;
-    return generateText(prompt, { systemInstruction: "You are a logistics risk assessment AI." });
+    try {
+        const response = await makeRequest<string>('/risk-analysis', { scenario });
+
+        if (!response.success) {
+            throw new Error(response.message || 'Failed to generate risk analysis');
+        }
+
+        return response.data || '';
+    } catch (error) {
+        console.error("Error calling risk analysis:", error);
+        throw new Error("Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.");
+    }
 };
 
 export const geminiService = {
     generateText,
-    parseJsonFromGeminiResponse, // Export the parser utility
+    parseJsonFromGeminiResponse,
     generateRouteOptimizationSummary,
     generateRiskAlertText,
 };

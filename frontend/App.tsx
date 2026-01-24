@@ -12,6 +12,7 @@ import { GOOGLE_MAPS_API_KEY } from './constants';
 import ToastContainer from './components/ToastContainer';
 import { QueryProvider } from './providers/QueryProvider';
 import MapsErrorHandler from './components/MapsErrorHandler';
+import { I18nProvider } from './contexts/I18nContext';
 
 // Lazy load all pages for code splitting
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -52,65 +53,67 @@ const App: React.FC = () => {
     <ErrorBoundary>
       <QueryProvider>
         <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
-          <AuthProvider>
-            <ToastProvider>
-              <ToastContainer />
-              <MapsErrorHandler />
-              <Suspense fallback={<LoadingSpinner />}>
-                <Routes>
-                  {/* Public routes that don't use the main layout */}
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
+          <I18nProvider>
+            <AuthProvider>
+              <ToastProvider>
+                <ToastContainer />
+                <MapsErrorHandler />
+                <Suspense fallback={<LoadingSpinner />}>
+                  <Routes>
+                    {/* Public routes that don't use the main layout */}
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
 
-                  {/* Routes that use the main layout */}
-                  <Route element={<Layout />}>
-                    {/* Publicly accessible route within the layout */}
-                    <Route path="/" element={<HomePage />} />
+                    {/* Routes that use the main layout */}
+                    <Route element={<Layout />}>
+                      {/* Publicly accessible route within the layout */}
+                      <Route path="/" element={<HomePage />} />
 
-                    {/* Protected routes within the layout */}
-                    <Route element={<ProtectedRoute />}>
-                      <Route path="/dashboard" element={<DashboardPage />} />
-                      <Route path="/loads" element={<LoadOrchestrationPage />} />
-                      <Route path="/shipments" element={<VisibilitySecurityPage />} />
-                      <Route path="/alerts" element={<AlertsPage />} />
-                      <Route path="/analytics" element={<AnalyticsPage />} />
-                      <Route path="/matching" element={<SmartMatchingPage />} />
-                      <Route path="/carbon" element={<CarbonDashboardPage />} />
-                      <Route path="/routes" element={<RouteOptimizerPage />} />
-                      <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
-                      <Route path="/fleet" element={<FleetPage />} />
-                      {/* Shipper Workflow */}
-                      <Route path="/create-request" element={<CreateShipmentRequestPage />} />
-                      <Route path="/my-requests" element={<MyRequestsPage />} />
-                      {/* Carrier Workflow */}
-                      <Route path="/opportunities" element={<AvailableRequestsPage />} />
-                      <Route path="/carrier-dashboard" element={<CarrierDashboard />} />
-                      <Route path="/carrier-company" element={<CarrierCompanyDashboard />} />
-                      <Route path="/carrier-independent" element={<CarrierIndependentDashboard />} />
-                      {/* Driver / Owner Routes */}
-                      <Route path="/driver-dashboard" element={<DriverDashboard />} />
-                      <Route path="/owner-driver-dashboard" element={<OwnerDriverDashboard />} />
-                      {/* ESG Certifier */}
-                      <Route path="/esg-certifier" element={<ESGCertifierDashboard />} />
-                      {/* Transport Observatory */}
-                      <Route path="/observatorio" element={<TransportObservatoryPage />} />
-                      {/* Booster Operator */}
-                      <Route path="/operator" element={<BoosterOperatorDashboard />} />
-                      <Route path="/settings" element={<SettingsPage />} />
+                      {/* Protected routes within the layout */}
+                      <Route element={<ProtectedRoute />}>
+                        <Route path="/dashboard" element={<DashboardPage />} />
+                        <Route path="/loads" element={<LoadOrchestrationPage />} />
+                        <Route path="/shipments" element={<VisibilitySecurityPage />} />
+                        <Route path="/alerts" element={<AlertsPage />} />
+                        <Route path="/analytics" element={<AnalyticsPage />} />
+                        <Route path="/matching" element={<SmartMatchingPage />} />
+                        <Route path="/carbon" element={<CarbonDashboardPage />} />
+                        <Route path="/routes" element={<RouteOptimizerPage />} />
+                        <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
+                        <Route path="/fleet" element={<FleetPage />} />
+                        {/* Shipper Workflow */}
+                        <Route path="/create-request" element={<CreateShipmentRequestPage />} />
+                        <Route path="/my-requests" element={<MyRequestsPage />} />
+                        {/* Carrier Workflow */}
+                        <Route path="/opportunities" element={<AvailableRequestsPage />} />
+                        <Route path="/carrier-dashboard" element={<CarrierDashboard />} />
+                        <Route path="/carrier-company" element={<CarrierCompanyDashboard />} />
+                        <Route path="/carrier-independent" element={<CarrierIndependentDashboard />} />
+                        {/* Driver / Owner Routes */}
+                        <Route path="/driver-dashboard" element={<DriverDashboard />} />
+                        <Route path="/owner-driver-dashboard" element={<OwnerDriverDashboard />} />
+                        {/* ESG Certifier */}
+                        <Route path="/esg-certifier" element={<ESGCertifierDashboard />} />
+                        {/* Transport Observatory */}
+                        <Route path="/observatorio" element={<TransportObservatoryPage />} />
+                        {/* Booster Operator */}
+                        <Route path="/operator" element={<BoosterOperatorDashboard />} />
+                        <Route path="/settings" element={<SettingsPage />} />
 
-                      {/* Old path redirects */}
-                      <Route path="load-orchestration" element={<Navigate to="/loads" replace />} />
-                      <Route path="visibility-security" element={<Navigate to="/shipments" replace />} />
-                      <Route path="sustainability" element={<Navigate to="/analytics" replace />} />
-                      <Route path="collaboration" element={<Navigate to="/settings" replace />} />
+                        {/* Old path redirects */}
+                        <Route path="load-orchestration" element={<Navigate to="/loads" replace />} />
+                        <Route path="visibility-security" element={<Navigate to="/shipments" replace />} />
+                        <Route path="sustainability" element={<Navigate to="/analytics" replace />} />
+                        <Route path="collaboration" element={<Navigate to="/settings" replace />} />
+                      </Route>
                     </Route>
-                  </Route>
 
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
-            </ToastProvider>
-          </AuthProvider>
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </Suspense>
+              </ToastProvider>
+            </AuthProvider>
+          </I18nProvider>
         </APIProvider>
       </QueryProvider>
     </ErrorBoundary>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booster 2.0 - Sin Conexión</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #12151a 0%, #1a1f26 100%);
+            color: #a2abb3;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 400px;
+        }
+
+        .icon {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 24px;
+            opacity: 0.8;
+        }
+
+        h1 {
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        p {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .retry-btn {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .retry-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+        }
+
+        .retry-btn:active {
+            transform: translateY(0);
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 24px;
+            font-size: 14px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <svg class="icon" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="#16a34a" stroke-width="4" />
+            <path d="M30 50 L45 65 L70 35" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round"
+                stroke-linejoin="round" opacity="0.3" />
+            <line x1="25" y1="25" x2="75" y2="75" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+        </svg>
+
+        <h1>Sin Conexión</h1>
+        <p>
+            Parece que no tienes conexión a Internet.
+            Verifica tu conexión e intenta nuevamente.
+        </p>
+
+        <button class="retry-btn" onclick="window.location.reload()">
+            Reintentar
+        </button>
+    </div>
+
+    <div class="footer">
+        Booster 2.0 - Logística Sostenible
+    </div>
+</body>
+
+</html>

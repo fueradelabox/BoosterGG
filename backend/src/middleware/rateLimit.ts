@@ -10,6 +10,9 @@
 import rateLimit from 'express-rate-limit';
 import { Request, Response } from 'express';
 
+// Skip rate limiting in test environment
+const isTestEnv = process.env.NODE_ENV === 'test';
+
 // Helper to get client IP
 const getClientIP = (req: Request): string => {
     return (
@@ -40,6 +43,7 @@ export const authRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
+    skip: () => isTestEnv, // Skip in test environment
 });
 
 /**
@@ -54,6 +58,7 @@ export const apiRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
+    skip: () => isTestEnv, // Skip in test environment
 });
 
 /**
@@ -68,6 +73,7 @@ export const statsRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
+    skip: () => isTestEnv, // Skip in test environment
 });
 
 /**
@@ -82,6 +88,7 @@ export const heavyRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
+    skip: () => isTestEnv, // Skip in test environment
 });
 
 export default {

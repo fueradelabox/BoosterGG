@@ -1,0 +1,181 @@
+# =============================================================================
+# Booster 2.0 - Deploy to Production
+# Deploys to production on release publish with manual approval
+# =============================================================================
+
+name: Deploy to Production
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:  # Allow manual trigger
+    inputs:
+      version:
+        description: 'Version to deploy (e.g., v1.0.0)'
+        required: true
+        type: string
+
+env:
+  NODE_VERSION: '20.x'
+  GCP_PROJECT: booster2-prod
+  GCP_REGION: us-central1
+  ENVIRONMENT: production
+  SERVICE_NAME: booster-backend
+
+jobs:
+  # ===========================================
+  # Pre-deployment validation
+  # ===========================================
+  validate:
+    name: Pre-deployment Validation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Run tests
+        working-directory: ./backend
+        run: npm test -- --run
+
+      - name: Build application
+        working-directory: ./backend
+        run: npm run build
+
+  # ===========================================
+  # Manual approval for production
+  # ===========================================
+  approval:
+    name: Production Approval
+    runs-on: ubuntu-latest
+    needs: validate
+    environment: production
+    
+    steps:
+      - name: Approval granted
+        run: echo "✅ Production deployment approved"
+
+  # ===========================================
+  # Deploy to production
+  # ===========================================
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: approval
+    
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Authenticate to Google Cloud
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_PROD }}
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.GCP_PROJECT }}
+
+      - name: Configure Docker for GCR
+        run: gcloud auth configure-docker gcr.io --quiet
+
+      # Build and push Docker image
+      - name: Build Docker image
+        working-directory: ./backend
+        run: |
+          VERSION="${{ github.event.release.tag_name || inputs.version }}"
+          
+          docker build \
+            -t gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:${{ github.sha }} \
+            -t gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:${VERSION} \
+            -t gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:latest \
+            -f Dockerfile .
+
+      - name: Push Docker image
+        run: |
+          VERSION="${{ github.event.release.tag_name || inputs.version }}"
+          
+          docker push gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
+          docker push gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:${VERSION}
+          docker push gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:latest
+
+      # Deploy to Cloud Run (Production)
+      - name: Deploy to Cloud Run (Production)
+        run: |
+          gcloud run deploy ${{ env.SERVICE_NAME }} \
+            --image gcr.io/${{ env.GCP_PROJECT }}/${{ env.SERVICE_NAME }}:${{ github.sha }} \
+            --region ${{ env.GCP_REGION }} \
+            --platform managed \
+            --allow-unauthenticated \
+            --memory 1Gi \
+            --cpu 2 \
+            --min-instances 1 \
+            --max-instances 20 \
+            --concurrency 100 \
+            --timeout 300s \
+            --set-env-vars "NODE_ENV=production,PORT=8080,ENVIRONMENT=${{ env.ENVIRONMENT }}" \
+            --set-secrets "DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest" \
+            --quiet
+
+      # Get service URL and verify
+      - name: Verify Production Deployment
+        run: |
+          SERVICE_URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} \
+            --region ${{ env.GCP_REGION }} \
+            --format 'value(status.url)')
+          
+          echo "🎯 Production URL: $SERVICE_URL"
+          echo "🔍 Testing health endpoint..."
+          
+          sleep 15  # Wait for service to stabilize
+          
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$SERVICE_URL/health" || echo "000")
+          
+          if [ "$HTTP_CODE" = "200" ]; then
+            echo "✅ Health check passed!"
+          else
+            echo "❌ Health check failed with code: $HTTP_CODE"
+            exit 1
+          fi
+          
+          echo ""
+          echo "🚀 PRODUCTION deployment complete!"
+          echo "   URL: $SERVICE_URL"
+          echo "   Health: $SERVICE_URL/health"
+          echo "   API Docs: $SERVICE_URL/api-docs"
+
+  # ===========================================
+  # Post-deployment notification
+  # ===========================================
+  notify:
+    name: Notify Deployment
+    runs-on: ubuntu-latest
+    needs: deploy
+    if: always()
+    
+    steps:
+      - name: Deployment Summary
+        run: |
+          if [ "${{ needs.deploy.result }}" = "success" ]; then
+            echo "✅ Production deployment successful!"
+            echo "Version: ${{ github.event.release.tag_name || inputs.version }}"
+          else
+            echo "❌ Production deployment failed!"
+          fi

@@ -2,20 +2,12 @@
 import { MockUserCredentials } from "./types";
 
 export const APP_NAME = "Booster 2.0";
-export const APP_SUBTITLE = "Plataforma de Carga Sostenible con IA";
-export const GEMINI_TEXT_MODEL = "gemini-2.5-flash";
-export const GEMINI_IMAGE_MODEL = "imagen-3.0-generate-002";
+export const APP_SUBTITLE = "Transporta más, impacta menos";
 
 // Environment variables with validation
-export const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || "";
+// Note: GEMINI_API_KEY has been moved to backend for security
 export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
-
-// Startup validation for critical env vars
-if (!GEMINI_API_KEY) {
-  console.error("❌ CRITICAL: VITE_GEMINI_API_KEY is not configured. Please set it in .env.local file.");
-  console.warn("The application will not function properly without a valid Gemini API key.");
-}
 
 if (!GOOGLE_MAPS_API_KEY) {
   console.warn("⚠️ WARNING: VITE_GOOGLE_MAPS_API_KEY is not configured. Map functionalities will not work correctly.");

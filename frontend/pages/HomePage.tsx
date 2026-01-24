@@ -1,7 +1,8 @@
 
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { NAV_ITEMS, APP_NAME } from '../constants';
+import { useAuth } from '../contexts/AuthContext';
 import { 
   HouseIcon, PackageIconPhosphor, TruckIconPhosphor, BellIcon, ChartLineIcon, GearIcon, DashboardIcon
 } from '../components/icons'; 
@@ -19,6 +20,12 @@ const iconComponentsMap: { [key: string]: React.FC<React.SVGProps<SVGSVGElement>
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  
+  // Redirect unauthenticated users to login
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
   
   // Updated cardBaseStyle for square buttons and centered content
   const cardBaseStyle = "bg-[#1a1f25] border border-[#40474f] shadow-xl rounded-xl text-white hover:bg-[#2c3035] transition-all duration-300 transform hover:-translate-y-1 cursor-pointer flex flex-col justify-center items-center p-3 sm:p-4 aspect-square mobile-tap-target overflow-hidden";

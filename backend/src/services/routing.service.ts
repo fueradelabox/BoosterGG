@@ -68,6 +68,7 @@ interface RouteRequest {
     avoidTolls?: boolean;
     avoidHighways?: boolean;
     priorities?: ('time' | 'carbon' | 'cost' | 'safety')[];
+    vehicleEmissionType?: 'GASOLINE' | 'ELECTRIC' | 'HYBRID' | 'DIESEL';
 }
 
 interface RouteAlternative {
@@ -220,60 +221,191 @@ function calculateRouteEmissions(
 }
 
 // =============================================================================
-// MOCK EXTERNAL API INTEGRATIONS
+// GOOGLE MAPS API INTEGRATION
 // =============================================================================
 
+// =============================================================================
+// GOOGLE MAPS ROUTES API INTEGRATION (V2)
+// =============================================================================
+
+import { computeRoutes, isRoutesApiAvailable, Route as V2Route, ComputeRoutesRequest } from './routes-api.service.js';
+import { getDirections, isGoogleMapsAvailable } from './googlemaps.service.js'; // Keep for fallback if needed
+
 /**
- * Simulate Google Directions API response
- * In production, this would call the actual API
+ * Get route alternatives using Google Directions API
+ * Falls back to simulated data if API is not available
  */
 async function getRouteAlternatives(
     origin: string,
     destination: string,
-    _departureTime: Date
+    departureTime: Date,
+    emissionType: 'GASOLINE' | 'ELECTRIC' | 'HYBRID' | 'DIESEL' = 'GASOLINE'
 ): Promise<RouteAlternative[]> {
-    // Simulate 3 route alternatives
+    // Try to use Routes API v2 first (Preferred for Eco-routing)
+    if (isRoutesApiAvailable()) {
+        try {
+            const request: ComputeRoutesRequest = {
+                origin: { address: origin },
+                destination: { address: destination },
+                travelMode: 'DRIVE',
+                routingPreference: 'TRAFFIC_AWARE',
+                computeAlternativeRoutes: true,
+                routeModifiers: {
+                    vehicleInfo: {
+                        emissionType: emissionType
+                    }
+                },
+                extraComputations: ['FUEL_CONSUMPTION', 'TOLLS'],
+                requestedReferenceRoutes: ['FUEL_EFFICIENT']
+            };
+
+            const response = await computeRoutes(request);
+
+            if (response.routes && response.routes.length > 0) {
+                return response.routes.map((route: V2Route, index: number) => {
+                    const distanceKm = route.distanceMeters / 1000;
+                    // Duration comes as "300s", parse it
+                    const durationSeconds = parseInt(route.duration.replace('s', ''));
+                    const durationMinutes = Math.round(durationSeconds / 60);
+
+                    // Determine traffic condition from speedReadingIntervals if available
+                    // or infer from duration vs staticDuration
+                    let trafficCondition: TrafficCondition = 'NORMAL';
+                    if (route.staticDuration) {
+                        const staticSeconds = parseInt(route.staticDuration.replace('s', ''));
+                        const ratio = durationSeconds / staticSeconds;
+                        if (ratio < 1.1) trafficCondition = 'CLEAR';
+                        else if (ratio < 1.25) trafficCondition = 'NORMAL';
+                        else if (ratio < 1.5) trafficCondition = 'MODERATE';
+                        else trafficCondition = 'HEAVY';
+                    }
+
+                    // Extract fuel consumption if available
+                    let realFuelConsumption = 0;
+                    if (route.travelAdvisory?.fuelConsumptionMicroliters) {
+                        realFuelConsumption = parseInt(route.travelAdvisory.fuelConsumptionMicroliters) / 1000000; // Convert to Liters
+                    }
+
+                    // Extract tolls if available
+                    let tolls = 0;
+                    if (route.travelAdvisory?.tollInfo?.estimatedPrice) {
+                        // Sum up all prices (simplified)
+                        tolls = route.travelAdvisory.tollInfo.estimatedPrice.reduce((sum, price) => sum + (price.nanos / 1000000000), 0);
+                        // Start price units might be missing so this is approximate if currency units not handled
+                        // For now we assume units are handling "2500" as string correctly in simulation or we parse if real
+                    }
+
+                    return {
+                        polyline: route.polyline.encodedPolyline,
+                        distanceKm,
+                        durationMinutes,
+                        trafficCondition,
+                        congestionZones: [], // Will be populated by traffic prediction logic
+                        estimatedEmissions: 0, // Will be recalculated/augmented in main loop
+                        carbonScore: 0,
+                        fuelConsumption: realFuelConsumption, // Use real API data if available
+                        tolls,
+                        routeDescription: route.description || `Ruta ${index + 1} (${route.routeLabels?.includes('FUEL_EFFICIENT') ? 'Eco' : 'Standard'})`,
+                    };
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching routes from Routes API v2, falling back to v1:', error);
+        }
+    }
+
+    // Fallback: Legacy Google Directions API v1
+    if (isGoogleMapsAvailable()) {
+        try {
+            const response = await getDirections({
+                origin,
+                destination,
+                alternatives: true,
+                departure_time: departureTime,
+                traffic_model: 'best_guess',
+            });
+
+            if (response.status === 'OK' && response.routes.length > 0) {
+                return response.routes.map((route: any, index: number) => { // Type as any to avoid complex casting of v1 types inside this function
+                    const leg = route.legs[0];
+                    const distanceKm = leg.distance.value / 1000;
+                    const durationMinutes = Math.round((leg.duration_in_traffic?.value || leg.duration.value) / 60);
+
+                    // Determine traffic condition
+                    let trafficCondition: TrafficCondition = 'NORMAL';
+                    if (leg.duration_in_traffic) {
+                        const trafficRatio = leg.duration_in_traffic.value / leg.duration.value;
+                        if (trafficRatio < 1.1) trafficCondition = 'CLEAR';
+                        else if (trafficRatio < 1.25) trafficCondition = 'NORMAL';
+                        else if (trafficRatio < 1.5) trafficCondition = 'MODERATE';
+                        else trafficCondition = 'HEAVY';
+                    }
+
+                    return {
+                        polyline: route.overview_polyline.points,
+                        distanceKm,
+                        durationMinutes,
+                        trafficCondition,
+                        congestionZones: [],
+                        estimatedEmissions: 0,
+                        carbonScore: 0,
+                        fuelConsumption: 0,
+                        routeDescription: route.summary || `Ruta ${index + 1}`,
+                    };
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching directions from Google API v1, falling back to simulation:', error);
+        }
+    }
+
+    // Fallback: Simulate
+    return simulateRouteAlternatives(origin, destination);
+}
+
+/**
+ * Simulate route alternatives for development/fallback
+ */
+function simulateRouteAlternatives(origin: string, destination: string): RouteAlternative[] {
     const baseDistance = 150 + Math.random() * 100; // 150-250 km
     const baseDuration = Math.floor(baseDistance * 1.2); // ~1.2 min per km
 
-    const alternatives: RouteAlternative[] = [
+    return [
         {
             polyline: 'encoded_polyline_fastest_route',
             distanceKm: baseDistance,
             durationMinutes: baseDuration,
             trafficCondition: 'NORMAL',
             congestionZones: [],
-            estimatedEmissions: 0, // Will calculate
-            carbonScore: 0, // Will calculate
-            fuelConsumption: 0, // Will calculate
-            routeDescription: 'Ruta más rápida vía Autopista Central',
+            estimatedEmissions: 0,
+            carbonScore: 0,
+            fuelConsumption: 0,
+            routeDescription: `Ruta rápida: ${origin} → ${destination} vía Autopista Central`,
         },
         {
             polyline: 'encoded_polyline_eco_route',
-            distanceKm: baseDistance * 1.1, // 10% longer
-            durationMinutes: Math.floor(baseDuration * 1.15), // 15% more time
+            distanceKm: baseDistance * 1.1,
+            durationMinutes: Math.floor(baseDuration * 1.15),
             trafficCondition: 'CLEAR',
             congestionZones: [],
             estimatedEmissions: 0,
             carbonScore: 0,
             fuelConsumption: 0,
-            routeDescription: 'Ruta ecológica vía caminos secundarios',
+            routeDescription: `Ruta ecológica: ${origin} → ${destination} vía caminos secundarios`,
         },
         {
-            polyline: 'encoded_polyline_scenic_route',
-            distanceKm: baseDistance * 1.2, // 20% longer
+            polyline: 'encoded_polyline_no_tolls',
+            distanceKm: baseDistance * 1.2,
             durationMinutes: Math.floor(baseDuration * 1.25),
             trafficCondition: 'CLEAR',
             congestionZones: [],
             estimatedEmissions: 0,
             carbonScore: 0,
             fuelConsumption: 0,
-            tolls: 0, // No tolls
-            routeDescription: 'Ruta sin peajes vía Ruta 5',
+            tolls: 0,
+            routeDescription: `Ruta sin peajes: ${origin} → ${destination} vía Ruta 5`,
         },
     ];
-
-    return alternatives;
 }
 
 /**
@@ -469,11 +601,12 @@ async function analyzeRoutesWithAI(
  * Optimize a route with AI-powered analysis
  */
 export async function optimizeRoute(request: RouteRequest): Promise<OptimizedRouteResult> {
-    // 1. Get route alternatives from routing API
+    // 1. Get route alternatives from routing API (v2 preferred)
     const alternatives = await getRouteAlternatives(
         request.origin,
         request.destination,
-        request.departureTime
+        request.departureTime,
+        request.vehicleEmissionType // Pass optional emission type
     );
 
     // 2. Get traffic prediction for each route
@@ -490,12 +623,23 @@ export async function optimizeRoute(request: RouteRequest): Promise<OptimizedRou
         );
 
         // 3. Calculate carbon metrics for each route
-        route.fuelConsumption = estimateFuelConsumption(
+        const fuelConsumptionEst = estimateFuelConsumption(
             route.distanceKm,
             request.vehicleType,
             weather,
             traffic.condition
         );
+
+        // If API provided real fuel consumption, use it (converted from L to kg CO2 approx if needed, or trust API)
+        // We'll trust our estimate for uniformity unless API gave us a specific one we want to prioritize
+        // But for this hybrid approach, let's keep using our sophisticated model but allow override if we trust API more
+        // For now, if route.fuelConsumption > 0 (from API), we *could* use it. 
+        // Let's use avg: (estimate + api) / 2 if API available, to smooth out potential API simulation weirdness
+        if (route.fuelConsumption > 0) {
+            route.fuelConsumption = (route.fuelConsumption + fuelConsumptionEst) / 2;
+        } else {
+            route.fuelConsumption = fuelConsumptionEst;
+        }
         route.estimatedEmissions = route.fuelConsumption * DIESEL_EMISSION_FACTOR;
         route.carbonScore = calculateCarbonScore(
             route.estimatedEmissions,

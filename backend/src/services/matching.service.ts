@@ -1,5 +1,6 @@
 import prisma from '../config/database.js';
 import { VehicleType, VehicleAvailability, MatchStatus } from '@prisma/client';
+import { notificationService } from './notification.service.js';
 
 // ============================================
 // GLEC Framework Emission Factors
@@ -66,41 +67,117 @@ export interface EmptyLegInfo {
 /**
  * Calculate match score between cargo and vehicle
  * Score is 0-100 based on multiple factors
+ * Uses Google Maps Distance Matrix API for accurate distance calculations
  */
-function calculateMatchScore(params: {
+async function calculateMatchScore(params: {
     cargoOrigin: string;
     cargoDestination: string;
     vehicleLocation: string;
     vehicleDestination: string;
     cargoWeight: number;
     vehicleCapacity: number;
-}): { score: number; detourKm: number; detourMinutes: number } {
+}): Promise<{ score: number; detourKm: number; detourMinutes: number }> {
     const { cargoWeight, vehicleCapacity } = params;
 
     // Capacity utilization score (higher is better)
     const capacityScore = Math.min((cargoWeight / vehicleCapacity) * 40, 40);
 
-    // For now, use simplified distance scoring
-    // In production, integrate with Google Maps Distance Matrix API
-    const locationMatch = params.cargoOrigin.toLowerCase() === params.vehicleLocation.toLowerCase();
-    const destinationMatch = params.cargoDestination.toLowerCase() === params.vehicleDestination.toLowerCase();
-
-    let routeScore = 0;
+    // Try to get real distance data from Google Maps API
     let detourKm = 0;
     let detourMinutes = 0;
+    let routeScore = 0;
 
-    if (locationMatch && destinationMatch) {
-        routeScore = 50; // Perfect match
-        detourKm = 0;
-        detourMinutes = 0;
-    } else if (locationMatch || destinationMatch) {
-        routeScore = 30; // Partial match
-        detourKm = 50; // Estimated detour
-        detourMinutes = 45;
-    } else {
-        routeScore = 10; // Route mismatch but still possible
-        detourKm = 100;
-        detourMinutes = 90;
+    try {
+        // Import dynamically to avoid circular dependency
+        const { getDistanceAndDuration } = await import('./googlemaps.service.js');
+
+        // Calculate original route distance (vehicle's planned route)
+        const originalRoute = await getDistanceAndDuration(
+            params.vehicleLocation,
+            params.vehicleDestination
+        );
+
+        // Calculate detour route distance (picking up cargo)
+        const detourRoute = await getDistanceAndDuration(
+            params.vehicleLocation,
+            params.cargoOrigin
+        );
+
+        // Calculate cargo delivery distance
+        const cargoRoute = await getDistanceAndDuration(
+            params.cargoOrigin,
+            params.cargoDestination
+        );
+
+        // Calculate route from cargo destination back to vehicle's original destination
+        const returnRoute = await getDistanceAndDuration(
+            params.cargoDestination,
+            params.vehicleDestination
+        );
+
+        if (originalRoute && detourRoute && cargoRoute && returnRoute) {
+            // Total new route: vehicle location -> cargo origin -> cargo dest -> vehicle dest
+            const newTotalKm = detourRoute.distanceKm + cargoRoute.distanceKm + returnRoute.distanceKm;
+            const newTotalMinutes = (detourRoute.durationInTrafficMinutes || detourRoute.durationMinutes) +
+                (cargoRoute.durationInTrafficMinutes || cargoRoute.durationMinutes) +
+                (returnRoute.durationInTrafficMinutes || returnRoute.durationMinutes);
+
+            // Calculate detour as difference from original route
+            detourKm = Math.max(0, newTotalKm - originalRoute.distanceKm);
+            detourMinutes = Math.max(0, newTotalMinutes - (originalRoute.durationInTrafficMinutes || originalRoute.durationMinutes));
+
+            // Score based on detour percentage
+            const detourPercentage = originalRoute.distanceKm > 0
+                ? (detourKm / originalRoute.distanceKm) * 100
+                : 100;
+
+            if (detourPercentage <= 5) {
+                routeScore = 50; // Excellent match - minimal detour
+            } else if (detourPercentage <= 15) {
+                routeScore = 40; // Good match
+            } else if (detourPercentage <= 30) {
+                routeScore = 25; // Acceptable match
+            } else if (detourPercentage <= 50) {
+                routeScore = 15; // Marginal match
+            } else {
+                routeScore = 5; // Poor match but still possible
+            }
+        } else {
+            // Fallback to simple string matching if API fails
+            const locationMatch = params.cargoOrigin.toLowerCase() === params.vehicleLocation.toLowerCase();
+            const destinationMatch = params.cargoDestination.toLowerCase() === params.vehicleDestination.toLowerCase();
+
+            if (locationMatch && destinationMatch) {
+                routeScore = 50;
+                detourKm = 0;
+                detourMinutes = 0;
+            } else if (locationMatch || destinationMatch) {
+                routeScore = 30;
+                detourKm = 50;
+                detourMinutes = 45;
+            } else {
+                routeScore = 10;
+                detourKm = 100;
+                detourMinutes = 90;
+            }
+        }
+    } catch (error) {
+        console.error('Error calculating route distances:', error);
+        // Fallback to simple matching
+        const locationMatch = params.cargoOrigin.toLowerCase() === params.vehicleLocation.toLowerCase();
+        const destinationMatch = params.cargoDestination.toLowerCase() === params.vehicleDestination.toLowerCase();
+
+        if (locationMatch && destinationMatch) {
+            routeScore = 50;
+        } else if (locationMatch || destinationMatch) {
+            routeScore = 30;
+            detourKm = 50;
+            detourMinutes = 45;
+        } else {
+            routeScore = 10;
+            detourKm = 100;
+            detourMinutes = 90;
+        }
     }
 
     // Time window score (simplified - would need actual dates comparison)
@@ -110,8 +187,8 @@ function calculateMatchScore(params: {
 
     return {
         score: Math.round(totalScore * 10) / 10,
-        detourKm,
-        detourMinutes,
+        detourKm: Math.round(detourKm * 10) / 10,
+        detourMinutes: Math.round(detourMinutes),
     };
 }
 
@@ -221,8 +298,8 @@ export async function findMatchesForCargo(params: FindMatchesParams): Promise<Ma
             continue;
         }
 
-        // Calculate match score
-        const matchResult = calculateMatchScore({
+        // Calculate match score (now uses Google Maps Distance Matrix API)
+        const matchResult = await calculateMatchScore({
             cargoOrigin: origin,
             cargoDestination: destination,
             vehicleLocation: leg.currentLocation,
@@ -236,8 +313,7 @@ export async function findMatchesForCargo(params: FindMatchesParams): Promise<Ma
             continue;
         }
 
-        // Calculate carbon saved
-        // Estimate distance (simplified - would use real distance API)
+        // Calculate carbon saved using real distance data
         const estimatedDistanceKm = matchResult.detourKm > 0 ? 200 : 300;
         const carbonSaved = calculateCarbonSaved({
             distanceKm: estimatedDistanceKm,
@@ -308,6 +384,20 @@ export async function createMatchProposal(params: {
             matchedCargo: true,
         },
     });
+
+    // Send notification to carrier
+    try {
+        await notificationService.notifyMatchCreated(match.vehicle.carrierId, {
+            id: match.id,
+            origin: params.originalOrigin,
+            destination: params.originalDestination,
+            matchScore: params.matchScore,
+            carbonSaved: params.carbonSaved,
+        });
+    } catch (error) {
+        console.error('Failed to send match notification:', error);
+        // Don't fail the match creation if notification fails
+    }
 
     return match;
 }

@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # ===========================================================================
+  # BACKEND SERVICE (Production Mode)
+  # ===========================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - DATABASE_URL=${DATABASE_URL} # Must be provided in .env
+      - JWT_SECRET=${JWT_SECRET}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      - PUBSUB_PROJECT_ID=${PUBSUB_PROJECT_ID:-booster-2-0}
+      # In production, CORS_ORIGIN is set to the frontend URL
+      # Here we allow localhost
+      - CORS_ORIGIN=http://localhost:3000
+    networks:
+      - booster-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # FRONTEND SERVICE (Production Mode)
+  # ===========================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:8080
+    ports:
+      - "3000:8080" # Map container 8080 (nginx) to host 3000
+    networks:
+      - booster-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  booster-network:
+    driver: bridge

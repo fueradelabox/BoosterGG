@@ -62,7 +62,7 @@ describe('apiService', () => {
 
             expect(response.success).toBe(true);
             expect(response.data).toBeDefined();
-            expect(response.data?.username).toBe(newUser.username);
+            expect(response.data?.name).toBe(newUser.name);
             expect(response.data?.status).toBe('Active'); // Shippers are active immediately
         });
 

@@ -16,6 +16,17 @@ const envSchema = z.object({
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
     GOOGLE_CLOUD_PROJECT_ID: z.string().optional(),
     GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
+    GOOGLE_MAPS_API_KEY: z.string().optional(),
+    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_MODEL: z.string().optional().default('gemini-2.5-flash'),
+    // Pub/Sub
+    PUBSUB_PROJECT_ID: z.string().default('booster-2-0'),
+    PUBSUB_TOPIC_TELEMETRY: z.string().default('booster-telemetry'),
+    PUBSUB_EMULATOR_HOST: z.string().optional(), // For local/CI if needed
+    // BigQuery ESG Analytics
+    BIGQUERY_PROJECT_ID: z.string().optional(),
+    BIGQUERY_DATASET: z.string().optional().default('booster_esg_analytics'),
+    BIGQUERY_LOCATION: z.string().optional().default('us-central1'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

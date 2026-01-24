@@ -8,6 +8,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', cargoController.getAll);
+router.get('/search', cargoController.search); // Must be before /:id
 router.get('/:id', cargoController.getById);
 router.post('/', cargoController.create);
 router.put('/:id', cargoController.update);

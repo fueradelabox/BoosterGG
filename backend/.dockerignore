@@ -13,7 +13,6 @@ coverage
 .vscode
 .idea
 *.log
-src
 
 # Explicitly DO NOT ignore these (they're needed):
 # - dist (build output)
