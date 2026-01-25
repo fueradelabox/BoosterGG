@@ -3,7 +3,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { Shipment, ShipmentRealTimeData, GeminiRiskAnalysis, AlertSeverity } from '../types';
 import { MapPinIcon, ThermometerIcon, AlertTriangleIcon, ShieldIcon, LockIcon, ZapIcon } from '../components/icons';
 import { geminiService } from '../services/geminiService';
-import { apiService } from '../services/apiService';
+import { apiService } from '../services/apiService.config';
 import { DEFAULT_ERROR_MESSAGE, GOOGLE_MAPS_API_KEY, API_BASE_URL } from '../constants';
 import GoogleMapComponent from '../components/GoogleMapComponent';
 import IoTSensorPanel from '../components/IoTSensorPanel';
@@ -358,7 +358,7 @@ const VisibilitySecurityPage: React.FC = () => {
           <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-sm sm:text-base">
             <h3 className="text-base sm:text-lg font-semibold text-red-300 mb-1 sm:mb-2">Análisis de Riesgo:</h3>
             <p><strong>Nivel de Riesgo:</strong> <span className={`font-bold ${riskAnalysis.risk_level === 'High' ? 'text-red-400' :
-                riskAnalysis.risk_level === 'Medium' ? 'text-yellow-400' : 'text-green-400'
+              riskAnalysis.risk_level === 'Medium' ? 'text-yellow-400' : 'text-green-400'
               }`}>{riskAnalysis.risk_level}</span></p>
 
             {riskAnalysis.potential_risks && riskAnalysis.potential_risks.length > 0 && (

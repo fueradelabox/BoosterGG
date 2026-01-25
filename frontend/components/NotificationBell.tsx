@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { BellIcon, CheckCircleIcon } from './icons';
-import { apiService } from '../services/apiService';
+import { apiService } from '../services/apiService.config';
 import { useAuth } from '../contexts/AuthContext';
 import { Notification } from '../types';
 

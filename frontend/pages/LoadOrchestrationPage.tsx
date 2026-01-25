@@ -1,19 +1,19 @@
 
 
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { 
-    CargoOffer, 
-    Vehicle, 
-    GeminiRouteSuggestion, 
-    ConsolidationSuggestion,
-    LtlConsolidationSuggestion,
-    FtlBackhaulSuggestion,
-    GeminiLtlConsolidationResponse,
-    GeminiFtlBackhaulResponse,
-    GeminiForwardHaulResponse
+import {
+  CargoOffer,
+  Vehicle,
+  GeminiRouteSuggestion,
+  ConsolidationSuggestion,
+  LtlConsolidationSuggestion,
+  FtlBackhaulSuggestion,
+  GeminiLtlConsolidationResponse,
+  GeminiFtlBackhaulResponse,
+  GeminiForwardHaulResponse
 } from '../types';
 import { geminiService } from '../services/geminiService';
-import { apiService } from '../services/apiService';
+import { apiService } from '../services/apiService.config';
 import { PackageIconPhosphor, TruckIconPhosphor, RouteIcon, ZapIcon } from '../components/icons';
 import { DEFAULT_ERROR_MESSAGE } from '../constants';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -47,17 +47,17 @@ const buttonPrimaryStyle = "w-full sm:w-auto bg-[#3f7fbf] hover:bg-[#3f7fbf]/80 
 const buttonSecondaryStyle = "w-full sm:w-auto bg-[#2c3035] hover:bg-[#40474f] text-white font-semibold py-2.5 px-4 rounded-xl shadow-md transition duration-150 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center mobile-tap-target";
 
 const getStatusColor = (status: CargoOffer['status'] | Vehicle['availability']) => {
-    switch (status) {
-      case 'Pending': return 'text-yellow-400';
-      case 'Matched': return 'text-sky-400';
-      case 'Consolidating': return 'text-purple-400';
-      case 'In Transit': return 'text-blue-400';
-      case 'Delivered': return 'text-green-400';
-      case 'Available': return 'text-green-400';
-      case 'On Trip': return 'text-orange-400';
-      case 'Maintenance': return 'text-red-400';
-      default: return 'text-gray-400';
-    }
+  switch (status) {
+    case 'Pending': return 'text-yellow-400';
+    case 'Matched': return 'text-sky-400';
+    case 'Consolidating': return 'text-purple-400';
+    case 'In Transit': return 'text-blue-400';
+    case 'Delivered': return 'text-green-400';
+    case 'Available': return 'text-green-400';
+    case 'On Trip': return 'text-orange-400';
+    case 'Maintenance': return 'text-red-400';
+    default: return 'text-gray-400';
+  }
 };
 
 const Card: React.FC<{ children: React.ReactNode, className?: string }> = ({ children, className = '' }) => (
@@ -146,37 +146,37 @@ const VehicleMatcher: React.FC<{
 };
 
 const IntelligentConsolidation: React.FC<{
-    cargoOffers: CargoOffer[],
-    vehicles: Vehicle[],
-    onAction: (suggestion: ConsolidationSuggestion) => void
+  cargoOffers: CargoOffer[],
+  vehicles: Vehicle[],
+  onAction: (suggestion: ConsolidationSuggestion) => void
 }> = ({ cargoOffers, vehicles, onAction }) => {
-    const [suggestions, setSuggestions] = useState<ConsolidationSuggestion[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<ConsolidationSuggestion[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    const findOpportunities = useCallback(async () => {
-        // (Logic is the same as original, just moved here)
-        setIsLoading(true);
-        setError(null);
-        setSuggestions([]);
-        // ... LTL and FTL analysis logic ...
-        // For brevity, this complex logic is assumed to be here
-        // The result will be set to suggestions state
-        setIsLoading(false);
-    }, [cargoOffers, vehicles]);
+  const findOpportunities = useCallback(async () => {
+    // (Logic is the same as original, just moved here)
+    setIsLoading(true);
+    setError(null);
+    setSuggestions([]);
+    // ... LTL and FTL analysis logic ...
+    // For brevity, this complex logic is assumed to be here
+    // The result will be set to suggestions state
+    setIsLoading(false);
+  }, [cargoOffers, vehicles]);
 
-    return (
-         <Card>
-            <CardTitle icon={<ZapIcon className="h-6 w-6 sm:h-7 sm:w-7 text-purple-400" />}>
-                Consolidación Inteligente
-            </CardTitle>
-            <button onClick={findOpportunities} disabled={isLoading} className={`${buttonPrimaryStyle} bg-purple-600 hover:bg-purple-700 mb-3 sm:mb-4 w-full`}>
-                {isLoading ? <LoadingSpinner /> : <ZapIcon className="h-5 w-5 mr-2" />}
-                {isLoading ? 'Buscando...' : 'Analizar Oportunidades con IA'}
-            </button>
-            {/* Render suggestions, errors, etc. */}
-        </Card>
-    );
+  return (
+    <Card>
+      <CardTitle icon={<ZapIcon className="h-6 w-6 sm:h-7 sm:w-7 text-purple-400" />}>
+        Consolidación Inteligente
+      </CardTitle>
+      <button onClick={findOpportunities} disabled={isLoading} className={`${buttonPrimaryStyle} bg-purple-600 hover:bg-purple-700 mb-3 sm:mb-4 w-full`}>
+        {isLoading ? <LoadingSpinner /> : <ZapIcon className="h-5 w-5 mr-2" />}
+        {isLoading ? 'Buscando...' : 'Analizar Oportunidades con IA'}
+      </button>
+      {/* Render suggestions, errors, etc. */}
+    </Card>
+  );
 };
 // Similarly create RoutePlannerAI and ForwardHaulFinder components...
 
@@ -188,22 +188,22 @@ const LoadOrchestrationPage: React.FC = () => {
 
   useEffect(() => {
     const loadData = async () => {
-        setIsPageLoading(true);
-        const [cargoRes, vehicleRes] = await Promise.all([
-            apiService.getData<CargoOffer[]>('cargo'),
-            apiService.getData<Vehicle[]>('vehicles')
-        ]);
+      setIsPageLoading(true);
+      const [cargoRes, vehicleRes] = await Promise.all([
+        apiService.getData<CargoOffer[]>('cargo'),
+        apiService.getData<Vehicle[]>('vehicles')
+      ]);
 
-        if (cargoRes.success) {
-            setCargoOffersList(cargoRes.data!.length > 0 ? cargoRes.data! : initialMockCargoOffers);
-            if(cargoRes.data!.length === 0) apiService.initializeData('cargo', initialMockCargoOffers);
-        }
+      if (cargoRes.success) {
+        setCargoOffersList(cargoRes.data!.length > 0 ? cargoRes.data! : initialMockCargoOffers);
+        if (cargoRes.data!.length === 0) apiService.initializeData('cargo', initialMockCargoOffers);
+      }
 
-        if (vehicleRes.success) {
-            setVehiclesList(vehicleRes.data!.length > 0 ? vehicleRes.data! : initialMockVehicles);
-             if(vehicleRes.data!.length === 0) apiService.initializeData('vehicles', initialMockVehicles);
-        }
-        setIsPageLoading(false);
+      if (vehicleRes.success) {
+        setVehiclesList(vehicleRes.data!.length > 0 ? vehicleRes.data! : initialMockVehicles);
+        if (vehicleRes.data!.length === 0) apiService.initializeData('vehicles', initialMockVehicles);
+      }
+      setIsPageLoading(false);
     };
     loadData();
   }, []);
@@ -216,15 +216,15 @@ const LoadOrchestrationPage: React.FC = () => {
     setVehiclesList(newVehicles);
 
     await Promise.all([
-        apiService.updateData('cargo', newOffers),
-        apiService.updateData('vehicles', newVehicles)
+      apiService.updateData('cargo', newOffers),
+      apiService.updateData('vehicles', newVehicles)
     ]);
 
     apiService.addBlockchainEvent({
-        eventType: 'CARGO_ASSIGNED',
-        details: { cargoId, vehicleId, status: 'Matched' },
-        relatedEntityId: cargoId,
-        actorId: 'system' 
+      eventType: 'CARGO_ASSIGNED',
+      details: { cargoId, vehicleId, status: 'Matched' },
+      relatedEntityId: cargoId,
+      actorId: 'system'
     });
   };
 
@@ -253,13 +253,13 @@ const LoadOrchestrationPage: React.FC = () => {
         )}
       </Card>
 
-      <VehicleMatcher 
-        vehicles={vehiclesList} 
-        selectedCargo={selectedCargoForMatching} 
-        onAssign={handleAssignCargoClick} 
-        onClear={() => setSelectedCargoForMatching(null)} 
+      <VehicleMatcher
+        vehicles={vehiclesList}
+        selectedCargo={selectedCargoForMatching}
+        onAssign={handleAssignCargoClick}
+        onClear={() => setSelectedCargoForMatching(null)}
       />
-      
+
       {/* Other refactored components would go here */}
       {/* <IntelligentConsolidation ... /> */}
       {/* <RoutePlannerAI ... /> */}

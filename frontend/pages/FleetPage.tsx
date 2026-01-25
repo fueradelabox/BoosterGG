@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { apiService } from '../services/apiService';
+import { apiService } from '../services/apiService.config';
 import { Vehicle } from '../types';
 import { TruckIconPhosphor, CheckCircleIcon, GearIcon, RouteIcon } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
@@ -177,8 +177,8 @@ const FleetPage: React.FC = () => {
                         key={key}
                         onClick={() => setFilter(key)}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filter === key
-                                ? 'bg-green-600 text-white'
-                                : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
+                            ? 'bg-green-600 text-white'
+                            : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
                             }`}
                     >
                         {label}

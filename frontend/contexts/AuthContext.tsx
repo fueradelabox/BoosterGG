@@ -2,7 +2,7 @@
 
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { UserProfile, AuthContextType, MockUserCredentials } from '../types';
-import { apiService } from '../services/apiService';
+import { apiService } from '../services/apiService.config';
 import { localStorageService } from '../services/localStorageService';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,8 +20,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         try {
           const validationResponse = await apiService.validateToken(authData.token, authData.user.id);
           if (validationResponse.success) {
-              setCurrentUser(validationResponse.data!);
-              setToken(authData.token);
+            setCurrentUser(validationResponse.data!);
+            setToken(authData.token);
           } else {
             localStorageService.removeAuthData();
           }
@@ -51,11 +51,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const register = async (userData: MockUserCredentials): Promise<{success: boolean; message?: string}> => {
-     setIsLoading(true);
+  const register = async (userData: MockUserCredentials): Promise<{ success: boolean; message?: string }> => {
+    setIsLoading(true);
     try {
       const response = await apiService.register(userData);
-       if (!response.success) {
+      if (!response.success) {
         throw new Error(response.message || 'Registration failed');
       }
       // Log in automatically only if user is Active (e.g., Shippers)
@@ -64,7 +64,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       return { success: true };
     } catch (error) {
-        return { success: false, message: error instanceof Error ? error.message : 'Unknown registration error' };
+      return { success: false, message: error instanceof Error ? error.message : 'Unknown registration error' };
     } finally {
       setIsLoading(false);
     }

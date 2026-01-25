@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircleIcon, TruckIconPhosphor, WarningCircleIcon, UsersIcon, PackageIconPhosphor, GearIcon, IdentificationBadgeIcon, ZapIcon, LeafIcon, ChartLineIcon, BrainIcon, LinkIcon } from '../components/icons';
 import { useAuth } from '../contexts/AuthContext';
-import { apiService } from '../services/apiService';
+import { apiService } from '../services/apiService.config';
 import { UserProfile, CargoOffer } from '../types';
 import RoleBadge from '../components/RoleBadge';
 

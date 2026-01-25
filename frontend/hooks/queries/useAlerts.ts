@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiService } from '../../services/apiService';
+import { apiService } from '../../services/apiService.config';
 import { Alert } from '../../types';
 
 export const ALERTS_KEY = ['alerts'] as const;
