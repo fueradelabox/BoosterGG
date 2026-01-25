@@ -14,7 +14,14 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001
 
 // Helper to get auth token from localStorage
 const getAuthToken = (): string | null => {
-    return localStorage.getItem('smartCargoApp_authToken');
+    const stored = localStorage.getItem('smartCargoApp_authToken');
+    if (!stored) return null;
+    try {
+        const parsed = JSON.parse(stored);
+        return parsed.token || stored; // Fallback to stored if not json/no token property
+    } catch {
+        return stored; // Fallback if regular string
+    }
 };
 
 // Helper to make authenticated requests
