@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { useMarketStats, useTopRoutes, useCargoTypes, useRegionalData } from '../hooks/queries/useObservatory';
 import {
     TruckIconPhosphor,
     PackageIconPhosphor,
@@ -17,50 +18,33 @@ import {
     GearIcon,
 } from '../components/icons';
 
-// Mock data para el observatorio
-const MOCK_MARKET_STATS = {
-    activeRequests: 1234,
-    requestsGrowth: 12.5,
-    activeCarriers: 856,
-    carriersGrowth: 8.2,
-    avgPricePerKm: 1250,
-    priceChange: -2.3,
-    totalTonsMoved: 45678,
-    tonnageGrowth: 15.4,
-    avgDeliveryTime: 18.5, // hours
-    deliveryImprovement: 5.2,
-    carbonReduced: 234.5, // tons CO2
-    carbonGrowth: 28.7,
-};
-
-const MOCK_TOP_ROUTES = [
-    { origin: 'Santiago', destination: 'Valparaíso', volume: 2345, avgPrice: 420000, trend: 'up' },
-    { origin: 'Santiago', destination: 'Concepción', volume: 1876, avgPrice: 850000, trend: 'up' },
-    { origin: 'Valparaíso', destination: 'Santiago', volume: 1654, avgPrice: 380000, trend: 'stable' },
-    { origin: 'Antofagasta', destination: 'Santiago', volume: 1234, avgPrice: 1250000, trend: 'up' },
-    { origin: 'Santiago', destination: 'La Serena', volume: 987, avgPrice: 720000, trend: 'down' },
-];
-
-const MOCK_CARGO_TYPES = [
-    { type: 'Productos manufacturados', percentage: 28, volume: 12567 },
-    { type: 'Alimentos y bebidas', percentage: 22, volume: 9876 },
-    { type: 'Materiales de construcción', percentage: 18, volume: 8123 },
-    { type: 'Productos químicos', percentage: 15, volume: 6789 },
-    { type: 'Maquinaria y equipos', percentage: 10, volume: 4567 },
-    { type: 'Otros', percentage: 7, volume: 3234 },
-];
-
-const MOCK_REGIONAL_DATA = [
-    { region: 'Metropolitana', requests: 4567, carriers: 345, avgPrice: 380000 },
-    { region: 'Valparaíso', requests: 1234, carriers: 123, avgPrice: 420000 },
-    { region: 'Biobío', requests: 987, carriers: 89, avgPrice: 450000 },
-    { region: 'Antofagasta', requests: 567, carriers: 45, avgPrice: 890000 },
-    { region: 'Los Lagos', requests: 456, carriers: 56, avgPrice: 520000 },
-];
-
 const TransportObservatoryPage: React.FC = () => {
     const [timeRange, setTimeRange] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
     const [activeSection, setActiveSection] = useState<'overview' | 'routes' | 'regions' | 'sustainability'>('overview');
+
+    // Real data from backend
+    const { data: marketStats, isLoading: statsLoading } = useMarketStats(timeRange);
+    const { data: topRoutes = [], isLoading: routesLoading } = useTopRoutes(5);
+    const { data: cargoTypes = [], isLoading: cargoLoading } = useCargoTypes();
+    const { data: regionalData = [], isLoading: regionalLoading } = useRegionalData();
+
+    const isLoading = statsLoading || routesLoading || cargoLoading || regionalLoading;
+
+    // Default stats if not loaded
+    const displayStats = marketStats || {
+        activeRequests: 0,
+        requestsGrowth: 0,
+        activeCarriers: 0,
+        carriersGrowth: 0,
+        avgPricePerKm: 0,
+        priceChange: 0,
+        totalTonsMoved: 0,
+        tonnageGrowth: 0,
+        avgDeliveryTime: 0,
+        deliveryImprovement: 0,
+        carbonReduced: 0,
+        carbonGrowth: 0,
+    };
 
     const formatCurrency = (value: number) => {
         if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
@@ -86,6 +70,14 @@ const TransportObservatoryPage: React.FC = () => {
         { id: 'regions' as const, label: 'Regiones', icon: <UsersIcon className="w-4 h-4" /> },
         { id: 'sustainability' as const, label: 'Sostenibilidad', icon: <LeafIcon className="w-4 h-4" /> },
     ];
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
@@ -114,8 +106,8 @@ const TransportObservatoryPage: React.FC = () => {
                                 key={range}
                                 onClick={() => setTimeRange(range)}
                                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${timeRange === range
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
                                     }`}
                             >
                                 {range === 'week' ? 'Semana' : range === 'month' ? 'Mes' : range === 'quarter' ? 'Trimestre' : 'Año'}
@@ -132,9 +124,9 @@ const TransportObservatoryPage: React.FC = () => {
                         <PackageIconPhosphor className="w-4 h-4 text-blue-400" />
                         <p className="text-[#a2abb3] text-xs">Solicitudes Activas</p>
                     </div>
-                    <p className="text-2xl font-bold text-white">{MOCK_MARKET_STATS.activeRequests.toLocaleString()}</p>
-                    <p className={`text-xs ${getChangeColor(MOCK_MARKET_STATS.requestsGrowth)}`}>
-                        {MOCK_MARKET_STATS.requestsGrowth > 0 ? '+' : ''}{MOCK_MARKET_STATS.requestsGrowth}% vs período anterior
+                    <p className="text-2xl font-bold text-white">{displayStats.activeRequests.toLocaleString()}</p>
+                    <p className={`text-xs ${getChangeColor(displayStats.requestsGrowth)}`}>
+                        {displayStats.requestsGrowth > 0 ? '+' : ''}{displayStats.requestsGrowth}% vs período anterior
                     </p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-[#40474f]">
@@ -142,9 +134,9 @@ const TransportObservatoryPage: React.FC = () => {
                         <TruckIconPhosphor className="w-4 h-4 text-green-400" />
                         <p className="text-[#a2abb3] text-xs">Transportistas Activos</p>
                     </div>
-                    <p className="text-2xl font-bold text-white">{MOCK_MARKET_STATS.activeCarriers.toLocaleString()}</p>
-                    <p className={`text-xs ${getChangeColor(MOCK_MARKET_STATS.carriersGrowth)}`}>
-                        +{MOCK_MARKET_STATS.carriersGrowth}% crecimiento
+                    <p className="text-2xl font-bold text-white">{displayStats.activeCarriers.toLocaleString()}</p>
+                    <p className={`text-xs ${getChangeColor(displayStats.carriersGrowth)}`}>
+                        +{displayStats.carriersGrowth}% crecimiento
                     </p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-[#40474f]">
@@ -152,9 +144,9 @@ const TransportObservatoryPage: React.FC = () => {
                         <ZapIcon className="w-4 h-4 text-yellow-400" />
                         <p className="text-[#a2abb3] text-xs">Precio Prom./Km</p>
                     </div>
-                    <p className="text-2xl font-bold text-white">${MOCK_MARKET_STATS.avgPricePerKm}</p>
-                    <p className={`text-xs ${getChangeColor(MOCK_MARKET_STATS.priceChange)}`}>
-                        {MOCK_MARKET_STATS.priceChange}% vs mes anterior
+                    <p className="text-2xl font-bold text-white">${displayStats.avgPricePerKm}</p>
+                    <p className={`text-xs ${getChangeColor(displayStats.priceChange)}`}>
+                        {displayStats.priceChange}% vs mes anterior
                     </p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-[#40474f]">
@@ -162,9 +154,9 @@ const TransportObservatoryPage: React.FC = () => {
                         <PackageIconPhosphor className="w-4 h-4 text-purple-400" />
                         <p className="text-[#a2abb3] text-xs">Toneladas Movidas</p>
                     </div>
-                    <p className="text-2xl font-bold text-white">{(MOCK_MARKET_STATS.totalTonsMoved / 1000).toFixed(1)}K</p>
-                    <p className={`text-xs ${getChangeColor(MOCK_MARKET_STATS.tonnageGrowth)}`}>
-                        +{MOCK_MARKET_STATS.tonnageGrowth}% volumen
+                    <p className="text-2xl font-bold text-white">{(displayStats.totalTonsMoved / 1000).toFixed(1)}K</p>
+                    <p className={`text-xs ${getChangeColor(displayStats.tonnageGrowth)}`}>
+                        +{displayStats.tonnageGrowth}% volumen
                     </p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-[#40474f]">
@@ -172,9 +164,9 @@ const TransportObservatoryPage: React.FC = () => {
                         <GearIcon className="w-4 h-4 text-orange-400" />
                         <p className="text-[#a2abb3] text-xs">Tiempo Prom. Entrega</p>
                     </div>
-                    <p className="text-2xl font-bold text-white">{MOCK_MARKET_STATS.avgDeliveryTime}h</p>
-                    <p className={`text-xs ${getChangeColor(MOCK_MARKET_STATS.deliveryImprovement)}`}>
-                        -{MOCK_MARKET_STATS.deliveryImprovement}% más rápido
+                    <p className="text-2xl font-bold text-white">{displayStats.avgDeliveryTime}h</p>
+                    <p className={`text-xs ${getChangeColor(displayStats.deliveryImprovement)}`}>
+                        -{displayStats.deliveryImprovement}% más rápido
                     </p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-green-500/30">
@@ -182,9 +174,9 @@ const TransportObservatoryPage: React.FC = () => {
                         <LeafIcon className="w-4 h-4 text-green-400" />
                         <p className="text-green-400 text-xs">CO₂ Reducido</p>
                     </div>
-                    <p className="text-2xl font-bold text-green-400">{MOCK_MARKET_STATS.carbonReduced} ton</p>
+                    <p className="text-2xl font-bold text-green-400">{displayStats.carbonReduced} ton</p>
                     <p className="text-xs text-green-400">
-                        +{MOCK_MARKET_STATS.carbonGrowth}% impacto positivo
+                        +{displayStats.carbonGrowth}% impacto positivo
                     </p>
                 </div>
             </div>
@@ -196,8 +188,8 @@ const TransportObservatoryPage: React.FC = () => {
                         key={section.id}
                         onClick={() => setActiveSection(section.id)}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${activeSection === section.id
-                                ? 'bg-blue-600 text-white'
-                                : 'text-[#a2abb3] hover:bg-[#2c3035]'
+                            ? 'bg-blue-600 text-white'
+                            : 'text-[#a2abb3] hover:bg-[#2c3035]'
                             }`}
                     >
                         {section.icon}
@@ -213,20 +205,27 @@ const TransportObservatoryPage: React.FC = () => {
                     <div className="bg-[#1a1d21] rounded-xl p-5 border border-[#40474f]">
                         <h3 className="text-lg font-semibold text-white mb-4">Distribución por Tipo de Carga</h3>
                         <div className="space-y-3">
-                            {MOCK_CARGO_TYPES.map(cargo => (
-                                <div key={cargo.type}>
-                                    <div className="flex items-center justify-between mb-1">
-                                        <span className="text-white text-sm">{cargo.type}</span>
-                                        <span className="text-[#a2abb3] text-sm">{cargo.percentage}%</span>
-                                    </div>
-                                    <div className="w-full bg-[#2c3035] rounded-full h-2">
-                                        <div
-                                            className="bg-blue-500 h-2 rounded-full transition-all"
-                                            style={{ width: `${cargo.percentage}%` }}
-                                        ></div>
-                                    </div>
+                            {cargoTypes.length === 0 ? (
+                                <div className="text-center py-6">
+                                    <PackageIconPhosphor className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                                    <p className="text-[#a2abb3]">No hay datos disponibles</p>
                                 </div>
-                            ))}
+                            ) : (
+                                cargoTypes.map(cargo => (
+                                    <div key={cargo.type}>
+                                        <div className="flex items-center justify-between mb-1">
+                                            <span className="text-white text-sm">{cargo.type}</span>
+                                            <span className="text-[#a2abb3] text-sm">{cargo.percentage}%</span>
+                                        </div>
+                                        <div className="w-full bg-[#2c3035] rounded-full h-2">
+                                            <div
+                                                className="bg-blue-500 h-2 rounded-full transition-all"
+                                                style={{ width: `${cargo.percentage}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
 
@@ -255,14 +254,22 @@ const TransportObservatoryPage: React.FC = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {MOCK_TOP_ROUTES.map((route, idx) => (
-                                        <tr key={idx} className="border-b border-[#40474f]/50">
-                                            <td className="py-3 text-white">{route.origin} → {route.destination}</td>
-                                            <td className="py-3 text-white">{route.volume.toLocaleString()} envíos</td>
-                                            <td className="py-3 text-green-400 font-medium">{formatCurrency(route.avgPrice)}</td>
-                                            <td className="py-3">{getTrendIcon(route.trend)}</td>
+                                    {topRoutes.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={4} className="py-8 text-center text-[#a2abb3]">
+                                                No hay datos de rutas disponibles
+                                            </td>
                                         </tr>
-                                    ))}
+                                    ) : (
+                                        topRoutes.map((route, idx) => (
+                                            <tr key={idx} className="border-b border-[#40474f]/50">
+                                                <td className="py-3 text-white">{route.origin} → {route.destination}</td>
+                                                <td className="py-3 text-white">{route.volume.toLocaleString()} envíos</td>
+                                                <td className="py-3 text-green-400 font-medium">{formatCurrency(route.avgPrice)}</td>
+                                                <td className="py-3">{getTrendIcon(route.trend)}</td>
+                                            </tr>
+                                        ))
+                                    )}
                                 </tbody>
                             </table>
                         </div>
@@ -281,23 +288,37 @@ const TransportObservatoryPage: React.FC = () => {
                     <div className="bg-[#1a1d21] rounded-xl p-5 border border-[#40474f]">
                         <h3 className="text-lg font-semibold text-white mb-4">Rutas con Mayor Crecimiento</h3>
                         <div className="space-y-3">
-                            {MOCK_TOP_ROUTES.filter(r => r.trend === 'up').map((route, idx) => (
-                                <div key={idx} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
-                                    <span className="text-white">{route.origin} → {route.destination}</span>
-                                    <span className="text-green-400 font-bold">↑ +{Math.floor(Math.random() * 20 + 10)}%</span>
+                            {topRoutes.filter(r => r.trend === 'up').length === 0 ? (
+                                <div className="text-center py-6">
+                                    <RouteIcon className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                                    <p className="text-[#a2abb3]">No hay datos disponibles</p>
                                 </div>
-                            ))}
+                            ) : (
+                                topRoutes.filter(r => r.trend === 'up').map((route, idx) => (
+                                    <div key={idx} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
+                                        <span className="text-white">{route.origin} → {route.destination}</span>
+                                        <span className="text-green-400 font-bold">↑ Creciendo</span>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
                     <div className="bg-[#1a1d21] rounded-xl p-5 border border-[#40474f]">
                         <h3 className="text-lg font-semibold text-white mb-4">Rutas con Mejor Disponibilidad</h3>
                         <div className="space-y-3">
-                            {MOCK_TOP_ROUTES.slice(0, 3).map((route, idx) => (
-                                <div key={idx} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
-                                    <span className="text-white">{route.destination} → {route.origin}</span>
-                                    <span className="text-blue-400 font-bold">{Math.floor(Math.random() * 30 + 20)} transportistas</span>
+                            {topRoutes.slice(0, 3).length === 0 ? (
+                                <div className="text-center py-6">
+                                    <TruckIconPhosphor className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                                    <p className="text-[#a2abb3]">No hay datos disponibles</p>
                                 </div>
-                            ))}
+                            ) : (
+                                topRoutes.slice(0, 3).map((route, idx) => (
+                                    <div key={idx} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
+                                        <span className="text-white">{route.destination} → {route.origin}</span>
+                                        <span className="text-blue-400 font-bold">Alta disponibilidad</span>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
                 </div>
@@ -318,19 +339,27 @@ const TransportObservatoryPage: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {MOCK_REGIONAL_DATA.map((region, idx) => {
-                                    const ratio = (region.requests / region.carriers / 10).toFixed(1);
-                                    const ratioColor = parseFloat(ratio) > 1.5 ? 'text-red-400' : parseFloat(ratio) < 0.8 ? 'text-blue-400' : 'text-green-400';
-                                    return (
-                                        <tr key={idx} className="border-b border-[#40474f]/50">
-                                            <td className="py-3 text-white font-medium">{region.region}</td>
-                                            <td className="py-3 text-white">{region.requests.toLocaleString()}</td>
-                                            <td className="py-3 text-white">{region.carriers}</td>
-                                            <td className="py-3 text-green-400">{formatCurrency(region.avgPrice)}</td>
-                                            <td className={`py-3 font-bold ${ratioColor}`}>{ratio}x</td>
-                                        </tr>
-                                    );
-                                })}
+                                {regionalData.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={5} className="py-8 text-center text-[#a2abb3]">
+                                            No hay datos regionales disponibles
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    regionalData.map((region, idx) => {
+                                        const ratio = (region.requests / region.carriers / 10).toFixed(1);
+                                        const ratioColor = parseFloat(ratio) > 1.5 ? 'text-red-400' : parseFloat(ratio) < 0.8 ? 'text-blue-400' : 'text-green-400';
+                                        return (
+                                            <tr key={idx} className="border-b border-[#40474f]/50">
+                                                <td className="py-3 text-white font-medium">{region.region}</td>
+                                                <td className="py-3 text-white">{region.requests.toLocaleString()}</td>
+                                                <td className="py-3 text-white">{region.carriers}</td>
+                                                <td className="py-3 text-green-400">{formatCurrency(region.avgPrice)}</td>
+                                                <td className={`py-3 font-bold ${ratioColor}`}>{ratio}x</td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
                             </tbody>
                         </table>
                     </div>
@@ -347,17 +376,17 @@ const TransportObservatoryPage: React.FC = () => {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="bg-[#2c3035] rounded-lg p-4">
                                 <p className="text-green-400 text-xs">CO₂ Evitado</p>
-                                <p className="text-3xl font-bold text-green-400">234.5 ton</p>
+                                <p className="text-3xl font-bold text-green-400">{displayStats.carbonReduced} ton</p>
                                 <p className="text-[#a2abb3] text-xs mt-1">Por consolidación de cargas</p>
                             </div>
                             <div className="bg-[#2c3035] rounded-lg p-4">
                                 <p className="text-blue-400 text-xs">Km Optimizados</p>
-                                <p className="text-3xl font-bold text-blue-400">45,678</p>
+                                <p className="text-3xl font-bold text-blue-400">{displayStats.totalTonsMoved.toLocaleString()}</p>
                                 <p className="text-[#a2abb3] text-xs mt-1">Rutas más eficientes</p>
                             </div>
                             <div className="bg-[#2c3035] rounded-lg p-4">
                                 <p className="text-purple-400 text-xs">Viajes Consolidados</p>
-                                <p className="text-3xl font-bold text-purple-400">1,234</p>
+                                <p className="text-3xl font-bold text-purple-400">{displayStats.activeRequests}</p>
                                 <p className="text-[#a2abb3] text-xs mt-1">Cargas combinadas</p>
                             </div>
                             <div className="bg-[#2c3035] rounded-lg p-4">
@@ -379,19 +408,19 @@ const TransportObservatoryPage: React.FC = () => {
                         <h3 className="text-lg font-semibold text-white mb-4">Certificaciones ESG Emitidas</h3>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                             <div className="text-center p-4 bg-[#2c3035] rounded-lg">
-                                <p className="text-3xl font-bold text-green-400">42</p>
+                                <p className="text-3xl font-bold text-green-400">-</p>
                                 <p className="text-[#a2abb3] text-sm">Certificados A+ y A</p>
                             </div>
                             <div className="text-center p-4 bg-[#2c3035] rounded-lg">
-                                <p className="text-3xl font-bold text-blue-400">68</p>
+                                <p className="text-3xl font-bold text-blue-400">-</p>
                                 <p className="text-[#a2abb3] text-sm">Certificados B</p>
                             </div>
                             <div className="text-center p-4 bg-[#2c3035] rounded-lg">
-                                <p className="text-3xl font-bold text-yellow-400">34</p>
+                                <p className="text-3xl font-bold text-yellow-400">-</p>
                                 <p className="text-[#a2abb3] text-sm">Certificados C</p>
                             </div>
                             <div className="text-center p-4 bg-[#2c3035] rounded-lg">
-                                <p className="text-3xl font-bold text-orange-400">12</p>
+                                <p className="text-3xl font-bold text-orange-400">-</p>
                                 <p className="text-[#a2abb3] text-sm">En proceso de mejora</p>
                             </div>
                         </div>

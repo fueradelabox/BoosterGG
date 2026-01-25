@@ -9,6 +9,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useVehicles, useUpdateVehicles } from '../hooks/queries/useVehicles';
+import { useOrders } from '../hooks/queries/useOrders';
+import { useShipments } from '../hooks/queries/useShipments';
 import {
     TruckIconPhosphor,
     PackageIconPhosphor,
@@ -19,56 +22,52 @@ import {
     LeafIcon,
     DashboardIcon,
     GearIcon,
+    WarningCircleIcon,
 } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
-
-// Mock data
-const MOCK_VEHICLE = {
-    id: 'V-001',
-    type: 'Camión FTL',
-    plate: 'ABCD-12',
-    capacity: '10 toneladas',
-    lastMaintenance: '2024-01-10',
-    nextMaintenance: '2024-02-10',
-    km: 125000,
-};
-
-const MOCK_ACTIVE_OFFER = {
-    id: 'REQ-101',
-    shipper: 'Distribuidora Norte',
-    origin: 'Santiago Centro',
-    destination: 'Valparaíso',
-    cargo: 'Productos varios - 4,500 kg',
-    proposedPrice: 480000,
-    status: 'accepted',
-    pickupDate: '2024-01-20',
-    pickupTime: '08:00',
-};
-
-const MOCK_PENDING_OFFERS = [
-    { id: 'OFF-001', requestId: 'REQ-201', route: 'Concepción → Santiago', price: 750000, status: 'pending', timeAgo: '2h' },
-    { id: 'OFF-002', requestId: 'REQ-202', route: 'Viña → Rancagua', price: 320000, status: 'viewed', timeAgo: '5h' },
-];
-
-const MOCK_RECOMMENDATIONS = [
-    { id: 'REQ-301', route: 'Santiago → La Serena', weight: '6,000 kg', budget: 890000, compatibility: 92 },
-    { id: 'REQ-302', route: 'Rancagua → Talca', weight: '3,500 kg', budget: 280000, compatibility: 88 },
-];
 
 const OwnerDriverDashboard: React.FC = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
-    const [viewMode, setViewMode] = useState<'business' | 'driving'>('business');
-    const [vehicleStatus, setVehicleStatus] = useState<'available' | 'busy' | 'off'>('available');
 
+    // Real data from backend
+    const { data: vehicles = [], isLoading: vehiclesLoading } = useVehicles();
+    const { data: pendingOrders = [], isLoading: ordersLoading } = useOrders('PENDING');
+    const { data: acceptedOrders = [], isLoading: acceptedLoading } = useOrders('ACCEPTED');
+    const { data: shipments = [], isLoading: shipmentsLoading } = useShipments();
+    const updateVehiclesMutation = useUpdateVehicles();
+
+    const [viewMode, setViewMode] = useState<'business' | 'driving'>('business');
+    const [vehicleStatus, setVehicleStatus] = useState<'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE'>(
+        (vehicles[0]?.availability as 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE') || 'AVAILABLE'
+    );
+
+    const isLoading = vehiclesLoading || ordersLoading || acceptedLoading || shipmentsLoading;
+    const myVehicle = vehicles[0];
+    const activeOffer = acceptedOrders[0];
+    const completedTrips = shipments.filter(s => s.status === 'DELIVERED');
+
+    // Calculate stats from real data
     const stats = {
-        monthlyTrips: 18,
-        monthlyRevenue: 5800000,
-        monthlyExpenses: 1200000,
-        netProfit: 4600000,
-        carbonSaved: 1.2,
-        rating: 4.8,
+        monthlyTrips: completedTrips.length,
+        monthlyRevenue: completedTrips.length * 450000, // Estimate
+        monthlyExpenses: completedTrips.length * 90000, // Estimate
+        netProfit: completedTrips.length * 360000,
+        carbonSaved: completedTrips.length * 0.1,
+        rating: currentUser?.rating || 4.5,
         acceptanceRate: 85,
+    };
+
+    const handleStatusChange = async (status: 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE') => {
+        setVehicleStatus(status);
+        if (myVehicle) {
+            try {
+                await updateVehiclesMutation.mutateAsync([{ ...myVehicle, availability: status }]);
+            } catch (error) {
+                console.error('Error updating vehicle status:', error);
+                setVehicleStatus(myVehicle.availability as 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE');
+            }
+        }
     };
 
     const getGreeting = () => {
@@ -77,6 +76,14 @@ const OwnerDriverDashboard: React.FC = () => {
         if (hour < 19) return 'Buenas tardes';
         return 'Buenas noches';
     };
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500"></div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
@@ -112,8 +119,8 @@ const OwnerDriverDashboard: React.FC = () => {
                             <button
                                 onClick={() => setViewMode('business')}
                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'business'
-                                        ? 'bg-green-600 text-white'
-                                        : 'text-[#a2abb3] hover:text-white'
+                                    ? 'bg-green-600 text-white'
+                                    : 'text-[#a2abb3] hover:text-white'
                                     }`}
                             >
                                 📊 Mi Negocio
@@ -121,8 +128,8 @@ const OwnerDriverDashboard: React.FC = () => {
                             <button
                                 onClick={() => setViewMode('driving')}
                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'driving'
-                                        ? 'bg-blue-600 text-white'
-                                        : 'text-[#a2abb3] hover:text-white'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'text-[#a2abb3] hover:text-white'
                                     }`}
                             >
                                 🚛 Conducción
@@ -132,14 +139,15 @@ const OwnerDriverDashboard: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <span className="text-[#a2abb3] text-sm">Estado:</span>
                         {[
-                            { id: 'available' as const, label: '🟢 Disponible', color: '#16a34a' },
-                            { id: 'busy' as const, label: '🟠 Ocupado', color: '#ea580c' },
-                            { id: 'off' as const, label: '⚫ No Disponible', color: '#4b5563' },
+                            { id: 'AVAILABLE' as const, label: '🟢 Disponible', color: '#16a34a' },
+                            { id: 'ON_TRIP' as const, label: '🟠 Ocupado', color: '#ea580c' },
+                            { id: 'MAINTENANCE' as const, label: '⚫ No Disponible', color: '#4b5563' },
                         ].map(s => (
                             <button
                                 key={s.id}
-                                onClick={() => setVehicleStatus(s.id)}
-                                className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors`}
+                                onClick={() => handleStatusChange(s.id)}
+                                disabled={updateVehiclesMutation.isPending}
+                                className="px-3 py-1 rounded-lg text-sm font-medium transition-colors"
                                 style={{
                                     backgroundColor: vehicleStatus === s.id ? s.color : '#2c3035',
                                     color: vehicleStatus === s.id ? 'white' : '#a2abb3',
@@ -187,56 +195,31 @@ const OwnerDriverDashboard: React.FC = () => {
                                 Editar
                             </button>
                         </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="bg-[#2c3035] rounded-lg p-3">
-                                <p className="text-[#a2abb3] text-xs">Tipo</p>
-                                <p className="text-white font-medium">{MOCK_VEHICLE.type}</p>
-                            </div>
-                            <div className="bg-[#2c3035] rounded-lg p-3">
-                                <p className="text-[#a2abb3] text-xs">Patente</p>
-                                <p className="text-white font-medium">{MOCK_VEHICLE.plate}</p>
-                            </div>
-                            <div className="bg-[#2c3035] rounded-lg p-3">
-                                <p className="text-[#a2abb3] text-xs">Capacidad</p>
-                                <p className="text-white font-medium">{MOCK_VEHICLE.capacity}</p>
-                            </div>
-                            <div className="bg-[#2c3035] rounded-lg p-3">
-                                <p className="text-[#a2abb3] text-xs">Kilometraje</p>
-                                <p className="text-white font-medium">{MOCK_VEHICLE.km.toLocaleString()} km</p>
-                            </div>
-                        </div>
-                        <div className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                            <p className="text-yellow-400 text-sm">
-                                ⚠️ Próxima mantención: {MOCK_VEHICLE.nextMaintenance}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Ofertas Pendientes */}
-                    <div className="bg-[#1a1d21] rounded-xl p-5 border border-purple-500/30">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                                <ZapIcon className="w-5 h-5 text-purple-400" />
-                                Mis Ofertas Pendientes
-                            </h3>
-                            <span className="text-purple-400 text-sm">{MOCK_PENDING_OFFERS.length} activas</span>
-                        </div>
-                        <div className="space-y-3">
-                            {MOCK_PENDING_OFFERS.map(offer => (
-                                <div key={offer.id} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
-                                    <div>
-                                        <p className="text-white font-medium">{offer.route}</p>
-                                        <p className="text-[#a2abb3] text-sm">Ofertado hace {offer.timeAgo}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-green-400 font-bold">${offer.price.toLocaleString()}</p>
-                                        <span className={`text-xs ${offer.status === 'viewed' ? 'text-blue-400' : 'text-[#a2abb3]'}`}>
-                                            {offer.status === 'viewed' ? '👁️ Vista' : '⏳ Pendiente'}
-                                        </span>
-                                    </div>
+                        {myVehicle ? (
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div className="bg-[#2c3035] rounded-lg p-3">
+                                    <p className="text-[#a2abb3] text-xs">Tipo</p>
+                                    <p className="text-white font-medium">{myVehicle.type}</p>
                                 </div>
-                            ))}
-                        </div>
+                                <div className="bg-[#2c3035] rounded-lg p-3">
+                                    <p className="text-[#a2abb3] text-xs">Capacidad</p>
+                                    <p className="text-white font-medium">{myVehicle.capacityKg} kg</p>
+                                </div>
+                                <div className="bg-[#2c3035] rounded-lg p-3">
+                                    <p className="text-[#a2abb3] text-xs">Ubicación</p>
+                                    <p className="text-white font-medium">{myVehicle.currentLocation}</p>
+                                </div>
+                                <div className="bg-[#2c3035] rounded-lg p-3">
+                                    <p className="text-[#a2abb3] text-xs">Estado</p>
+                                    <p className="text-green-400 font-medium">{myVehicle.availability}</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-center py-6">
+                                <TruckIconPhosphor className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                                <p className="text-[#a2abb3]">No hay vehículo registrado</p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Oportunidades Recomendadas */}
@@ -244,7 +227,7 @@ const OwnerDriverDashboard: React.FC = () => {
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                                 <PackageIconPhosphor className="w-5 h-5 text-blue-400" />
-                                Oportunidades Recomendadas
+                                Oportunidades Disponibles
                             </h3>
                             <button
                                 onClick={() => navigate('/opportunities')}
@@ -254,19 +237,26 @@ const OwnerDriverDashboard: React.FC = () => {
                             </button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {MOCK_RECOMMENDATIONS.map(rec => (
-                                <div key={rec.id} className="bg-[#2c3035] rounded-lg p-4 border border-[#40474f] hover:border-blue-500/50 transition-colors cursor-pointer">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-white font-medium">{rec.id}</span>
-                                        <span className="text-green-400 text-sm">{rec.compatibility}% match</span>
-                                    </div>
-                                    <p className="text-[#a2abb3] text-sm mb-2">{rec.route}</p>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-[#a2abb3] text-sm">{rec.weight}</span>
-                                        <span className="text-green-400 font-bold">${rec.budget.toLocaleString()}</span>
-                                    </div>
+                            {pendingOrders.length === 0 ? (
+                                <div className="col-span-2 text-center py-6">
+                                    <PackageIconPhosphor className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                                    <p className="text-[#a2abb3]">No hay oportunidades disponibles</p>
                                 </div>
-                            ))}
+                            ) : (
+                                pendingOrders.slice(0, 4).map(order => (
+                                    <div key={order.id} className="bg-[#2c3035] rounded-lg p-4 border border-[#40474f] hover:border-blue-500/50 transition-colors cursor-pointer">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-white font-medium">{order.id.slice(0, 8)}...</span>
+                                            <span className="text-green-400 text-sm">{order.cargoType}</span>
+                                        </div>
+                                        <p className="text-[#a2abb3] text-sm mb-2">{order.origin} → {order.destination}</p>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-[#a2abb3] text-sm">{order.weightKg?.toLocaleString()} kg</span>
+                                            <span className="text-green-400 font-bold">${order.agreedPrice?.toLocaleString() || '-'}</span>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
                 </>
@@ -274,7 +264,7 @@ const OwnerDriverDashboard: React.FC = () => {
                 <>
                     {/* Vista de Conducción */}
                     {/* Servicio Activo */}
-                    {MOCK_ACTIVE_OFFER && (
+                    {activeOffer ? (
                         <div className="bg-gradient-to-r from-blue-900/30 to-[#1a1d21] rounded-xl p-5 border border-blue-500/50">
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-lg font-semibold text-white flex items-center gap-2">
@@ -288,27 +278,16 @@ const OwnerDriverDashboard: React.FC = () => {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                                 <div className="bg-[#2c3035] rounded-lg p-3">
-                                    <p className="text-[#a2abb3] text-xs">Cliente</p>
-                                    <p className="text-white font-medium">{MOCK_ACTIVE_OFFER.shipper}</p>
-                                </div>
-                                <div className="bg-[#2c3035] rounded-lg p-3">
                                     <p className="text-[#a2abb3] text-xs">Ruta</p>
-                                    <p className="text-white font-medium">{MOCK_ACTIVE_OFFER.origin} → {MOCK_ACTIVE_OFFER.destination}</p>
+                                    <p className="text-white font-medium">{activeOffer.origin} → {activeOffer.destination}</p>
                                 </div>
                                 <div className="bg-[#2c3035] rounded-lg p-3">
                                     <p className="text-[#a2abb3] text-xs">Fecha</p>
-                                    <p className="text-white font-medium">{MOCK_ACTIVE_OFFER.pickupDate} - {MOCK_ACTIVE_OFFER.pickupTime}</p>
+                                    <p className="text-white font-medium">{new Date(activeOffer.pickupDate).toLocaleDateString('es-CL')}</p>
                                 </div>
-                            </div>
-
-                            <div className="flex items-center justify-between bg-[#2c3035] rounded-lg p-3 mb-4">
-                                <div>
-                                    <p className="text-[#a2abb3] text-xs">Carga</p>
-                                    <p className="text-white">{MOCK_ACTIVE_OFFER.cargo}</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-[#a2abb3] text-xs">Mi Precio</p>
-                                    <p className="text-green-400 font-bold text-lg">${MOCK_ACTIVE_OFFER.proposedPrice.toLocaleString()}</p>
+                                <div className="bg-[#2c3035] rounded-lg p-3">
+                                    <p className="text-[#a2abb3] text-xs">Precio</p>
+                                    <p className="text-green-400 font-bold">${activeOffer.agreedPrice?.toLocaleString() || '-'}</p>
                                 </div>
                             </div>
 
@@ -328,6 +307,18 @@ const OwnerDriverDashboard: React.FC = () => {
                                     Ver Detalles
                                 </button>
                             </div>
+                        </div>
+                    ) : (
+                        <div className="bg-[#1a1d21] rounded-xl p-8 border border-[#40474f] text-center">
+                            <TruckIconPhosphor className="w-16 h-16 text-[#40474f] mx-auto mb-4" />
+                            <h3 className="text-white text-lg font-medium mb-2">Sin servicio activo</h3>
+                            <p className="text-[#a2abb3] mb-4">No tienes ningún servicio confirmado por ahora.</p>
+                            <button
+                                onClick={() => navigate('/opportunities')}
+                                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium"
+                            >
+                                Buscar oportunidades
+                            </button>
                         </div>
                     )}
 
@@ -349,7 +340,7 @@ const OwnerDriverDashboard: React.FC = () => {
                             <p className="text-green-400 text-xs flex items-center gap-1">
                                 <LeafIcon className="w-3 h-3" /> CO₂ Ahorrado
                             </p>
-                            <p className="text-xl font-bold text-green-400">{stats.carbonSaved} ton</p>
+                            <p className="text-xl font-bold text-green-400">{stats.carbonSaved.toFixed(1)} ton</p>
                         </div>
                     </div>
 
