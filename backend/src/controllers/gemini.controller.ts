@@ -40,5 +40,25 @@ export const geminiController = {
             console.error('Gemini Controller Error:', error);
             res.status(500).json({ error: 'Failed to optimize route description' });
         }
+    },
+
+    /**
+     * Generic text generation
+     */
+    generateContent: async (req: Request, res: Response) => {
+        try {
+            const { prompt, config } = req.body;
+
+            if (!prompt) {
+                res.status(400).json({ error: 'Prompt is required' });
+                return;
+            }
+
+            const text = await geminiService.generateText(prompt, config);
+            res.json({ success: true, data: text });
+        } catch (error: any) {
+            console.error('Gemini Controller Error:', error);
+            res.status(500).json({ success: false, message: error.message || 'Failed to generate content' });
+        }
     }
 };
