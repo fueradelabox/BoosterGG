@@ -47,10 +47,14 @@ const DashboardPage: React.FC = () => {
       if (!currentUser) return;
       setIsLoading(true);
 
-      const userRes = await apiService.getUsers();
+      let userCount = 0;
+      if (currentUser.role === 'Admin') {
+        const userRes = await apiService.getUsers();
+        userCount = userRes.success ? userRes.data!.length : 0;
+      }
+
       const cargoRes = await apiService.getData<CargoOffer[]>('cargo');
 
-      const userCount = userRes.success ? userRes.data!.length : 0;
       const allCargo = cargoRes.success ? cargoRes.data! : [];
 
       let keyMetrics: KeyMetricCardProps[] = [];
