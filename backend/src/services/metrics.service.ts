@@ -112,6 +112,27 @@ export const metricsService = {
             ? (acceptedQuotes / totalQuotes) * 100
             : 0;
 
+        // Calculate average response time from respondedAt - createdAt
+        const respondedQuotes = await prisma.quote.findMany({
+            where: {
+                ...quoteFilter,
+                respondedAt: { not: null },
+            },
+            select: {
+                createdAt: true,
+                respondedAt: true,
+            },
+        });
+
+        let avgResponseTime = 0;
+        if (respondedQuotes.length > 0) {
+            const totalHours = respondedQuotes.reduce((sum, quote) => {
+                const responseMs = quote.respondedAt!.getTime() - quote.createdAt.getTime();
+                return sum + (responseMs / (1000 * 60 * 60)); // Convert to hours
+            }, 0);
+            avgResponseTime = totalHours / respondedQuotes.length;
+        }
+
         // Financial metrics
         const completedOrders = await prisma.order.findMany({
             where: {
@@ -185,7 +206,7 @@ export const metricsService = {
             quotes: {
                 total: totalQuotes,
                 pending: pendingQuotes,
-                avgResponseTime: 0, // TODO: Calculate from respondedAt - createdAt
+                avgResponseTime: Math.round(avgResponseTime * 10) / 10, // hours, rounded to 1 decimal
                 acceptanceRate: Math.round(acceptanceRate * 10) / 10,
             },
             financial: {

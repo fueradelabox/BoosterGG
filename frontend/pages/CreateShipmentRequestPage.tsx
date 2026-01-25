@@ -138,10 +138,11 @@ const CreateShipmentRequestPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="shipment-origin" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Origen (Ciudad o Dirección)
                     </label>
                     <input
+                        id="shipment-origin"
                         type="text"
                         name="origin"
                         value={formData.origin}
@@ -152,10 +153,11 @@ const CreateShipmentRequestPage: React.FC = () => {
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="shipment-destination" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Destino (Ciudad o Dirección)
                     </label>
                     <input
+                        id="shipment-destination"
                         type="text"
                         name="destination"
                         value={formData.destination}
@@ -182,13 +184,15 @@ const CreateShipmentRequestPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="cargo-type" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Tipo de Carga
                     </label>
                     <select
+                        id="cargo-type"
                         name="cargoType"
                         value={formData.cargoType}
                         onChange={handleInputChange}
+                        aria-label="Seleccionar tipo de carga"
                         className="w-full px-4 py-3 bg-[#1a1d21] border border-[#40474f] rounded-lg text-white focus:border-blue-500 focus:outline-none"
                     >
                         {CARGO_TYPES.map(type => (
@@ -272,10 +276,11 @@ const CreateShipmentRequestPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="pickup-date" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Fecha de Recogida
                     </label>
                     <input
+                        id="pickup-date"
                         type="date"
                         name="pickupDate"
                         value={formData.pickupDate}
@@ -286,13 +291,15 @@ const CreateShipmentRequestPage: React.FC = () => {
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="pickup-time" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Ventana Horaria de Recogida
                     </label>
                     <select
+                        id="pickup-time"
                         name="pickupTimeWindow"
                         value={formData.pickupTimeWindow}
                         onChange={handleInputChange}
+                        aria-label="Seleccionar ventana horaria de recogida"
                         className="w-full px-4 py-3 bg-[#1a1d21] border border-[#40474f] rounded-lg text-white focus:border-blue-500 focus:outline-none"
                     >
                         <option value="08:00-12:00">Mañana (08:00 - 12:00)</option>
@@ -303,10 +310,11 @@ const CreateShipmentRequestPage: React.FC = () => {
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="delivery-date" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Fecha de Entrega
                     </label>
                     <input
+                        id="delivery-date"
                         type="date"
                         name="deliveryDate"
                         value={formData.deliveryDate}
@@ -317,13 +325,15 @@ const CreateShipmentRequestPage: React.FC = () => {
                 </div>
 
                 <div>
-                    <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                    <label htmlFor="delivery-time" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Ventana Horaria de Entrega
                     </label>
                     <select
+                        id="delivery-time"
                         name="deliveryTimeWindow"
                         value={formData.deliveryTimeWindow}
                         onChange={handleInputChange}
+                        aria-label="Seleccionar ventana horaria de entrega"
                         className="w-full px-4 py-3 bg-[#1a1d21] border border-[#40474f] rounded-lg text-white focus:border-blue-500 focus:outline-none"
                     >
                         <option value="08:00-12:00">Mañana (08:00 - 12:00)</option>

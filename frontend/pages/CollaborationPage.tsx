@@ -231,13 +231,13 @@ const SettingsPage: React.FC = () => {
           <div className={`${cardBaseStyle} w-full max-w-lg max-h-[90vh] overflow-y-auto`} onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-semibold text-white">{editingUser ? 'Editar Usuario' : 'Crear Usuario'}</h2>
             <div className="space-y-4 text-sm mt-4">
-              <div><label className={labelStyle}>Nombre:</label><input type="text" name="name" value={userFormData.name} onChange={handleUserFormChange} className={inputStyle} /></div>
-              <div><label className={labelStyle}>ID/Username:</label><input type="text" name="username" value={userFormData.username} onChange={handleUserFormChange} className={inputStyle} disabled={!!editingUser} /></div>
-              {!editingUser && (<div><label className={labelStyle}>Contraseña:</label><input type="password" name="password" value={userFormData.password || ''} onChange={handleUserFormChange} className={inputStyle} /></div>)}
-              <div><label className={labelStyle}>Email:</label><input type="email" name="email" value={userFormData.email} onChange={handleUserFormChange} className={inputStyle} /></div>
-              <div><label className={labelStyle}>Compañía:</label><input type="text" name="companyName" value={userFormData.companyName} onChange={handleUserFormChange} className={inputStyle} /></div>
-              <div><label className={labelStyle}>Rol:</label>
-                <select name="role" value={userFormData.role} onChange={handleUserFormChange} className={inputStyle}>
+              <div><label htmlFor="user-name" className={labelStyle}>Nombre:</label><input id="user-name" type="text" name="name" value={userFormData.name} onChange={handleUserFormChange} className={inputStyle} /></div>
+              <div><label htmlFor="user-username" className={labelStyle}>ID/Username:</label><input id="user-username" type="text" name="username" value={userFormData.username} onChange={handleUserFormChange} className={inputStyle} disabled={!!editingUser} /></div>
+              {!editingUser && (<div><label htmlFor="user-password" className={labelStyle}>Contraseña:</label><input id="user-password" type="password" name="password" value={userFormData.password || ''} onChange={handleUserFormChange} className={inputStyle} /></div>)}
+              <div><label htmlFor="user-email" className={labelStyle}>Email:</label><input id="user-email" type="email" name="email" value={userFormData.email} onChange={handleUserFormChange} className={inputStyle} /></div>
+              <div><label htmlFor="user-company" className={labelStyle}>Compañía:</label><input id="user-company" type="text" name="companyName" value={userFormData.companyName} onChange={handleUserFormChange} className={inputStyle} /></div>
+              <div><label htmlFor="user-role" className={labelStyle}>Rol:</label>
+                <select id="user-role" name="role" value={userFormData.role} onChange={handleUserFormChange} className={inputStyle} aria-label="Seleccionar rol de usuario">
                   <option value="Shipper">Shipper</option><option value="Carrier">Carrier</option><option value="Admin">Admin</option>
                 </select>
               </div>

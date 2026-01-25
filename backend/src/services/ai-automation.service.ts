@@ -7,6 +7,7 @@
 import { PrismaClient, OrderStatus, QuoteStatus } from '@prisma/client';
 import { quoteService } from './quote.service.js';
 import { notificationService } from './notification.service.js';
+import { googleMapsService } from './googlemaps.service.js';
 
 const prisma = new PrismaClient();
 
@@ -41,16 +42,25 @@ export const aiAutomationService = {
         );
 
         if (historicalData.count === 0) {
-            // Fallback: Calculate based on distance estimate
+            // Calculate based on real distance from Maps API
             const baseRate = 500; // CLP per km base
             const weightFactor = order.weightKg / 1000; // per ton
-            const estimatedDistance = 300; // TODO: Use Maps API
+
+            // Use Google Maps API for real distance calculation
+            const distanceResult = await googleMapsService.getDistanceAndDuration(
+                order.origin,
+                order.destination
+            );
+            const estimatedDistance = distanceResult?.distanceKm || 300; // fallback to 300km
+
             const suggestedPrice = Math.round(baseRate * estimatedDistance * (1 + weightFactor * 0.1));
 
             return {
                 suggestedPrice,
-                confidence: 0.3,
-                basedOn: 'Cálculo estimado (sin histórico disponible)',
+                confidence: distanceResult ? 0.5 : 0.3,
+                basedOn: distanceResult
+                    ? `Distancia real: ${estimatedDistance.toFixed(1)} km (Maps API)`
+                    : 'Cálculo estimado (sin histórico disponible)',
             };
         }
 
