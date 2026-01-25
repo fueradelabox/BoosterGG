@@ -110,6 +110,8 @@ const trafficLabels: Record<string, string> = {
 
 import { VehicleEmissionSelector } from '../components/VehicleEmissionSelector';
 
+import { API_BASE_URL } from '../constants';
+
 export default function RouteOptimizerPage() {
     const queryClient = useQueryClient();
 
@@ -132,7 +134,7 @@ export default function RouteOptimizerPage() {
     const { data: stats } = useQuery<RouteStats>({
         queryKey: ['routeStats'],
         queryFn: async () => {
-            const response = await fetch('http://localhost:3001/api/routes/stats');
+            const response = await fetch(`${API_BASE_URL}/api/routes/stats`);
             const result = await response.json();
             return result.data;
         },
@@ -150,7 +152,7 @@ export default function RouteOptimizerPage() {
             cargoWeightKg: number;
             priorities: string[];
         }) => {
-            const response = await fetch('http://localhost:3001/api/routes/optimize', {
+            const response = await fetch(`${API_BASE_URL}/api/routes/optimize`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
