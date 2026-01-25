@@ -22,6 +22,10 @@ export interface EmailOptions {
     subject: string;
     html: string;
     text?: string;
+    attachments?: Array<{
+        filename: string;
+        content: Buffer | string;
+    }>;
 }
 
 export const emailService = {
@@ -30,7 +34,7 @@ export const emailService = {
      */
     async send(options: EmailOptions): Promise<boolean> {
         if (!resend) {
-            console.log(`📧 [Email Stub] To: ${options.to}, Subject: ${options.subject}`);
+            console.log(`📧 [Email Stub] To: ${options.to}, Subject: ${options.subject}, Attachments: ${options.attachments?.length || 0}`);
             return true; // Return true in dev mode
         }
 
@@ -41,6 +45,7 @@ export const emailService = {
                 subject: options.subject,
                 html: options.html,
                 text: options.text,
+                attachments: options.attachments,
             });
             console.log(`📧 Email sent to ${options.to}`);
             return true;

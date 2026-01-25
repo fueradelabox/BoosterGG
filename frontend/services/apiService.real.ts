@@ -460,15 +460,11 @@ export const apiService = {
         }
     },
 
-    generateESGCertificate: async (params: {
-        companyId: string;
-        periodStart: string;
-        periodEnd: string;
-    }) => {
+    generateESGCertificate: async (params?: any) => {
         try {
-            const response = await fetchWithAuth('/api/carbon/certificates', {
+            const response = await fetchWithAuth('/api/certificates/generate', {
                 method: 'POST',
-                body: JSON.stringify(params),
+                body: JSON.stringify(params || {}),
             });
             return await response.json();
         } catch (error) {

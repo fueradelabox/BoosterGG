@@ -220,13 +220,23 @@ const CarbonDashboardPage: React.FC = () => {
     const { showToast } = useToast();
     const [isGenerating, setIsGenerating] = useState(false);
 
-    const handleGenerateCertificate = () => {
+    const handleGenerateCertificate = async () => {
         setIsGenerating(true);
-        // Simulate API call
-        setTimeout(() => {
+        try {
+            // Llama al endpoint real configurado en apiService
+            const response = await (apiService as any).generateESGCertificate();
+
+            if (response.success) {
+                showToast('Certificado ESG generado exitosamente. Se ha enviado una copia a su correo.', 'success');
+            } else {
+                showToast(response.message || 'Error al generar certificado.', 'error');
+            }
+        } catch (error) {
+            console.error(error);
+            showToast('Ocurrió un error inesperado. Inténtelo nuevamente.', 'error');
+        } finally {
             setIsGenerating(false);
-            showToast('Certificado ESG generado exitosamente. Se ha enviado una copia a su correo.', 'success');
-        }, 1500);
+        }
     };
 
     // Fetch global carbon stats

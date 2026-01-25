@@ -28,6 +28,7 @@ import geminiRoutes from './routes/gemini.routes.js';
 import monitoringRoutes from './routes/monitoring.routes.js';
 import mapsRoutes from './routes/maps.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
+import certificateRoutes from './routes/certificates.routes.js';
 import routesV2Routes from './routes/routes-v2.routes.js';
 import { metricsMiddleware } from './config/monitoring.js';
 
@@ -80,6 +81,7 @@ app.use('/api/alerts', apiRateLimiter, alertRoutes);
 app.use('/api/iot', apiRateLimiter, iotRoutes);
 app.use('/api/matching', apiRateLimiter, matchingRoutes);
 app.use('/api/carbon', statsRateLimiter, carbonRoutes);
+app.use('/api/certificates', statsRateLimiter, certificateRoutes);
 app.use('/api/routes', heavyRateLimiter, routingRoutes);
 app.use('/api/predictions', heavyRateLimiter, predictiveRoutes);
 app.use('/api/gemini', heavyRateLimiter, geminiRoutes);
