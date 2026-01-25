@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { apiService } from '../services/apiService.config';
 import { PackageIconPhosphor, RouteIcon, CalendarIcon, TruckIconPhosphor, CheckCircleIcon } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
 import { PaymentTerms, CreateServiceRequestInput } from '../types';
@@ -48,6 +49,7 @@ const CreateShipmentRequestPage: React.FC = () => {
     const { currentUser } = useAuth();
     const [step, setStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const [formData, setFormData] = useState<Partial<CreateServiceRequestInput>>({
         origin: '',
         destination: '',
@@ -79,10 +81,37 @@ const CreateShipmentRequestPage: React.FC = () => {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        // Simular envío a la API
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        setIsSubmitting(false);
-        navigate('/my-requests');
+        setError(null);
+
+        try {
+            const response = await apiService.createServiceRequest({
+                origin: formData.origin || '',
+                destination: formData.destination || '',
+                cargoType: formData.cargoType || 'general',
+                weightKg: formData.weightKg || 0,
+                volumeM3: formData.volumeM3 || 0,
+                specialRequirements: formData.specialRequirements,
+                pickupDate: formData.pickupDate || '',
+                pickupTimeWindow: formData.pickupTimeWindow,
+                deliveryDate: formData.deliveryDate || '',
+                deliveryTimeWindow: formData.deliveryTimeWindow,
+                paymentTerms: formData.paymentTerms,
+                budgetMin: formData.budgetMin,
+                budgetMax: formData.budgetMax,
+                cargoDescription: formData.cargoDescription,
+            });
+
+            if (!response.success) {
+                setError(response.message || 'Error al crear el requerimiento');
+                setIsSubmitting(false);
+                return;
+            }
+
+            navigate('/my-requests');
+        } catch (err) {
+            setError('Error de conexión. Por favor intente nuevamente.');
+            setIsSubmitting(false);
+        }
     };
 
     const isStepValid = (stepNumber: number) => {
@@ -222,8 +251,8 @@ const CreateShipmentRequestPage: React.FC = () => {
                             type="button"
                             onClick={() => handleRequirementToggle(req.value)}
                             className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${formData.specialRequirements?.includes(req.value)
-                                    ? 'bg-blue-600 text-white border-blue-500'
-                                    : 'bg-[#1a1d21] text-[#a2abb3] border-[#40474f] hover:border-[#5a6270]'
+                                ? 'bg-blue-600 text-white border-blue-500'
+                                : 'bg-[#1a1d21] text-[#a2abb3] border-[#40474f] hover:border-[#5a6270]'
                                 } border`}
                         >
                             {req.label}
@@ -420,8 +449,8 @@ const CreateShipmentRequestPage: React.FC = () => {
                         <div className="flex flex-col items-center">
                             <div
                                 className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${s < step ? 'bg-green-600 text-white' :
-                                        s === step ? 'bg-blue-600 text-white' :
-                                            'bg-[#2c3035] text-[#a2abb3]'
+                                    s === step ? 'bg-blue-600 text-white' :
+                                        'bg-[#2c3035] text-[#a2abb3]'
                                     }`}
                             >
                                 {s < step ? <CheckCircleIcon className="w-6 h-6" /> : s}

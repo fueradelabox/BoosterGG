@@ -232,9 +232,28 @@ const proposeMatch = async (params: any): Promise<ApiResponse<any>> => {
     return { success: true, data: { matchId: crypto.randomUUID(), status: 'pending' } };
 };
 
+// Create a service request (mock)
+const createServiceRequest = async (requestData: any): Promise<ApiResponse<any>> => {
+    await delay(500);
+    const newRequest = {
+        id: `ORD${String(Date.now()).slice(-6)}`,
+        ...requestData,
+        status: 'PUBLISHED',
+        createdAt: new Date().toISOString(),
+    };
+    return { success: true, data: newRequest };
+};
+
+// Accept a quote (mock)
+const acceptQuote = async (quoteId: string): Promise<ApiResponse<any>> => {
+    await delay(300);
+    return { success: true, data: { quoteId, status: 'ACCEPTED' } };
+};
+
 export const apiService = {
     login, register, validateToken, getUsers, updateUser, deleteUser,
     initializeData, getData, updateData, addBlockchainEvent, createCargoOffer,
     getEmptyLegs, getCarbonImpact, findMatches, proposeMatch,
+    createServiceRequest, acceptQuote,
 };
 

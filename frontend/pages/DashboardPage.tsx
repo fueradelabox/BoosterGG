@@ -28,14 +28,6 @@ const KeyMetricCard: React.FC<KeyMetricCardProps> = ({ title, value, change, cha
   </div>
 );
 
-const mockActivities: { icon: React.FC<React.SVGProps<SVGSVGElement>>; text: string; time: string; roles: Array<'Admin' | 'Shipper' | 'Carrier'> }[] = [
-  { icon: CheckCircleIcon, text: "Envío #54321 - Entregado por Transportes Veloz", time: "Hace 3 horas", roles: ['Admin', 'Shipper'] },
-  { icon: TruckIconPhosphor, text: "Nueva Carga Disponible - Ruta: Santiago a Valparaíso", time: "Hace 5 horas", roles: ['Admin', 'Carrier'] },
-  { icon: WarningCircleIcon, text: "Alerta: Retraso en Envío #09876", time: "Hace 7 horas", roles: ['Admin', 'Shipper'] },
-  { icon: TruckIconPhosphor, text: "Envío #65432 - En Tránsito, asignado a Camiones del Sur", time: "Hace 9 horas", roles: ['Admin', 'Shipper', 'Carrier'] },
-  { icon: UsersIcon, text: "Nuevo transportista 'Transportes Andes' registrado", time: "Hace 1 día", roles: ['Admin'] },
-];
-
 interface QuickAction {
   label: string;
   path: string;
@@ -111,7 +103,6 @@ const DashboardPage: React.FC = () => {
   ];
 
   const filteredQuickActions = quickActions.filter(action => currentUser && action.roles.includes(currentUser.role));
-  const filteredActivities = mockActivities.filter(activity => currentUser && activity.roles.includes(currentUser.role));
 
   if (isLoading) {
     return <div className="text-center p-10">Cargando panel...</div>;
@@ -165,27 +156,19 @@ const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Recent Activities */}
-      {filteredActivities.length > 0 && (
-        <div>
-          <h2 className="text-white text-xl sm:text-[22px] font-bold leading-tight tracking-[-0.015em] px-0 pb-3 pt-5">Actividad Reciente</h2>
-          <div className="grid grid-cols-[auto_1fr] gap-x-2 sm:gap-x-3">
-            {filteredActivities.map((activity, index) => (
-              <React.Fragment key={index}>
-                <div className="flex flex-col items-center gap-1 pt-1">
-                  {index > 0 && <div className="w-[1.5px] bg-[#40474f] h-2"></div>}
-                  <activity.icon className="text-white h-5 w-5 sm:h-6 sm:w-6" />
-                  {index < filteredActivities.length - 1 && <div className={`w-[1.5px] bg-[#40474f] h-full ${index === 0 ? 'mt-1' : ''} grow`}></div>}
-                </div>
-                <div className={`flex flex-1 flex-col py-1 ${index > 0 ? 'border-t border-transparent' : ''}`}>
-                  <p className="text-white text-sm sm:text-base font-medium leading-normal">{activity.text}</p>
-                  <p className="text-[#a2abb3] text-xs sm:text-sm font-normal leading-normal">{activity.time}</p>
-                </div>
-              </React.Fragment>
-            ))}
-          </div>
+      {/* Real-time Activity - Coming Soon */}
+      <div>
+        <h2 className="text-white text-xl sm:text-[22px] font-bold leading-tight tracking-[-0.015em] px-0 pb-3 pt-5">Actividad en Tiempo Real</h2>
+        <div className="bg-[#1a1d21] rounded-xl p-6 border border-[#40474f] text-center">
+          <ZapIcon className="w-12 h-12 text-yellow-500 mx-auto mb-3 opacity-50" />
+          <p className="text-[#a2abb3]">
+            La actividad en tiempo real se mostrará aquí cuando comiences a operar.
+          </p>
+          <p className="text-xs text-[#6b7280] mt-2">
+            Crea tu primer requerimiento o realiza un envío para ver la actividad.
+          </p>
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -212,3 +195,4 @@ const DashboardPage: React.FC = () => {
 };
 
 export default DashboardPage;
+

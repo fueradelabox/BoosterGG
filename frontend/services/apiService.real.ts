@@ -236,6 +236,66 @@ const createCargoOffer = async (offerData: Omit<CargoOffer, 'id'>): Promise<ApiR
     }
 };
 
+// Create a service request (transport requirement)
+const createServiceRequest = async (requestData: {
+    origin: string;
+    destination: string;
+    cargoType: string;
+    weightKg: number;
+    volumeM3: number;
+    specialRequirements?: string[];
+    pickupDate: string;
+    pickupTimeWindow?: string;
+    deliveryDate: string;
+    deliveryTimeWindow?: string;
+    paymentTerms?: string;
+    budgetMin?: number;
+    budgetMax?: number;
+    cargoDescription?: string;
+}): Promise<ApiResponse<any>> => {
+    try {
+        const response = await fetchWithAuth('/api/fms/orders', {
+            method: 'POST',
+            body: JSON.stringify({
+                ...requestData,
+                pickupDate: new Date(requestData.pickupDate).toISOString(),
+                deliveryDate: new Date(requestData.deliveryDate).toISOString(),
+            }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            return { success: false, message: data.message || 'Failed to create service request' };
+        }
+
+        return data;
+    } catch (error) {
+        console.error('Create service request error:', error);
+        return { success: false, message: 'Network error creating service request' };
+    }
+};
+
+// Accept a quote for an order
+const acceptQuote = async (quoteId: string): Promise<ApiResponse<any>> => {
+    try {
+        const response = await fetchWithAuth(`/api/fms/quotes/${quoteId}/accept`, {
+            method: 'PUT',
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            return { success: false, message: data.message || 'Failed to accept quote' };
+        }
+
+        return data;
+    } catch (error) {
+        console.error('Accept quote error:', error);
+        return { success: false, message: 'Network error accepting quote' };
+    }
+};
+
 export const apiService = {
     login,
     register,
@@ -248,6 +308,8 @@ export const apiService = {
     updateData,
     addBlockchainEvent,
     createCargoOffer,
+    createServiceRequest,
+    acceptQuote,
 
     // ============================================
     // BOOSTER 2.0 - Smart Matching API
