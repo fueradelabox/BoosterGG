@@ -110,6 +110,10 @@ app.use('/api/ai', heavyRateLimiter, aiRoutes);
 import trustRoutes from './routes/trust.routes.js';
 app.use('/api/trust', apiRateLimiter, trustRoutes);
 
+// Users Route
+import userRoutes from './routes/user.routes.js';
+app.use('/api/users', apiRateLimiter, userRoutes);
+
 // Audit Logging Routes (Tamper-Evident Chain)
 import auditRoutes from './routes/audit.routes.js';
 app.use('/api/audit', apiRateLimiter, auditRoutes);
