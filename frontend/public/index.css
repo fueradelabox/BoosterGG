@@ -1,0 +1,45 @@
+/* Booster 2.0 - Global Styles */
+/* This file is intentionally minimal as Tailwind CDN is used */
+
+/* Custom variables */
+:root {
+  --color-primary: #16a34a;
+  --color-bg: #121416;
+  --color-surface: #1a1d21;
+  --color-border: #40474f;
+  --color-text: #a2abb3;
+  --color-text-white: #ffffff;
+}
+
+/* Base styles */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Skip link for accessibility */
+.sr-only:not(:focus):not(:active) {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

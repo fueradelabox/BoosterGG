@@ -1,24 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Booster 2.0</title>
-  
+
   <!-- PWA Meta Tags -->
-  <meta name="description" content="Plataforma de Logística Sostenible - Conectando generadores de carga con transportistas">
+  <meta name="description"
+    content="Plataforma de Logística Sostenible - Conectando generadores de carga con transportistas">
   <meta name="theme-color" content="#16a34a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Booster 2.0">
-  
+
   <!-- PWA Manifest -->
   <link rel="manifest" href="/manifest.json">
-  
+
   <!-- Favicon and Icons -->
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
-  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
-  
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Custom scrollbar for webkit browsers */
@@ -26,27 +28,37 @@
       width: 8px;
       height: 8px;
     }
+
     ::-webkit-scrollbar-track {
-      background: #2c3035; /* Darker track for new design */
+      background: #2c3035;
+      /* Darker track for new design */
       border-radius: 10px;
     }
+
     ::-webkit-scrollbar-thumb {
-      background: #40474f; /* Lighter thumb for new design */
+      background: #40474f;
+      /* Lighter thumb for new design */
       border-radius: 10px;
     }
+
     ::-webkit-scrollbar-thumb:hover {
       background: #a2abb3;
     }
+
     body {
       font-family: 'Inter', "Noto Sans", sans-serif;
-      min-height: 100vh; /* Ensure body takes full height */
-      position: relative; /* Context for z-indexed children if needed, though fixed usually doesn't require it */
+      min-height: 100vh;
+      /* Ensure body takes full height */
+      position: relative;
+      /* Context for z-indexed children if needed, though fixed usually doesn't require it */
     }
+
     /* Increase base font size slightly on smaller screens for readability */
     @media (max-width: 768px) {
       body {
         font-size: 100%;
       }
+
       .mobile-tap-target {
         min-height: 44px;
         display: flex;
@@ -61,31 +73,40 @@
       left: 0;
       width: 100%;
       height: 100%;
-      z-index: -1; /* Place it behind all other content */
-      background-image: repeating-linear-gradient(
-          45deg,
+      z-index: -1;
+      /* Place it behind all other content */
+      background-image: repeating-linear-gradient(45deg,
           transparent,
-          transparent 30px,                   /* Space between lines */
-          rgba(100, 116, 139, 0.06) 30px,    /* Line color (slate-ish) - Increased alpha */
-          rgba(100, 116, 139, 0.06) 31px     /* Line thickness (1px) - Increased alpha */
+          transparent 30px,
+          /* Space between lines */
+          rgba(100, 116, 139, 0.06) 30px,
+          /* Line color (slate-ish) - Increased alpha */
+          rgba(100, 116, 139, 0.06) 31px
+          /* Line thickness (1px) - Increased alpha */
         );
-      background-size: 60px 60px; /* Controls the density of the pattern */
-      animation: moveRoutes 40s linear infinite; /* Animation speed and loop */
+      background-size: 60px 60px;
+      /* Controls the density of the pattern */
+      animation: moveRoutes 40s linear infinite;
+      /* Animation speed and loop */
     }
 
     @keyframes moveRoutes {
       0% {
         background-position: 0 0;
       }
+
       100% {
-        background-position: 60px 60px; /* Moves the pattern diagonally */
+        background-position: 60px 60px;
+        /* Moves the pattern diagonally */
       }
     }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans:wght@400;500;700;900&display=swap" rel="stylesheet">
-<script type="importmap">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans:wght@400;500;700;900&display=swap"
+    rel="stylesheet">
+  <script type="importmap">
 {
   "imports": {
     "@/": "./",
@@ -99,8 +120,9 @@
   }
 }
 </script>
-<link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/index.css">
 </head>
+
 <body class="bg-[#121416] text-[#a2abb3] dark group/design-root">
   <div class="animated-routes-background"></div>
   <div id="root" class="flex flex-col min-h-screen"></div>
@@ -132,4 +154,5 @@
   </script>
   <script type="module" src="/index.tsx"></script>
 </body>
+
 </html>
