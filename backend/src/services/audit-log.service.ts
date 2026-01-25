@@ -68,7 +68,7 @@ export const auditLogService = {
         const currentHash = computeHash(
             timestamp,
             data.eventType,
-            data.details,
+            data.details as Prisma.JsonValue,
             previousHash
         );
 

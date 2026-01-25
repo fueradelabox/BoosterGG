@@ -38,14 +38,14 @@ const OwnerDriverDashboard: React.FC = () => {
     const updateVehiclesMutation = useUpdateVehicles();
 
     const [viewMode, setViewMode] = useState<'business' | 'driving'>('business');
-    const [vehicleStatus, setVehicleStatus] = useState<'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE'>(
-        (vehicles[0]?.availability as 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE') || 'AVAILABLE'
+    const [vehicleStatus, setVehicleStatus] = useState<'Available' | 'On Trip' | 'Maintenance'>(
+        (vehicles[0]?.availability as 'Available' | 'On Trip' | 'Maintenance') || 'Available'
     );
 
     const isLoading = vehiclesLoading || ordersLoading || acceptedLoading || shipmentsLoading;
     const myVehicle = vehicles[0];
     const activeOffer = acceptedOrders[0];
-    const completedTrips = shipments.filter(s => s.status === 'DELIVERED');
+    const completedTrips = shipments.filter(s => s.status === 'Delivered');
 
     // Calculate stats from real data
     const stats = {
@@ -58,14 +58,14 @@ const OwnerDriverDashboard: React.FC = () => {
         acceptanceRate: 85,
     };
 
-    const handleStatusChange = async (status: 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE') => {
+    const handleStatusChange = async (status: 'Available' | 'On Trip' | 'Maintenance') => {
         setVehicleStatus(status);
         if (myVehicle) {
             try {
                 await updateVehiclesMutation.mutateAsync([{ ...myVehicle, availability: status }]);
             } catch (error) {
                 console.error('Error updating vehicle status:', error);
-                setVehicleStatus(myVehicle.availability as 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE');
+                setVehicleStatus(myVehicle.availability as 'Available' | 'On Trip' | 'Maintenance');
             }
         }
     };
@@ -139,9 +139,9 @@ const OwnerDriverDashboard: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <span className="text-[#a2abb3] text-sm">Estado:</span>
                         {[
-                            { id: 'AVAILABLE' as const, label: '🟢 Disponible', color: '#16a34a' },
-                            { id: 'ON_TRIP' as const, label: '🟠 Ocupado', color: '#ea580c' },
-                            { id: 'MAINTENANCE' as const, label: '⚫ No Disponible', color: '#4b5563' },
+                            { id: 'Available' as const, label: '🟢 Disponible', color: '#16a34a' },
+                            { id: 'On Trip' as const, label: '🟠 Ocupado', color: '#ea580c' },
+                            { id: 'Maintenance' as const, label: '⚫ No Disponible', color: '#4b5563' },
                         ].map(s => (
                             <button
                                 key={s.id}

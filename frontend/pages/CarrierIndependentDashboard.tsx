@@ -35,14 +35,14 @@ const CarrierIndependentDashboard: React.FC = () => {
     const updateVehiclesMutation = useUpdateVehicles();
 
     const myVehicle = vehicles[0]; // First vehicle for independent carrier
-    const [vehicleStatus, setVehicleStatus] = useState<'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE'>(
-        (myVehicle?.availability as 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE') || 'AVAILABLE'
+    const [vehicleStatus, setVehicleStatus] = useState<'Available' | 'On Trip' | 'Maintenance'>(
+        (myVehicle?.availability as 'Available' | 'On Trip' | 'Maintenance') || 'Available'
     );
 
     const isLoading = vehiclesLoading || ordersLoading || shipmentsLoading;
 
     // Calculate stats from real data
-    const myTrips = shipments.filter(s => s.status === 'DELIVERED');
+    const myTrips = shipments.filter(s => s.status === 'Delivered');
     const stats = {
         tripsThisMonth: myTrips.length,
         earningsThisMonth: myTrips.length * 350000, // Estimate
@@ -51,7 +51,7 @@ const CarrierIndependentDashboard: React.FC = () => {
         pendingOffers: orders.length,
     };
 
-    const handleStatusChange = async (status: 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE') => {
+    const handleStatusChange = async (status: 'Available' | 'On Trip' | 'Maintenance') => {
         setVehicleStatus(status);
 
         // Update status in backend
@@ -64,7 +64,7 @@ const CarrierIndependentDashboard: React.FC = () => {
             } catch (error) {
                 console.error('Error updating vehicle status:', error);
                 // Revert on error
-                setVehicleStatus(myVehicle.availability as 'AVAILABLE' | 'ON_TRIP' | 'MAINTENANCE');
+                setVehicleStatus(myVehicle.availability as 'Available' | 'On Trip' | 'Maintenance');
             }
         }
     };
@@ -132,9 +132,9 @@ const CarrierIndependentDashboard: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <span className="text-[#a2abb3] text-sm mr-2">Estado:</span>
                         <button
-                            onClick={() => handleStatusChange('AVAILABLE')}
+                            onClick={() => handleStatusChange('Available')}
                             disabled={updateVehiclesMutation.isPending}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vehicleStatus === 'AVAILABLE'
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vehicleStatus === 'Available'
                                 ? 'bg-green-600 text-white'
                                 : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
                                 }`}
@@ -142,9 +142,9 @@ const CarrierIndependentDashboard: React.FC = () => {
                             🟢 Disponible
                         </button>
                         <button
-                            onClick={() => handleStatusChange('ON_TRIP')}
+                            onClick={() => handleStatusChange('On Trip')}
                             disabled={updateVehiclesMutation.isPending}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vehicleStatus === 'ON_TRIP'
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vehicleStatus === 'On Trip'
                                 ? 'bg-orange-600 text-white'
                                 : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
                                 }`}
@@ -152,9 +152,9 @@ const CarrierIndependentDashboard: React.FC = () => {
                             🟠 Ocupado
                         </button>
                         <button
-                            onClick={() => handleStatusChange('MAINTENANCE')}
+                            onClick={() => handleStatusChange('Maintenance')}
                             disabled={updateVehiclesMutation.isPending}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vehicleStatus === 'MAINTENANCE'
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vehicleStatus === 'Maintenance'
                                 ? 'bg-gray-600 text-white'
                                 : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
                                 }`}
@@ -267,7 +267,7 @@ const CarrierIndependentDashboard: React.FC = () => {
                                     <CheckCircleIcon className="w-5 h-5 text-green-400" />
                                     <div>
                                         <p className="text-white">{trip.currentLocation}</p>
-                                        <p className="text-[#a2abb3] text-sm">{new Date(trip.createdAt).toLocaleDateString('es-CL')}</p>
+                                        <p className="text-[#a2abb3] text-sm">{trip.createdAt ? new Date(trip.createdAt).toLocaleDateString('es-CL') : '-'}</p>
                                     </div>
                                 </div>
                                 <span className="text-green-400 font-bold">Completado</span>

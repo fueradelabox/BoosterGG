@@ -35,10 +35,10 @@ const DriverDashboard: React.FC = () => {
     const isLoading = shipmentsLoading || ordersLoading;
 
     // Calculate from real data
-    const activeTrip = shipments.find(s => s.status === 'IN_TRANSIT');
+    const activeTrip = shipments.find(s => s.status === 'In Transit');
     const completedToday = shipments.filter(s => {
         const today = new Date().toDateString();
-        return s.status === 'DELIVERED' && new Date(s.updatedAt).toDateString() === today;
+        return s.status === 'Delivered' && s.updatedAt && new Date(s.updatedAt).toDateString() === today;
     });
     const upcomingTrips = orders.slice(0, 3);
 
@@ -248,7 +248,7 @@ const DriverDashboard: React.FC = () => {
                                     <CheckCircleIcon className="w-5 h-5 text-green-400" />
                                     <div>
                                         <p className="text-white">{trip.currentLocation}</p>
-                                        <p className="text-[#a2abb3] text-sm">Entregado: {new Date(trip.updatedAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</p>
+                                        <p className="text-[#a2abb3] text-sm">Entregado: {trip.updatedAt ? new Date(trip.updatedAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '-'}</p>
                                     </div>
                                 </div>
                                 <span className="text-green-400 font-bold">Completado</span>

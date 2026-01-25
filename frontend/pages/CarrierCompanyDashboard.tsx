@@ -40,11 +40,11 @@ const CarrierCompanyDashboard: React.FC = () => {
     const isLoading = vehiclesLoading || driversLoading || ordersLoading || shipmentsLoading;
 
     // Calculate stats from real data
-    const completedTrips = shipments.filter(s => s.status === 'DELIVERED');
+    const completedTrips = shipments.filter(s => s.status === 'Delivered');
     const stats = {
         totalVehicles: vehicles.length,
-        availableVehicles: vehicles.filter(v => v.availability === 'AVAILABLE').length,
-        activeTrips: shipments.filter(s => s.status === 'IN_TRANSIT').length,
+        availableVehicles: vehicles.filter(v => v.availability === 'Available').length,
+        activeTrips: shipments.filter(s => s.status === 'In Transit').length,
         totalDrivers: drivers.length,
         availableDrivers: drivers.filter(d => d.status === 'available').length,
         pendingOffers: pendingOrders.length,
@@ -172,13 +172,13 @@ const CarrierCompanyDashboard: React.FC = () => {
                             Viajes en Curso
                         </h3>
                         <div className="space-y-3">
-                            {shipments.filter(s => s.status === 'IN_TRANSIT').length === 0 ? (
+                            {shipments.filter(s => s.status === 'In Transit').length === 0 ? (
                                 <div className="text-center py-6">
                                     <TruckIconPhosphor className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
                                     <p className="text-[#a2abb3]">No hay viajes en curso</p>
                                 </div>
                             ) : (
-                                shipments.filter(s => s.status === 'IN_TRANSIT').slice(0, 3).map(shipment => (
+                                shipments.filter(s => s.status === 'In Transit').slice(0, 3).map(shipment => (
                                     <div key={shipment.id} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
                                         <div>
                                             <p className="text-white font-medium">{shipment.id.slice(0, 8)}...</p>

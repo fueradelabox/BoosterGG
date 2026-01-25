@@ -44,6 +44,8 @@ export interface Shipment {
   status: 'In Transit' | 'Delayed' | 'Delivered' | 'Issue Reported';
   estimatedDelivery: string;
   realTimeData?: ShipmentRealTimeData;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ShipmentRealTimeData {

@@ -30,16 +30,16 @@ const initialMockUserPreferences: UserPreferences = {
 const initializeUsers = (): UserProfile[] => {
     return MOCK_USERS_CREDENTIALS.map(mockUser => ({
         id: mockUser.username,
-        name: mockUser.name,
+        name: mockUser.name || mockUser.username,
         email: `${mockUser.username}@example.com`,
-        role: mockUser.role,
+        role: mockUser.role || 'Shipper',
         companyName: mockUser.companyName || 'N/A',
         rating: Math.round((3 + Math.random() * 2) * 10) / 10,
         completedTrips: Math.floor(Math.random() * 100),
         status: mockUser.role === 'Carrier' ? 'PendingApproval' : 'Active', // Carriers start as pending
         certifications: mockUser.certifications || [],
         preferences: { ...initialMockUserPreferences },
-        avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(mockUser.name)}&background=random&color=FFFFFF&font-size=0.5&length=2`,
+        avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(mockUser.name || mockUser.username)}&background=random&color=FFFFFF&font-size=0.5&length=2`,
         carrierProfileDetails: mockUser.carrierProfileDetails,
     }));
 };
@@ -71,14 +71,14 @@ const register = async (userData: MockUserCredentials): Promise<ApiResponse<User
 
     const newUser: UserProfile = {
         id: userData.username,
-        name: userData.name,
+        name: userData.name || userData.username,
         email: userData.email!,
         role: userData.role!,
         companyName: userData.companyName!,
         status: userData.role === 'Carrier' ? 'PendingApproval' : 'Active', // New carriers require approval
         rating: 3.5, completedTrips: 0, certifications: userData.certifications || [],
         preferences: { ...initialMockUserPreferences },
-        avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=random&color=FFFFFF&font-size=0.5&length=2`,
+        avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || userData.username)}&background=random&color=FFFFFF&font-size=0.5&length=2`,
         carrierProfileDetails: userData.carrierProfileDetails,
     };
     users.push(newUser);
