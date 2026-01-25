@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { UserProfile, PlatformSettings, MockUserCredentials, BlockchainEvent } from '../types';
+import RoleBadge from '../components/RoleBadge';
 import {
   UsersIcon,
   LockIcon,
@@ -206,6 +207,40 @@ const SettingsPage: React.FC = () => {
     </div>
   );
 
+
+  const renderProfile = () => {
+    if (!currentUser) return null;
+    return (
+      <div className="space-y-6 max-w-2xl">
+        <h3 className="text-lg font-medium text-white mb-4">Información de Perfil</h3>
+        <div className="grid grid-cols-1 gap-y-4 gap-x-4">
+          <div><label className={labelStyle}>Nombre Completo</label><div className={inputStyle}>{currentUser.name}</div></div>
+          <div><label className={labelStyle}>Correo Electrónico</label><div className={inputStyle}>{currentUser.email}</div></div>
+          <div><label className={labelStyle}>Empresa</label><div className={inputStyle}>{currentUser.companyName}</div></div>
+          <div>
+            <label className={labelStyle}>Rol</label>
+            <div className="mt-1"><RoleBadge role={currentUser.role} /></div>
+          </div>
+          <div><label className={labelStyle}>ID de Usuario</label><div className="text-xs text-[#a2abb3] mt-1 font-mono">{currentUser.id}</div></div>
+        </div>
+        <div className="pt-4 border-t border-[#40474f]">
+          <button className={buttonSecondaryStyle} disabled>
+            Cambiar Contraseña
+          </button>
+          <p className="text-xs text-[#a2abb3] mt-2">Para modificar estos datos, contacte al administrador.</p>
+        </div>
+      </div>
+    );
+  };
+
+  const renderTools = () => (
+    <div className="text-center py-12">
+      <BriefcaseIcon className="mx-auto h-12 w-12 text-[#40474f]" />
+      <h3 className="mt-2 text-sm font-medium text-white">Próximamente</h3>
+      <p className="mt-1 text-sm text-[#a2abb3]">Las herramientas de colaboración estarán disponibles en la próxima actualización.</p>
+    </div>
+  );
+
   return (
     <div className={cardBaseStyle}>
       <div className="mb-6 border-b border-[#40474f]">
@@ -223,7 +258,15 @@ const SettingsPage: React.FC = () => {
         {/* Render content based on activeTab */}
         {activeTab === 'users' && renderUserManagement()}
         {activeTab === 'blockchainlog' && renderBlockchainLog()}
-        {/* Other tabs... */}
+        {activeTab === 'profile' && renderProfile()}
+        {activeTab === 'tools' && renderTools()}
+        {activeTab === 'general' && (
+          <div className="space-y-4">
+            <div><label className={labelStyle}>Nombre Plataforma</label><div className={inputStyle}>{platformSettings.platformName}</div></div>
+            <div><label className={labelStyle}>Versión</label><div className={inputStyle}>{platformSettings.platformVersion}</div></div>
+            <div><label className={labelStyle}>Contacto Soporte</label><div className={inputStyle}>{platformSettings.adminContactEmail}</div></div>
+          </div>
+        )}
       </div>
 
       {isUserModalOpen && (
