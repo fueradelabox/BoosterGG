@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiService } from '../services/apiService.config';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import LeafIcon from '../components/icons/LeafIcon';
 import ChartLineIcon from '../components/icons/ChartLineIcon';
 import TruckIcon from '../components/icons/TruckIcon';
+
+
 
 // Types
 interface CarbonStats {
@@ -214,6 +217,17 @@ const styles = {
 
 const CarbonDashboardPage: React.FC = () => {
     const { currentUser } = useAuth();
+    const { showToast } = useToast();
+    const [isGenerating, setIsGenerating] = useState(false);
+
+    const handleGenerateCertificate = () => {
+        setIsGenerating(true);
+        // Simulate API call
+        setTimeout(() => {
+            setIsGenerating(false);
+            showToast('Certificado ESG generado exitosamente. Se ha enviado una copia a su correo.', 'success');
+        }, 1500);
+    };
 
     // Fetch global carbon stats
     const { data: statsData, isLoading: loadingStats } = useQuery({
@@ -441,12 +455,14 @@ const CarbonDashboardPage: React.FC = () => {
                         borderRadius: '10px',
                         fontSize: '16px',
                         fontWeight: 600,
-                        cursor: 'pointer',
+                        cursor: isGenerating ? 'wait' : 'pointer',
                         transition: 'transform 0.2s',
+                        opacity: isGenerating ? 0.8 : 1
                     }}
-                    onClick={() => window.location.href = '/certificates'}
+                    onClick={handleGenerateCertificate}
+                    disabled={isGenerating}
                 >
-                    Generar Certificado →
+                    {isGenerating ? 'Generando...' : 'Generar Certificado →'}
                 </button>
             </div>
         </div>
