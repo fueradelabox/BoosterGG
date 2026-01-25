@@ -102,7 +102,7 @@ const DashboardPage: React.FC = () => {
 
   const quickActions: QuickAction[] = [
     { label: "Gestionar Usuarios", path: "/settings", icon: UsersIcon, style: "bg-blue-600 hover:bg-blue-700", roles: ['Admin'] },
-    { label: "Crear Oferta de Carga", path: "/loads", icon: PackageIconPhosphor, style: "bg-green-600 hover:bg-green-700", roles: ['Shipper'] },
+    { label: "Crear Oferta de Carga", path: "/create-request", icon: PackageIconPhosphor, style: "bg-green-600 hover:bg-green-700", roles: ['Shipper'] },
     { label: "Buscar Cargas", path: "/loads", icon: TruckIconPhosphor, style: "bg-blue-600 hover:bg-blue-700", roles: ['Carrier'] },
     { label: "Ver Mis Envíos", path: "/shipments", icon: TruckIconPhosphor, style: "bg-[#2c3035] hover:bg-[#40474f]", roles: ['Shipper'] },
     { label: "Ver Mis Alertas", path: "/alerts", icon: WarningCircleIcon, style: "bg-yellow-600 hover:bg-yellow-700", roles: ['Admin', 'Shipper', 'Carrier'] },
