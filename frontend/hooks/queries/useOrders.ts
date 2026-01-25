@@ -1,0 +1,171 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiService } from '../../services/apiService.config';
+
+// Types for FMS Orders
+export interface Order {
+    id: string;
+    origin: string;
+    destination: string;
+    cargoType: string;
+    weightKg: number;
+    volumeM3?: number;
+    pickupDate: string;
+    deliveryDate: string;
+    status: string;
+    shipperId: string;
+    carrierId?: string;
+    agreedPrice?: number;
+    createdAt: string;
+    updatedAt: string;
+    quotes?: Quote[];
+}
+
+export interface Quote {
+    id: string;
+    orderId: string;
+    carrierId: string;
+    price: number;
+    estimatedDelivery?: string;
+    notes?: string;
+    status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
+    createdAt: string;
+    respondedAt?: string;
+    carrier?: {
+        id: string;
+        name: string;
+        companyName: string;
+        rating: number;
+        completedTrips: number;
+    };
+}
+
+export const ORDERS_KEY = ['orders'] as const;
+export const QUOTES_KEY = ['quotes'] as const;
+
+/**
+ * Hook to fetch orders for the current user
+ * Shippers see their orders, Carriers see available orders
+ */
+export const useOrders = (status?: string) => {
+    return useQuery({
+        queryKey: [...ORDERS_KEY, status].filter(Boolean),
+        queryFn: async () => {
+            const url = status ? `/api/fms/orders?status=${status}` : '/api/fms/orders';
+            const response = await fetch(url, {
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (!response.ok) {
+                throw new Error('Failed to fetch orders');
+            }
+            return response.json() as Promise<Order[]>;
+        },
+    });
+};
+
+/**
+ * Hook to fetch quotes for a specific order
+ */
+export const useOrderQuotes = (orderId: string | null) => {
+    return useQuery({
+        queryKey: [...QUOTES_KEY, orderId],
+        queryFn: async () => {
+            if (!orderId) return [];
+            const response = await fetch(`/api/fms/orders/${orderId}/quotes`, {
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (!response.ok) {
+                throw new Error('Failed to fetch quotes');
+            }
+            return response.json() as Promise<Quote[]>;
+        },
+        enabled: !!orderId,
+    });
+};
+
+/**
+ * Hook to create a new order
+ */
+export const useCreateOrder = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (orderData: Omit<Order, 'id' | 'createdAt' | 'updatedAt' | 'quotes'>) => {
+            const response = await fetch('/api/fms/orders', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(orderData),
+            });
+            if (!response.ok) {
+                throw new Error('Failed to create order');
+            }
+            return response.json() as Promise<Order>;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+        },
+    });
+};
+
+/**
+ * Hook to accept a quote (Shipper action)
+ */
+export const useAcceptQuote = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ orderId, quoteId }: { orderId: string; quoteId: string }) => {
+            const response = await fetch(`/api/fms/orders/${orderId}/quotes/${quoteId}/accept`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (!response.ok) {
+                throw new Error('Failed to accept quote');
+            }
+            return response.json();
+        },
+        onSuccess: (_, { orderId }) => {
+            queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+            queryClient.invalidateQueries({ queryKey: [...QUOTES_KEY, orderId] });
+        },
+    });
+};
+
+/**
+ * Hook to submit a quote (Carrier action)
+ */
+export const useSubmitQuote = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ orderId, price, notes }: { orderId: string; price: number; notes?: string }) => {
+            const response = await fetch(`/api/fms/orders/${orderId}/quotes`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ price, notes }),
+            });
+            if (!response.ok) {
+                throw new Error('Failed to submit quote');
+            }
+            return response.json();
+        },
+        onSuccess: (_, { orderId }) => {
+            queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+            queryClient.invalidateQueries({ queryKey: [...QUOTES_KEY, orderId] });
+        },
+    });
+};

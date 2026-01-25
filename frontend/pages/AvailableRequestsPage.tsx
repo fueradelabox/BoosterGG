@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useOrders, useSubmitQuote, Order } from '../hooks/queries/useOrders';
 import {
     PackageIconPhosphor,
     TruckIconPhosphor,
@@ -16,128 +17,14 @@ import {
     DashboardIcon,
     LeafIcon,
     ChartLineIcon,
-    ZapIcon
+    ZapIcon,
+    WarningCircleIcon
 } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
-import { ServiceRequest, ServiceRequestStatus, PaymentTerms } from '../types';
+import { PaymentTerms } from '../types';
 
-// Mock data
-const MOCK_AVAILABLE_REQUESTS: ServiceRequest[] = [
-    {
-        id: 'REQ-101',
-        origin: 'Santiago, Pudahuel',
-        originLat: -33.43,
-        originLng: -70.76,
-        destination: 'Valparaíso, Puerto',
-        destinationLat: -33.04,
-        destinationLng: -71.62,
-        cargoType: 'general',
-        cargoDescription: 'Pallets de productos electrónicos',
-        weightKg: 4500,
-        volumeM3: 18,
-        specialRequirements: ['rastreo', 'seguro'],
-        pickupDate: '2024-01-18',
-        pickupTimeWindow: '08:00-12:00',
-        deliveryDate: '2024-01-18',
-        deliveryTimeWindow: '14:00-18:00',
-        paymentTerms: 'PAYMENT_30_DAYS',
-        budgetMin: 350000,
-        budgetMax: 500000,
-        currency: 'CLP',
-        status: 'OPEN',
-        shipperId: 'shipper-1',
-        shipper: {
-            id: 'shipper-1',
-            name: 'Comercial Tech SpA',
-            email: 'logistica@comercialtech.cl',
-            role: 'Shipper',
-            companyName: 'Comercial Tech SpA',
-            rating: 4.9,
-            completedTrips: 156,
-            status: 'Active',
-            preferences: { language: 'es', notifications: { email: true, inApp: true, sms: false }, theme: 'dark' }
-        },
-        createdAt: '2024-01-15T10:00:00Z',
-        updatedAt: '2024-01-15T10:00:00Z',
-    },
-    {
-        id: 'REQ-102',
-        origin: 'Concepción, Centro',
-        originLat: -36.82,
-        originLng: -73.04,
-        destination: 'Santiago, Quilicura',
-        destinationLat: -33.36,
-        destinationLng: -70.73,
-        cargoType: 'refrigerado',
-        cargoDescription: 'Productos alimenticios refrigerados',
-        weightKg: 8000,
-        volumeM3: 35,
-        specialRequirements: ['refrigerado', 'urgente'],
-        pickupDate: '2024-01-17',
-        pickupTimeWindow: '06:00-08:00',
-        deliveryDate: '2024-01-17',
-        deliveryTimeWindow: '18:00-20:00',
-        paymentTerms: 'IMMEDIATE',
-        budgetMax: 800000,
-        currency: 'CLP',
-        status: 'PENDING_OFFERS',
-        offersCount: 2,
-        shipperId: 'shipper-2',
-        shipper: {
-            id: 'shipper-2',
-            name: 'Alimentos del Sur',
-            email: 'transporte@alimentosdelsur.cl',
-            role: 'Shipper',
-            companyName: 'Alimentos del Sur S.A.',
-            rating: 4.7,
-            completedTrips: 89,
-            status: 'Active',
-            preferences: { language: 'es', notifications: { email: true, inApp: true, sms: false }, theme: 'dark' }
-        },
-        createdAt: '2024-01-14T14:30:00Z',
-        updatedAt: '2024-01-16T09:15:00Z',
-    },
-    {
-        id: 'REQ-103',
-        origin: 'La Serena',
-        originLat: -29.90,
-        originLng: -71.25,
-        destination: 'Copiapó',
-        destinationLat: -27.36,
-        destinationLng: -70.33,
-        cargoType: 'maquinaria',
-        cargoDescription: 'Equipos de minería',
-        weightKg: 25000,
-        volumeM3: 60,
-        specialRequirements: ['seguro'],
-        pickupDate: '2024-01-20',
-        pickupTimeWindow: '07:00-09:00',
-        deliveryDate: '2024-01-21',
-        deliveryTimeWindow: '08:00-18:00',
-        paymentTerms: 'PAYMENT_15_DAYS',
-        budgetMin: 1200000,
-        budgetMax: 1800000,
-        currency: 'CLP',
-        status: 'OPEN',
-        shipperId: 'shipper-3',
-        shipper: {
-            id: 'shipper-3',
-            name: 'Minera Norte Ltda.',
-            email: 'operaciones@mineranorte.cl',
-            role: 'Shipper',
-            companyName: 'Minera Norte Ltda.',
-            rating: 4.6,
-            completedTrips: 42,
-            status: 'Active',
-            preferences: { language: 'es', notifications: { email: true, inApp: true, sms: false }, theme: 'dark' }
-        },
-        createdAt: '2024-01-16T11:00:00Z',
-        updatedAt: '2024-01-16T11:00:00Z',
-    },
-];
-
-const getPaymentTermsLabel = (terms: PaymentTerms) => {
-    const labels: Record<PaymentTerms, string> = {
+const getPaymentTermsLabel = (terms: string) => {
+    const labels: Record<string, string> = {
         IMMEDIATE: 'Pago Inmediato',
         ON_DELIVERY: 'Contra Entrega',
         PAYMENT_15_DAYS: '15 días',
@@ -165,29 +52,67 @@ const getCargoTypeLabel = (type: string) => {
 const AvailableRequestsPage: React.FC = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
-    const [requests] = useState<ServiceRequest[]>(MOCK_AVAILABLE_REQUESTS);
+
+    // Use real data from backend - fetch only PENDING orders (available for bidding)
+    const { data: orders = [], isLoading, error } = useOrders('PENDING');
+    const submitQuoteMutation = useSubmitQuote();
+
     const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
-    const [selectedRequest, setSelectedRequest] = useState<ServiceRequest | null>(null);
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [showOfferModal, setShowOfferModal] = useState(false);
     const [offerPrice, setOfferPrice] = useState('');
+    const [offerNotes, setOfferNotes] = useState('');
 
-    const handleSubmitOffer = () => {
-        if (!selectedRequest || !offerPrice) return;
-        console.log('Submitting offer:', { requestId: selectedRequest.id, price: offerPrice });
-        alert(`Oferta de $${parseInt(offerPrice).toLocaleString()} enviada para ${selectedRequest.id}`);
-        setShowOfferModal(false);
-        setOfferPrice('');
+    const handleSubmitOffer = async () => {
+        if (!selectedOrder || !offerPrice) return;
+
+        try {
+            await submitQuoteMutation.mutateAsync({
+                orderId: selectedOrder.id,
+                price: parseInt(offerPrice),
+                notes: offerNotes || undefined,
+            });
+            setShowOfferModal(false);
+            setOfferPrice('');
+            setOfferNotes('');
+        } catch (error) {
+            console.error('Error submitting offer:', error);
+        }
     };
 
-    const estimateProfit = (request: ServiceRequest) => {
-        // Cálculo simple de rentabilidad estimada
-        const avgPrice = ((request.budgetMin || 0) + (request.budgetMax || 0)) / 2;
-        const distanceKm = 120; // Estimación mock
-        const costPerKm = 800; // CLP por km
+    const estimateProfit = (order: Order) => {
+        // Simple profit calculation estimate
+        const avgPrice = order.agreedPrice || 500000;
+        const distanceKm = 120; // Mock estimate - could use Google Maps
+        const costPerKm = 800; // CLP per km
         const estimatedCost = distanceKm * costPerKm;
         const profit = avgPrice - estimatedCost;
         return { profit, margin: avgPrice > 0 ? (profit / avgPrice * 100).toFixed(1) : 0 };
     };
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500"></div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="text-center py-12 bg-[#1a1d21] rounded-xl border border-red-500/30">
+                <WarningCircleIcon className="w-16 h-16 text-red-400 mx-auto mb-4" />
+                <h3 className="text-white text-lg font-medium mb-2">Error al cargar oportunidades</h3>
+                <p className="text-[#a2abb3] mb-4">Por favor intenta nuevamente.</p>
+                <button
+                    onClick={() => window.location.reload()}
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium"
+                >
+                    Reintentar
+                </button>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
@@ -229,21 +154,19 @@ const AvailableRequestsPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-[#40474f]">
                     <p className="text-[#a2abb3] text-sm">Disponibles</p>
-                    <p className="text-2xl font-bold text-white">{requests.length}</p>
+                    <p className="text-2xl font-bold text-white">{orders.length}</p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-green-500/30">
                     <p className="text-green-400 text-sm">Compatible con Mi Flota</p>
-                    <p className="text-2xl font-bold text-green-400">{requests.length}</p>
+                    <p className="text-2xl font-bold text-green-400">{orders.length}</p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-yellow-500/30">
                     <p className="text-yellow-400 text-sm">Urgentes</p>
-                    <p className="text-2xl font-bold text-yellow-400">
-                        {requests.filter(r => r.specialRequirements.includes('urgente')).length}
-                    </p>
+                    <p className="text-2xl font-bold text-yellow-400">0</p>
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-blue-500/30">
                     <p className="text-blue-400 text-sm">Mis Ofertas Activas</p>
-                    <p className="text-2xl font-bold text-blue-400">2</p>
+                    <p className="text-2xl font-bold text-blue-400">0</p>
                 </div>
             </div>
 
@@ -251,122 +174,113 @@ const AvailableRequestsPage: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Request Cards */}
                     <div className="lg:col-span-2 space-y-4">
-                        {requests.map(request => {
-                            const profit = estimateProfit(request);
-                            return (
-                                <div
-                                    key={request.id}
-                                    onClick={() => setSelectedRequest(request)}
-                                    className={`bg-[#1a1d21] rounded-xl p-5 border cursor-pointer transition-all ${selectedRequest?.id === request.id
-                                        ? 'border-green-500 ring-1 ring-green-500/50'
-                                        : 'border-[#40474f] hover:border-[#5a6270]'
-                                        }`}
-                                >
-                                    <div className="flex items-start justify-between mb-4">
-                                        <div>
-                                            <div className="flex items-center gap-2 mb-1">
-                                                <span className="text-white font-semibold">{request.id}</span>
-                                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/20 text-blue-400">
-                                                    {getCargoTypeLabel(request.cargoType)}
-                                                </span>
-                                                {request.specialRequirements.includes('urgente') && (
-                                                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/20 text-red-400">
-                                                        URGENTE
+                        {orders.length === 0 ? (
+                            <div className="text-center py-12 bg-[#1a1d21] rounded-xl border border-[#40474f]">
+                                <PackageIconPhosphor className="w-16 h-16 text-[#40474f] mx-auto mb-4" />
+                                <h3 className="text-white text-lg font-medium mb-2">No hay cargas disponibles</h3>
+                                <p className="text-[#a2abb3]">
+                                    Revisa más tarde, nuevas oportunidades aparecen constantemente.
+                                </p>
+                            </div>
+                        ) : (
+                            orders.map(order => {
+                                const profit = estimateProfit(order);
+                                return (
+                                    <div
+                                        key={order.id}
+                                        onClick={() => setSelectedOrder(order)}
+                                        className={`bg-[#1a1d21] rounded-xl p-5 border cursor-pointer transition-all ${selectedOrder?.id === order.id
+                                            ? 'border-green-500 ring-1 ring-green-500/50'
+                                            : 'border-[#40474f] hover:border-[#5a6270]'
+                                            }`}
+                                    >
+                                        <div className="flex items-start justify-between mb-4">
+                                            <div>
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className="text-white font-semibold">{order.id.slice(0, 8)}...</span>
+                                                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/20 text-blue-400">
+                                                        {getCargoTypeLabel(order.cargoType)}
                                                     </span>
-                                                )}
+                                                </div>
+                                                <div className="flex items-center gap-2 text-[#a2abb3] text-sm">
+                                                    <RouteIcon className="w-4 h-4" />
+                                                    <span>{order.origin} → {order.destination}</span>
+                                                </div>
                                             </div>
-                                            <div className="flex items-center gap-2 text-[#a2abb3] text-sm">
-                                                <RouteIcon className="w-4 h-4" />
-                                                <span>{request.origin} → {request.destination}</span>
-                                            </div>
+                                            {order.agreedPrice && (
+                                                <div className="text-right">
+                                                    <p className="text-xs text-[#a2abb3]">Presupuesto</p>
+                                                    <p className="text-lg font-bold text-green-400">${order.agreedPrice.toLocaleString()}</p>
+                                                </div>
+                                            )}
                                         </div>
-                                        {request.budgetMax && (
-                                            <div className="text-right">
-                                                <p className="text-xs text-[#a2abb3]">Presupuesto hasta</p>
-                                                <p className="text-lg font-bold text-green-400">${request.budgetMax.toLocaleString()}</p>
-                                            </div>
-                                        )}
-                                    </div>
 
-                                    <div className="grid grid-cols-4 gap-4 mb-4 text-sm">
-                                        <div>
-                                            <p className="text-[#6b7280]">Peso</p>
-                                            <p className="text-white font-medium">{request.weightKg.toLocaleString()} kg</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-[#6b7280]">Volumen</p>
-                                            <p className="text-white font-medium">{request.volumeM3} m³</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-[#6b7280]">Recogida</p>
-                                            <p className="text-white font-medium">{request.pickupDate}</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-[#6b7280]">Pago</p>
-                                            <p className="text-white font-medium">{getPaymentTermsLabel(request.paymentTerms)}</p>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center justify-between pt-3 border-t border-[#40474f]">
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex items-center gap-1 text-sm">
-                                                <span className="text-[#a2abb3]">Empresa:</span>
-                                                <span className="text-white">{request.shipper?.companyName}</span>
-                                                <span className="text-yellow-400">★ {request.shipper?.rating}</span>
+                                        <div className="grid grid-cols-4 gap-4 mb-4 text-sm">
+                                            <div>
+                                                <p className="text-[#6b7280]">Peso</p>
+                                                <p className="text-white font-medium">{order.weightKg?.toLocaleString() || '-'} kg</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[#6b7280]">Volumen</p>
+                                                <p className="text-white font-medium">{order.volumeM3 || '-'} m³</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[#6b7280]">Recogida</p>
+                                                <p className="text-white font-medium">{order.pickupDate ? new Date(order.pickupDate).toLocaleDateString('es-CL') : '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[#6b7280]">Entrega</p>
+                                                <p className="text-white font-medium">{order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString('es-CL') : '-'}</p>
                                             </div>
                                         </div>
-                                        <div className={`text-sm font-medium ${profit.profit > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                                            Margen est.: {profit.margin}%
+
+                                        <div className="flex items-center justify-between pt-3 border-t border-[#40474f]">
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex items-center gap-1 text-sm">
+                                                    <span className="text-[#a2abb3]">Creado:</span>
+                                                    <span className="text-white">{new Date(order.createdAt).toLocaleDateString('es-CL')}</span>
+                                                </div>
+                                            </div>
+                                            <div className={`text-sm font-medium ${profit.profit > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                                                Margen est.: {profit.margin}%
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            );
-                        })}
+                                );
+                            })
+                        )}
                     </div>
 
                     {/* Detail Panel */}
                     <div className="space-y-4">
-                        {selectedRequest ? (
+                        {selectedOrder ? (
                             <>
                                 <div className="bg-[#1a1d21] rounded-xl p-5 border border-[#40474f]">
                                     <h3 className="text-lg font-semibold text-white mb-4">Detalle del Requerimiento</h3>
 
                                     <div className="space-y-4">
                                         <div>
-                                            <p className="text-[#a2abb3] text-sm">Descripción</p>
-                                            <p className="text-white">{selectedRequest.cargoDescription || 'Sin descripción adicional'}</p>
-                                        </div>
-
-                                        <div>
-                                            <p className="text-[#a2abb3] text-sm">Requerimientos Especiales</p>
-                                            <div className="flex flex-wrap gap-2 mt-1">
-                                                {selectedRequest.specialRequirements.map(req => (
-                                                    <span key={req} className="px-2 py-1 bg-[#2c3035] rounded text-sm text-white">
-                                                        {req}
-                                                    </span>
-                                                ))}
-                                            </div>
+                                            <p className="text-[#a2abb3] text-sm">Ruta</p>
+                                            <p className="text-white">{selectedOrder.origin} → {selectedOrder.destination}</p>
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
-                                                <p className="text-[#a2abb3] text-sm">Ventana Recogida</p>
-                                                <p className="text-white">{selectedRequest.pickupTimeWindow}</p>
+                                                <p className="text-[#a2abb3] text-sm">Peso</p>
+                                                <p className="text-white">{selectedOrder.weightKg?.toLocaleString() || '-'} kg</p>
                                             </div>
                                             <div>
-                                                <p className="text-[#a2abb3] text-sm">Ventana Entrega</p>
-                                                <p className="text-white">{selectedRequest.deliveryTimeWindow}</p>
+                                                <p className="text-[#a2abb3] text-sm">Volumen</p>
+                                                <p className="text-white">{selectedOrder.volumeM3 || '-'} m³</p>
                                             </div>
                                         </div>
 
                                         <div className="pt-4 border-t border-[#40474f]">
-                                            <p className="text-[#a2abb3] text-sm mb-2">Rango de Presupuesto</p>
+                                            <p className="text-[#a2abb3] text-sm mb-2">Precio sugerido</p>
                                             <p className="text-xl font-bold text-green-400">
-                                                {selectedRequest.budgetMin && selectedRequest.budgetMax
-                                                    ? `$${selectedRequest.budgetMin.toLocaleString()} - $${selectedRequest.budgetMax.toLocaleString()}`
-                                                    : selectedRequest.budgetMax
-                                                        ? `Hasta $${selectedRequest.budgetMax.toLocaleString()}`
-                                                        : 'Abierto a ofertas'}
+                                                {selectedOrder.agreedPrice
+                                                    ? `$${selectedOrder.agreedPrice.toLocaleString()}`
+                                                    : 'Abierto a ofertas'}
                                             </p>
                                         </div>
                                     </div>
@@ -427,31 +341,40 @@ const AvailableRequestsPage: React.FC = () => {
             )}
 
             {/* Modal de Oferta */}
-            {showOfferModal && selectedRequest && (
+            {showOfferModal && selectedOrder && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                     <div className="bg-[#1a1d21] rounded-xl p-6 max-w-md w-full border border-[#40474f]">
                         <h3 className="text-xl font-bold text-white mb-4">Enviar Oferta</h3>
                         <p className="text-[#a2abb3] mb-4">
-                            Requerimiento: {selectedRequest.id}<br />
-                            {selectedRequest.origin} → {selectedRequest.destination}
+                            {selectedOrder.origin} → {selectedOrder.destination}
                         </p>
 
                         <div className="mb-4">
-                            <label className="block text-sm font-medium text-[#a2abb3] mb-2">
+                            <label htmlFor="offer-price" className="block text-sm font-medium text-[#a2abb3] mb-2">
                                 Tu precio (CLP)
                             </label>
                             <input
+                                id="offer-price"
                                 type="number"
                                 value={offerPrice}
                                 onChange={(e) => setOfferPrice(e.target.value)}
-                                placeholder={`Ej: ${selectedRequest.budgetMax || 500000}`}
+                                placeholder={`Ej: ${selectedOrder.agreedPrice || 500000}`}
                                 className="w-full px-4 py-3 bg-[#2c3035] border border-[#40474f] rounded-lg text-white text-lg font-bold focus:border-green-500 focus:outline-none"
                             />
-                            {selectedRequest.budgetMax && (
-                                <p className="text-sm text-[#a2abb3] mt-1">
-                                    Presupuesto máximo del cliente: ${selectedRequest.budgetMax.toLocaleString()}
-                                </p>
-                            )}
+                        </div>
+
+                        <div className="mb-4">
+                            <label htmlFor="offer-notes" className="block text-sm font-medium text-[#a2abb3] mb-2">
+                                Notas (opcional)
+                            </label>
+                            <textarea
+                                id="offer-notes"
+                                value={offerNotes}
+                                onChange={(e) => setOfferNotes(e.target.value)}
+                                placeholder="Información adicional sobre tu oferta..."
+                                className="w-full px-4 py-3 bg-[#2c3035] border border-[#40474f] rounded-lg text-white focus:border-green-500 focus:outline-none resize-none"
+                                rows={3}
+                            />
                         </div>
 
                         <div className="flex gap-3">
@@ -463,10 +386,10 @@ const AvailableRequestsPage: React.FC = () => {
                             </button>
                             <button
                                 onClick={handleSubmitOffer}
-                                disabled={!offerPrice}
+                                disabled={!offerPrice || submitQuoteMutation.isPending}
                                 className="flex-1 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 disabled:opacity-50"
                             >
-                                Enviar Oferta
+                                {submitQuoteMutation.isPending ? 'Enviando...' : 'Enviar Oferta'}
                             </button>
                         </div>
                     </div>

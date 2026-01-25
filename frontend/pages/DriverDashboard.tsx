@@ -8,6 +8,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useShipments } from '../hooks/queries/useShipments';
+import { useOrders } from '../hooks/queries/useOrders';
 import {
     TruckIconPhosphor,
     PackageIconPhosphor,
@@ -20,43 +22,31 @@ import {
 } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
 
-// Mock data para conductor
-const MOCK_ASSIGNED_TRIPS = [
-    {
-        id: 'TRIP-001',
-        status: 'in_progress',
-        shipper: 'Empresa ABC',
-        origin: 'Santiago Centro',
-        destination: 'Valparaíso Centro',
-        cargo: 'Productos electrónicos - 2,500 kg',
-        pickupTime: '08:00',
-        deliveryTime: '12:00',
-        earnings: 85000,
-        currentStep: 'en_ruta',
-    },
-];
-
-const MOCK_UPCOMING_TRIPS = [
-    { id: 'TRIP-002', origin: 'Valparaíso', destination: 'Viña del Mar', date: '2024-01-20', time: '14:00', earnings: 45000 },
-    { id: 'TRIP-003', origin: 'Viña del Mar', destination: 'Santiago', date: '2024-01-20', time: '17:00', earnings: 90000 },
-];
-
-const MOCK_COMPLETED_TODAY = [
-    { id: 'TRIP-000', route: 'Maipú → Santiago Centro', deliveredAt: '07:45', earnings: 35000 },
-];
-
 const DriverDashboard: React.FC = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
+
+    // Real data from backend
+    const { data: shipments = [], isLoading: shipmentsLoading } = useShipments();
+    const { data: orders = [], isLoading: ordersLoading } = useOrders('ACCEPTED');
+
     const [driverStatus, setDriverStatus] = useState<'available' | 'on_trip' | 'break' | 'off'>('on_trip');
 
-    const activeTrip = MOCK_ASSIGNED_TRIPS[0];
+    const isLoading = shipmentsLoading || ordersLoading;
+
+    // Calculate from real data
+    const activeTrip = shipments.find(s => s.status === 'IN_TRANSIT');
+    const completedToday = shipments.filter(s => {
+        const today = new Date().toDateString();
+        return s.status === 'DELIVERED' && new Date(s.updatedAt).toDateString() === today;
+    });
+    const upcomingTrips = orders.slice(0, 3);
 
     const stats = {
-        tripsToday: 3,
-        earningsToday: 165000,
-        hoursWorked: 6.5,
-        rating: 4.9,
+        tripsToday: completedToday.length + (activeTrip ? 1 : 0),
+        earningsToday: completedToday.length * 55000, // Estimate
+        hoursWorked: completedToday.length * 2, // Estimate 2h per trip
+        rating: currentUser?.rating || 4.5,
     };
 
     const getGreeting = () => {
@@ -66,19 +56,23 @@ const DriverDashboard: React.FC = () => {
         return 'Buenas noches';
     };
 
-    const getTripStepLabel = (step: string) => {
+    const getTripStepLabel = (status: string) => {
         const steps: Record<string, string> = {
-            'asignado': '📋 Asignado',
-            'en_camino_recogida': '🚛 En camino a recoger',
-            'en_recogida': '📦 En punto de recogida',
-            'cargando': '📥 Cargando',
-            'en_ruta': '🛣️ En ruta',
-            'en_destino': '📍 En destino',
-            'descargando': '📤 Descargando',
-            'completado': '✅ Completado',
+            'IN_TRANSIT': '🛣️ En ruta',
+            'DELIVERED': '✅ Completado',
+            'DELAYED': '⚠️ Retrasado',
+            'ISSUE_REPORTED': '❌ Con incidencia',
         };
-        return steps[step] || step;
+        return steps[status] || status;
     };
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
@@ -92,7 +86,7 @@ const DriverDashboard: React.FC = () => {
                         </h1>
                         <p className="text-[#a2abb3] flex items-center gap-2">
                             <TruckIconPhosphor className="w-4 h-4" />
-                            Conductor • Transportes Veloz Ltda.
+                            Conductor • {currentUser?.companyName || 'Empresa'}
                         </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -111,24 +105,18 @@ const DriverDashboard: React.FC = () => {
                     <span className="text-[#a2abb3]">Mi estado:</span>
                     <div className="flex flex-wrap gap-2">
                         {[
-                            { id: 'available' as const, label: '🟢 Disponible', color: 'green' },
-                            { id: 'on_trip' as const, label: '🟠 En Viaje', color: 'orange' },
-                            { id: 'break' as const, label: '☕ En Descanso', color: 'yellow' },
-                            { id: 'off' as const, label: '⚫ Fuera de Servicio', color: 'gray' },
+                            { id: 'available' as const, label: '🟢 Disponible', color: '#16a34a' },
+                            { id: 'on_trip' as const, label: '🟠 En Viaje', color: '#ea580c' },
+                            { id: 'break' as const, label: '☕ En Descanso', color: '#ca8a04' },
+                            { id: 'off' as const, label: '⚫ Fuera de Servicio', color: '#4b5563' },
                         ].map(status => (
                             <button
                                 key={status.id}
                                 onClick={() => setDriverStatus(status.id)}
-                                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${driverStatus === status.id
-                                        ? `bg-${status.color}-600 text-white`
-                                        : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#40474f]'
-                                    }`}
+                                className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
                                 style={{
-                                    backgroundColor: driverStatus === status.id
-                                        ? (status.color === 'green' ? '#16a34a' :
-                                            status.color === 'orange' ? '#ea580c' :
-                                                status.color === 'yellow' ? '#ca8a04' : '#4b5563')
-                                        : undefined
+                                    backgroundColor: driverStatus === status.id ? status.color : '#2c3035',
+                                    color: driverStatus === status.id ? 'white' : '#a2abb3'
                                 }}
                             >
                                 {status.label}
@@ -139,7 +127,7 @@ const DriverDashboard: React.FC = () => {
             </div>
 
             {/* Viaje Activo - PRINCIPAL */}
-            {activeTrip && (
+            {activeTrip ? (
                 <div className="bg-gradient-to-r from-orange-900/30 to-[#1a1d21] rounded-xl p-5 border border-orange-500/50">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
@@ -147,35 +135,18 @@ const DriverDashboard: React.FC = () => {
                             Viaje en Curso
                         </h2>
                         <span className="px-3 py-1 bg-orange-500/20 text-orange-400 rounded-full text-sm font-medium">
-                            {getTripStepLabel(activeTrip.currentStep)}
+                            {getTripStepLabel(activeTrip.status)}
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div className="bg-[#2c3035] rounded-lg p-3">
-                            <p className="text-[#a2abb3] text-xs mb-1">Cliente</p>
-                            <p className="text-white font-medium">{activeTrip.shipper}</p>
-                        </div>
-                        <div className="bg-[#2c3035] rounded-lg p-3">
-                            <p className="text-[#a2abb3] text-xs mb-1">Origen</p>
-                            <p className="text-white font-medium">{activeTrip.origin}</p>
-                            <p className="text-green-400 text-xs">Recogida: {activeTrip.pickupTime}</p>
+                            <p className="text-[#a2abb3] text-xs mb-1">Ubicación Actual</p>
+                            <p className="text-white font-medium">{activeTrip.currentLocation}</p>
                         </div>
                         <div className="bg-[#2c3035] rounded-lg p-3">
-                            <p className="text-[#a2abb3] text-xs mb-1">Destino</p>
-                            <p className="text-white font-medium">{activeTrip.destination}</p>
-                            <p className="text-blue-400 text-xs">Entrega: {activeTrip.deliveryTime}</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center justify-between bg-[#2c3035] rounded-lg p-3 mb-4">
-                        <div>
-                            <p className="text-[#a2abb3] text-xs">Carga</p>
-                            <p className="text-white">{activeTrip.cargo}</p>
-                        </div>
-                        <div className="text-right">
-                            <p className="text-[#a2abb3] text-xs">Ganancia</p>
-                            <p className="text-green-400 font-bold text-lg">${activeTrip.earnings.toLocaleString()}</p>
+                            <p className="text-[#a2abb3] text-xs mb-1">Entrega Estimada</p>
+                            <p className="text-white font-medium">{new Date(activeTrip.estimatedDelivery).toLocaleString('es-CL')}</p>
                         </div>
                     </div>
 
@@ -198,6 +169,12 @@ const DriverDashboard: React.FC = () => {
                             Reportar Incidente
                         </button>
                     </div>
+                </div>
+            ) : (
+                <div className="bg-[#1a1d21] rounded-xl p-8 border border-[#40474f] text-center">
+                    <TruckIconPhosphor className="w-16 h-16 text-[#40474f] mx-auto mb-4" />
+                    <h3 className="text-white text-lg font-medium mb-2">Sin viaje activo</h3>
+                    <p className="text-[#a2abb3]">No tienes ningún viaje en curso en este momento.</p>
                 </div>
             )}
 
@@ -228,20 +205,27 @@ const DriverDashboard: React.FC = () => {
                     Próximos Viajes Asignados
                 </h3>
                 <div className="space-y-3">
-                    {MOCK_UPCOMING_TRIPS.map(trip => (
-                        <div key={trip.id} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                                    <TruckIconPhosphor className="w-5 h-5 text-purple-400" />
-                                </div>
-                                <div>
-                                    <p className="text-white font-medium">{trip.origin} → {trip.destination}</p>
-                                    <p className="text-[#a2abb3] text-sm">{trip.date} a las {trip.time}</p>
-                                </div>
-                            </div>
-                            <span className="text-green-400 font-bold">${trip.earnings.toLocaleString()}</span>
+                    {upcomingTrips.length === 0 ? (
+                        <div className="text-center py-6">
+                            <PackageIconPhosphor className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                            <p className="text-[#a2abb3]">No tienes viajes asignados pendientes</p>
                         </div>
-                    ))}
+                    ) : (
+                        upcomingTrips.map(order => (
+                            <div key={order.id} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                                        <TruckIconPhosphor className="w-5 h-5 text-purple-400" />
+                                    </div>
+                                    <div>
+                                        <p className="text-white font-medium">{order.origin} → {order.destination}</p>
+                                        <p className="text-[#a2abb3] text-sm">{new Date(order.pickupDate).toLocaleDateString('es-CL')}</p>
+                                    </div>
+                                </div>
+                                <span className="text-green-400 font-bold">${order.agreedPrice?.toLocaleString() || '-'}</span>
+                            </div>
+                        ))
+                    )}
                 </div>
             </div>
 
@@ -252,18 +236,25 @@ const DriverDashboard: React.FC = () => {
                     Completados Hoy
                 </h3>
                 <div className="space-y-3">
-                    {MOCK_COMPLETED_TODAY.map(trip => (
-                        <div key={trip.id} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
-                            <div className="flex items-center gap-3">
-                                <CheckCircleIcon className="w-5 h-5 text-green-400" />
-                                <div>
-                                    <p className="text-white">{trip.route}</p>
-                                    <p className="text-[#a2abb3] text-sm">Entregado: {trip.deliveredAt}</p>
-                                </div>
-                            </div>
-                            <span className="text-green-400 font-bold">${trip.earnings.toLocaleString()}</span>
+                    {completedToday.length === 0 ? (
+                        <div className="text-center py-6">
+                            <CheckCircleIcon className="w-12 h-12 text-[#40474f] mx-auto mb-3" />
+                            <p className="text-[#a2abb3]">Aún no has completado viajes hoy</p>
                         </div>
-                    ))}
+                    ) : (
+                        completedToday.map(trip => (
+                            <div key={trip.id} className="flex items-center justify-between p-3 bg-[#2c3035] rounded-lg">
+                                <div className="flex items-center gap-3">
+                                    <CheckCircleIcon className="w-5 h-5 text-green-400" />
+                                    <div>
+                                        <p className="text-white">{trip.currentLocation}</p>
+                                        <p className="text-[#a2abb3] text-sm">Entregado: {new Date(trip.updatedAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</p>
+                                    </div>
+                                </div>
+                                <span className="text-green-400 font-bold">Completado</span>
+                            </div>
+                        ))
+                    )}
                 </div>
             </div>
 
