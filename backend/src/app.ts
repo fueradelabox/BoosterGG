@@ -82,6 +82,7 @@ app.use('/api/iot', apiRateLimiter, iotRoutes);
 app.use('/api/matching', apiRateLimiter, matchingRoutes);
 app.use('/api/carbon', statsRateLimiter, carbonRoutes);
 app.use('/api/certificates', statsRateLimiter, certificateRoutes);
+app.use('/api/certification', statsRateLimiter, certificateRoutes); // Alias for frontend compatibility
 app.use('/api/routes', heavyRateLimiter, routingRoutes);
 app.use('/api/predictions', heavyRateLimiter, predictiveRoutes);
 app.use('/api/gemini', heavyRateLimiter, geminiRoutes);

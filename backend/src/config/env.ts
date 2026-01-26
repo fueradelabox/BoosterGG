@@ -13,7 +13,7 @@ const envSchema = z.object({
     JWT_EXPIRES_IN: z.string().optional().default('7d'),
     PORT: z.string().transform(Number).default('8080'),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-    CORS_ORIGIN: z.string().default('http://localhost:5173'),
+    CORS_ORIGIN: z.string().default('http://localhost:5173,http://localhost:3000'),
     GOOGLE_CLOUD_PROJECT_ID: z.string().optional(),
     GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
     GOOGLE_MAPS_API_KEY: z.string().optional(),

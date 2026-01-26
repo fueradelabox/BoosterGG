@@ -37,6 +37,7 @@ const SettingsPage: React.FC = () => {
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [userFormData, setUserFormData] = useState<MockUserCredentials>(initialUserForm);
   const [searchTerm, setSearchTerm] = useState('');
+  const [deleteConfirmUserId, setDeleteConfirmUserId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -129,19 +130,72 @@ const SettingsPage: React.FC = () => {
     handleCloseUserModal();
   };
 
-  const handleDeleteUser = async (userId: string) => {
+  const handleDeleteUser = (userId: string) => {
     if (userId === currentUser?.id) {
       addToast("No puedes eliminar tu propia cuenta.", "error");
       return;
     }
-    if (window.confirm("¿Estás seguro de que quieres eliminar este usuario? Esta acción es irreversible.")) {
-      const res = await apiService.deleteUser(userId);
+    // Open custom confirmation modal instead of window.confirm
+    setDeleteConfirmUserId(userId);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!deleteConfirmUserId) return;
+
+    try {
+      const res = await apiService.deleteUser(deleteConfirmUserId);
       if (res.success) {
-        setUsersList(prev => prev.filter(u => u.id !== userId));
+        setUsersList(prev => prev.filter(u => u.id !== deleteConfirmUserId));
         addToast("Usuario eliminado.", "success");
       } else {
         addToast(res.message || "Error al eliminar usuario.", "error");
       }
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      addToast("Error de red al eliminar usuario.", "error");
+    }
+    setDeleteConfirmUserId(null);
+  };
+
+  const handleApproveUser = async (userId: string) => {
+    try {
+      // Get auth token from localStorage (stored as JSON object { token, user })
+      const authDataStr = localStorage.getItem('smartCargoApp_authToken');
+      let bearerToken: string | null = null;
+
+      if (authDataStr) {
+        try {
+          const authData = JSON.parse(authDataStr);
+          bearerToken = authData?.token || null;
+        } catch {
+          // Not JSON, use as-is
+          bearerToken = authDataStr;
+        }
+      }
+
+      if (!bearerToken) {
+        addToast("No se encontró token de autenticación. Por favor inicie sesión nuevamente.", "error");
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/users/${userId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${bearerToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: 'ACTIVE' }),
+      });
+      const data = await response.json();
+      if (data.success) {
+        setUsersList(prev => prev.map(u => u.id === userId ? { ...u, status: 'Active' } : u));
+        addToast("Usuario aprobado exitosamente.", "success");
+      } else {
+        addToast(data.message || "Error al aprobar usuario.", "error");
+      }
+    } catch (error) {
+      console.error('Error approving user:', error);
+      addToast("Error de red al aprobar usuario.", "error");
     }
   };
 
@@ -182,6 +236,9 @@ const SettingsPage: React.FC = () => {
             </div>
             <div className="mt-3 flex gap-2">
               <button onClick={() => handleOpenUserModal(user)} className={`${buttonSecondaryStyle} !text-xs !py-1.5 flex-1`}>Editar</button>
+              {((user.status as string) === 'PENDING_APPROVAL') && (
+                <button onClick={() => handleApproveUser(user.id)} className={`${buttonSecondaryStyle} !bg-green-700 hover:!bg-green-600 !text-xs !py-1.5 flex-1`}>Aprobar</button>
+              )}
               <button onClick={() => handleDeleteUser(user.id)} className={`${buttonSecondaryStyle} !bg-red-800 hover:!bg-red-700 !text-xs !py-1.5 flex-1`} disabled={user.id === currentUser?.id}>Eliminar</button>
             </div>
           </div>
@@ -288,6 +345,27 @@ const SettingsPage: React.FC = () => {
             <div className="mt-6 flex flex-col sm:flex-row justify-end gap-3">
               <button onClick={handleCloseUserModal} className={buttonSecondaryStyle}>Cancelar</button>
               <button onClick={handleSaveUser} className={buttonPrimaryStyle}>Guardar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmUserId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setDeleteConfirmUserId(null)}>
+          <div className={`${cardBaseStyle} w-full max-w-md`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-red-500/20 rounded-full">
+                <AlertTriangleIcon className="w-6 h-6 text-red-400" />
+              </div>
+              <h2 className="text-xl font-semibold text-white">Confirmar Eliminación</h2>
+            </div>
+            <p className="text-[#a2abb3] mb-6">
+              ¿Estás seguro de que quieres eliminar este usuario? Esta acción es irreversible.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-end gap-3">
+              <button onClick={() => setDeleteConfirmUserId(null)} className={buttonSecondaryStyle}>Cancelar</button>
+              <button onClick={confirmDeleteUser} className={`${buttonSecondaryStyle} !bg-red-600 hover:!bg-red-500`}>Eliminar</button>
             </div>
           </div>
         </div>

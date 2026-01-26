@@ -250,10 +250,16 @@ const acceptQuote = async (quoteId: string): Promise<ApiResponse<any>> => {
     return { success: true, data: { quoteId, status: 'ACCEPTED' } };
 };
 
+// Generate certificate (mock)
+const generateESGCertificate = async (params: any): Promise<ApiResponse<any>> => {
+    await delay(1000);
+    return { success: true, data: { status: 'sent', message: 'MOCK: Certificado generado y enviado.' } };
+};
+
 export const apiService = {
     login, register, validateToken, getUsers, updateUser, deleteUser,
     initializeData, getData, updateData, addBlockchainEvent, createCargoOffer,
     getEmptyLegs, getCarbonImpact, findMatches, proposeMatch,
-    createServiceRequest, acceptQuote,
+    createServiceRequest, acceptQuote, generateESGCertificate,
 };
 

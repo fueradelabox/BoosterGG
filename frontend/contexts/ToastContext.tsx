@@ -7,10 +7,10 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  const addToast = useCallback((message: string, type: ToastType) => {
+  const showToast = useCallback((message: string, type: ToastType) => {
     const id = crypto.randomUUID();
     setToasts(prevToasts => [...prevToasts, { id, message, type }]);
-    
+
     setTimeout(() => {
       removeToast(id);
     }, 5000); // Auto-dismiss after 5 seconds
@@ -21,7 +21,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   return (
-    <ToastContext.Provider value={{ addToast }}>
+    <ToastContext.Provider value={{ showToast, addToast: showToast, removeToast, toasts }}>
       {children}
       {/* The ToastContainer will render the actual toast components */}
     </ToastContext.Provider>

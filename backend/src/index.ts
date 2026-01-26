@@ -41,4 +41,5 @@ app.listen(PORT, () => {
     console.log(`   GET  /api/analytics/status`);
 });
 
+// Force reload trigger 2
 export default app;

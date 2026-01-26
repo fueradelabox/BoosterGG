@@ -341,7 +341,10 @@ export interface ToastMessage {
 }
 
 export interface ToastContextType {
-  addToast: (message: string, type: ToastType) => void;
+  showToast: (message: string, type: ToastType) => void;
+  addToast: (message: string, type: ToastType) => void; // Alias for showToast
+  removeToast: (id: string) => void;
+  toasts: ToastMessage[];
 }
 
 // ============================================
