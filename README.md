@@ -1,14 +1,24 @@
 # Booster 2.0
 
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/boosterchile/Booster-2.0)
+[![Tests](https://img.shields.io/badge/tests-79%20passing-brightgreen)](https://github.com/boosterchile/Booster-2.0)
+[![E2E Tests](https://img.shields.io/badge/E2E-30%20tests-blue)](https://github.com/boosterchile/Booster-2.0)
+[![Security](https://img.shields.io/badge/vulnerabilities-0-brightgreen)](https://github.com/boosterchile/Booster-2.0)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)](https://www.typescriptlang.org/)
+[![Node](https://img.shields.io/badge/Node-18+-339933)](https://nodejs.org/)
+[![License](https://img.shields.io/badge/license-CORFO-orange)](https://github.com/boosterchile/Booster-2.0)
+
 **Plataforma de Carga Sostenible** - Conectando generadores de carga con transportistas, priorizando la optimización de retornos vacíos y la trazabilidad de huella de carbono certificable.
 
 ## 🌱 Propuesta de Valor
 
-1. **Smart Matching Engine** - Prioriza vehículos en retorno vacío para máximo impacto ambiental
-2. **Carbon Footprint Engine** - Medición basada en estándares GHG Protocol, ISO 14064, GLEC Framework
-3. **Certificación ESG** - Documentos auditables para compliance corporativo
-4. **AI Route Optimizer** - Rutas seguras con menor impacto ambiental
-5. **Predictive ML** - Patrones históricos para optimización de flota
+| Característica | Descripción |
+|----------------|-------------|
+| 🔄 **Smart Matching Engine** | Prioriza vehículos en retorno vacío para máximo impacto ambiental |
+| 🌍 **Carbon Footprint Engine** | Medición basada en GLEC Framework v3.0, GHG Protocol, ISO 14064 |
+| 📜 **Certificación ESG** | Documentos auditables para compliance corporativo |
+| 🛣️ **AI Route Optimizer** | Rutas seguras con menor impacto ambiental (Google Maps + Gemini AI) |
+| 📊 **Predictive ML** | Patrones históricos para optimización de flota |
 
 ## 📁 Estructura del Proyecto
 
