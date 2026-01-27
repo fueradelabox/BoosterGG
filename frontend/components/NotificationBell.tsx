@@ -76,7 +76,7 @@ const NotificationBell: React.FC = () => {
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-[#1a1f25] border border-[#40474f] rounded-xl shadow-lg z-20 max-h-96 overflow-y-auto">
+                <div className="absolute right-0 sm:right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm bg-[#1a1f25] border border-[#40474f] rounded-xl shadow-lg z-50 max-h-96 overflow-y-auto fixed sm:absolute top-14 sm:top-auto right-4 sm:right-0">
                     <div className="p-3 flex justify-between items-center border-b border-[#40474f]">
                         <h3 className="font-semibold text-white">Notificaciones</h3>
                         {unreadCount > 0 && (

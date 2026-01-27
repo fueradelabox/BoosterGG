@@ -51,25 +51,25 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
   const pageDescription = getPageDescription(location.pathname);
 
   return (
-    <header className="flex flex-wrap justify-between items-center gap-3 p-3 sm:p-4">
-      <div className="flex items-center gap-3">
+    <header className="flex justify-between items-center gap-2 sm:gap-3 p-3 sm:p-4">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         {currentUser && (
           <button
             type="button"
-            className="lg:hidden text-white p-2 -ml-2 mobile-tap-target"
+            className="lg:hidden text-white p-2 -ml-2 mobile-tap-target flex-shrink-0"
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir barra lateral"
           >
             <MenuPhosphorIcon className="h-6 w-6" />
           </button>
         )}
-        <div className="flex flex-col">
-          <h1 className="text-white tracking-light text-2xl sm:text-[32px] font-bold leading-tight">{pageTitle}</h1>
-          {pageDescription && <p className="text-[#a2abb3] text-xs sm:text-sm font-normal leading-normal">{pageDescription}</p>}
+        <div className="flex flex-col min-w-0">
+          <h1 className="text-white tracking-light text-xl sm:text-2xl md:text-[32px] font-bold leading-tight truncate">{pageTitle}</h1>
+          {pageDescription && <p className="text-[#a2abb3] text-xs sm:text-sm font-normal leading-normal truncate hidden sm:block">{pageDescription}</p>}
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
         {currentUser ? (
           <NotificationBell />
         ) : (
