@@ -13,6 +13,8 @@ An Architecture Decision Record captures an important architectural decision mad
 | [001](001-glec-framework.md) | GLEC Framework for Carbon Emissions | Accepted | 2026-01-27 |
 | [002](002-jwt-authentication.md) | JWT-based Authentication with Refresh Token Rotation | Accepted | 2026-01-27 |
 | [003](003-google-maps-integration.md) | Google Maps Platform for Routing | Accepted | 2026-01-27 |
+| [004](004-dependency-injection.md) | Lightweight Dependency Injection | Accepted | 2026-01-27 |
+| [005](005-canary-deployments.md) | Canary Deployments with Cloud Run | Accepted | 2026-01-27 |
 
 ## Template
 
