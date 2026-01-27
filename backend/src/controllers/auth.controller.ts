@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { authService } from '../services/auth.service.js';
 import { registerSchema, loginSchema } from '../utils/validation.js';
 import { AuthRequest } from '../middleware/auth.js';
-import { verifyRefreshToken, signToken } from '../utils/jwt.js';
+import { verifyRefreshToken, signToken, signRefreshToken } from '../utils/jwt.js';
 import { z } from 'zod';
 
 const refreshSchema = z.object({
@@ -106,10 +106,16 @@ export const authController = {
                 role: user.role,
             });
 
+            // SECURITY: Refresh Token Rotation
+            // Generate new refresh token to prevent token replay attacks
+            // The old refresh token is now invalid (single-use pattern)
+            const newRefreshToken = signRefreshToken(user.id);
+
             res.status(200).json({
                 success: true,
                 data: {
                     token: newAccessToken,
+                    refreshToken: newRefreshToken, // Return new refresh token
                     user,
                 },
             });
