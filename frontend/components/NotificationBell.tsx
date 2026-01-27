@@ -45,16 +45,26 @@ const NotificationBell: React.FC = () => {
     }, []);
 
     const handleMarkAsRead = async (id: string) => {
-        const updatedNotifications = notifications.map(n => n.id === id ? { ...n, isRead: true } : n);
-        setNotifications(updatedNotifications);
-        // Persist this change
-        await apiService.updateData('alerts', updatedNotifications);
+        // Call backend to persist the read state
+        const response = await apiService.markAlertAsRead(id);
+        if (response.success) {
+            setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+        } else {
+            console.error('Failed to mark notification as read:', response.message);
+        }
     };
 
     const handleMarkAllAsRead = async () => {
-        const updatedNotifications = notifications.map(n => ({ ...n, isRead: true }));
-        setNotifications(updatedNotifications);
-        await apiService.updateData('alerts', updatedNotifications);
+        // Mark all unread notifications as read in backend
+        const unreadNotifs = notifications.filter(n => !n.isRead);
+        const promises = unreadNotifs.map(n => apiService.markAlertAsRead(n.id));
+        const results = await Promise.all(promises);
+
+        // Update local state for successful calls
+        const successIds = unreadNotifs.filter((_, i) => results[i].success).map(n => n.id);
+        setNotifications(prev => prev.map(n =>
+            successIds.includes(n.id) ? { ...n, isRead: true } : n
+        ));
     };
 
     return (

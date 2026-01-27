@@ -256,10 +256,21 @@ const generateESGCertificate = async (params: any): Promise<ApiResponse<any>> =>
     return { success: true, data: { status: 'sent', message: 'MOCK: Certificado generado y enviado.' } };
 };
 
+// Mark alert as read (mock)
+const markAlertAsRead = async (alertId: string): Promise<ApiResponse<Alert>> => {
+    await delay(100);
+    const alertIndex = alerts.findIndex(a => a.id === alertId);
+    if (alertIndex > -1) {
+        alerts[alertIndex] = { ...alerts[alertIndex], isRead: true };
+        return { success: true, data: alerts[alertIndex] };
+    }
+    return { success: false, message: 'Alert not found' };
+};
+
 export const apiService = {
     login, register, validateToken, getUsers, updateUser, deleteUser,
     initializeData, getData, updateData, addBlockchainEvent, createCargoOffer,
     getEmptyLegs, getCarbonImpact, findMatches, proposeMatch,
-    createServiceRequest, acceptQuote, generateESGCertificate,
+    createServiceRequest, acceptQuote, generateESGCertificate, markAlertAsRead,
 };
 

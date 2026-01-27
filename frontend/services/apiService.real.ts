@@ -311,6 +311,23 @@ export const apiService = {
     createServiceRequest,
     acceptQuote,
 
+    // Mark alert as read (persists to backend)
+    markAlertAsRead: async (alertId: string): Promise<ApiResponse<Alert>> => {
+        try {
+            const response = await fetchWithAuth(`/api/alerts/${alertId}/read`, {
+                method: 'PUT',
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                return { success: false, message: data.message || 'Failed to mark alert as read' };
+            }
+            return data;
+        } catch (error) {
+            console.error('Mark alert as read error:', error);
+            return { success: false, message: 'Network error marking alert as read' };
+        }
+    },
+
     // ============================================
     // BOOSTER 2.0 - Smart Matching API
     // ============================================
