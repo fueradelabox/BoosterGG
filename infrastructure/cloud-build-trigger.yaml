@@ -1,0 +1,33 @@
+# Cloud Build Trigger Configuration
+# This file documents the trigger settings for automatic deployment
+
+# Trigger Name: booster-main-deploy
+# Description: Automatically deploy Booster 2.0 on push to main branch
+
+# To create this trigger via gcloud CLI:
+# gcloud builds triggers create github \
+#   --name="booster-main-deploy" \
+#   --description="Automatic deployment on push to main" \
+#   --repo-owner="boosterchile" \
+#   --repo-name="Booster-2.0" \
+#   --branch-pattern="^main$" \
+#   --build-config="cloudbuild.yaml" \
+#   --region="global"
+
+# Settings:
+name: booster-main-deploy
+description: "Automatically deploy Booster 2.0 (backend + frontend) on push to main"
+github:
+  owner: boosterchile
+  name: Booster-2.0
+  push:
+    branch: ^main$
+filename: cloudbuild.yaml
+includedFiles:
+  - "backend/**"
+  - "frontend/**"
+  - "cloudbuild.yaml"
+substitutions:
+  _REGION: us-central1
+  _FRONTEND_BUCKET: booster-frontend-prod
+  _CDN_URL_MAP: booster-frontend-lb

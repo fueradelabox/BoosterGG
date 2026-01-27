@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Booster 2.0 Agent Configuration",
+  "description": "Full-stack development team with 11 specialized roles for Booster 2.0",
+  "version": "2.0.0",
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://user:password@localhost:5432/booster"
+      ],
+      "description": "Conexión a PostgreSQL local para desarrollo"
+    },
+    "github": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      },
+      "description": "Integración con GitHub para PRs y Issues"
+    }
+  },
+  "skills": {
+    "planning-architect": {
+      "path": "./skills/planning-architect",
+      "enabled": true,
+      "description": "Arquitecto de soluciones - PRDs, roadmaps y selección de stack",
+      "mode": "PLANNING",
+      "outputs": [
+        "PLAN.md",
+        "TODO.md",
+        "PRD.md"
+      ]
+    },
+    "ui-ux-designer": {
+      "path": "./skills/ui-ux-designer",
+      "enabled": true,
+      "description": "Diseño de interfaces - Tailwind, Shadcn/UI, Accesibilidad",
+      "mode": "EXECUTION",
+      "technologies": [
+        "Tailwind CSS",
+        "Shadcn/UI",
+        "Radix UI",
+        "Lucide"
+      ]
+    },
+    "frontend-engineer": {
+      "path": "./skills/frontend-engineer",
+      "enabled": true,
+      "description": "Desarrollo frontend - React, TypeScript, Zustand, Zod",
+      "mode": "EXECUTION",
+      "technologies": [
+        "React",
+        "TypeScript",
+        "Zustand",
+        "Zod",
+        "React Query"
+      ]
+    },
+    "backend-engineer": {
+      "path": "./skills/backend-engineer",
+      "enabled": true,
+      "description": "Desarrollo backend - Node.js, Express, APIs REST, JWT",
+      "mode": "EXECUTION",
+      "technologies": [
+        "Node.js",
+        "Express",
+        "TypeScript",
+        "Prisma",
+        "JWT"
+      ]
+    },
+    "database-admin": {
+      "path": "./skills/database-admin",
+      "enabled": true,
+      "description": "Administración de BD - PostgreSQL, Prisma, Migraciones",
+      "mode": "EXECUTION",
+      "technologies": [
+        "PostgreSQL",
+        "Prisma",
+        "SQL"
+      ],
+      "mcpServer": "postgres"
+    },
+    "fullstack-lead": {
+      "path": "./skills/fullstack-lead",
+      "enabled": true,
+      "description": "Líder técnico - Integración, Code Review, Debugging E2E",
+      "mode": "EXECUTION",
+      "permissions": [
+        "all"
+      ]
+    },
+    "workflow-creator": {
+      "path": "./skills/workflow-creator",
+      "enabled": true,
+      "description": "Creador de workflows - Automatización de procesos",
+      "mode": "EXECUTION",
+      "outputs": [
+        ".agent/workflows/*.md"
+      ]
+    },
+    "qa-engineer": {
+      "path": "./skills/qa-engineer",
+      "enabled": true,
+      "description": "QA Engineer - Playwright, Vitest, Tests E2E y Unitarios",
+      "mode": "VERIFICATION",
+      "technologies": [
+        "Playwright",
+        "Vitest",
+        "Jest"
+      ]
+    },
+    "devops-sre": {
+      "path": "./skills/devops-sre",
+      "enabled": true,
+      "description": "DevOps/SRE - Docker, GitHub Actions, Cloud Run",
+      "mode": "EXECUTION",
+      "technologies": [
+        "Docker",
+        "GitHub Actions",
+        "Cloud Run",
+        "Terraform"
+      ]
+    },
+    "security-auditor": {
+      "path": "./skills/security-auditor",
+      "enabled": true,
+      "description": "Auditor de seguridad - OWASP Top 10, npm audit, Hardening",
+      "mode": "VERIFICATION",
+      "priority": "highest"
+    },
+    "tech-writer": {
+      "path": "./skills/tech-writer",
+      "enabled": true,
+      "description": "Escritor técnico - READMEs, API Docs, ADRs",
+      "mode": "EXECUTION",
+      "outputs": [
+        "README.md",
+        "docs/*.md",
+        "CHANGELOG.md"
+      ]
+    }
+  },
+  "rules": {
+    "path": "./rules",
+    "enabled": true,
+    "files": [
+      "context-discipline.md",
+      "role-discipline.md"
+    ]
+  },
+  "workflows": {
+    "path": "./workflows",
+    "enabled": true
+  }
+}
