@@ -107,21 +107,21 @@ const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {
     <>
       {/* Mobile sidebar */}
       <div
-        className={`fixed inset-0 z-40 flex md:hidden transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-0 z-40 flex lg:hidden transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         role="dialog"
         aria-modal="true"
       >
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" aria-hidden="true" onClick={() => setSidebarOpen(false)}></div>
 
-        <div className="relative flex-1 flex flex-col max-w-xs w-full">
+        <div className="relative flex-1 flex flex-col max-w-xs w-full max-h-screen overflow-y-auto">
           {sidebarContent(true)}
         </div>
         <div className="flex-shrink-0 w-14" aria-hidden="true"></div>
       </div>
 
       {/* Static sidebar for desktop */}
-      <div className={`hidden ${currentUser ? 'md:flex' : ''} md:flex-shrink-0`}>
+      <div className={`hidden ${currentUser ? 'lg:flex' : ''} lg:flex-shrink-0`}>
         <div className="flex flex-col w-72 lg:w-80">
           {sidebarContent(false)}
         </div>

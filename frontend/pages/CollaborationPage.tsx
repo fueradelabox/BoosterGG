@@ -143,16 +143,19 @@ const SettingsPage: React.FC = () => {
     if (!deleteConfirmUserId) return;
 
     try {
+      console.log('🗑️ Attempting to delete user:', deleteConfirmUserId);
       const res = await apiService.deleteUser(deleteConfirmUserId);
+      console.log('🗑️ Delete response:', res);
       if (res.success) {
         setUsersList(prev => prev.filter(u => u.id !== deleteConfirmUserId));
-        addToast("Usuario eliminado.", "success");
+        addToast("Usuario eliminado exitosamente.", "success");
       } else {
+        console.error('🗑️ Delete failed:', res.message);
         addToast(res.message || "Error al eliminar usuario.", "error");
       }
     } catch (error) {
-      console.error('Error deleting user:', error);
-      addToast("Error de red al eliminar usuario.", "error");
+      console.error('🗑️ Network error deleting user:', error);
+      addToast("Error de red al eliminar usuario. Revise la consola.", "error");
     }
     setDeleteConfirmUserId(null);
   };

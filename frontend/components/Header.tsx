@@ -56,7 +56,7 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
         {currentUser && (
           <button
             type="button"
-            className="md:hidden text-white p-2 -ml-2 mobile-tap-target"
+            className="lg:hidden text-white p-2 -ml-2 mobile-tap-target"
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir barra lateral"
           >
