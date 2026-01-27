@@ -1,10 +1,9 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { UserProfile, PlatformSettings, MockUserCredentials, BlockchainEvent } from '../types';
+import { UserProfile, PlatformSettings, MockUserCredentials } from '../types';
 import RoleBadge from '../components/RoleBadge';
 import {
   UsersIcon,
-  LockIcon,
   InfoIconPhosphor,
   BriefcaseIcon,
   UserCircleIcon,
@@ -30,7 +29,6 @@ const SettingsPage: React.FC = () => {
 
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [platformSettings, setPlatformSettings] = useState<PlatformSettings | null>(null);
-  const [blockchainLog, setBlockchainLog] = useState<BlockchainEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -43,14 +41,12 @@ const SettingsPage: React.FC = () => {
     const loadData = async () => {
       setIsLoading(true);
       if (currentUser?.role === 'Admin') {
-        const [usersRes, settingsRes, logRes] = await Promise.all([
+        const [usersRes, settingsRes] = await Promise.all([
           apiService.getUsers(),
-          apiService.getData<PlatformSettings>('settings'),
-          apiService.getData<BlockchainEvent[]>('blockchain')
+          apiService.getData<PlatformSettings>('settings')
         ]);
         if (usersRes.success) setUsersList(usersRes.data!);
         if (settingsRes.success) setPlatformSettings(settingsRes.data!);
-        if (logRes.success) setBlockchainLog(logRes.data!.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
       } else {
         const settingsRes = await apiService.getData<PlatformSettings>('settings');
         if (settingsRes.success) setPlatformSettings(settingsRes.data!);
@@ -68,7 +64,6 @@ const SettingsPage: React.FC = () => {
 
   const adminTabs = [
     { id: 'users', label: 'Gestión de Usuarios', icon: UsersIcon },
-    { id: 'blockchainlog', label: 'Log Blockchain (Sim.)', icon: LockIcon },
     { id: 'general', label: 'Info. Plataforma', icon: InfoIconPhosphor },
   ];
   const userTabs = [
@@ -250,22 +245,6 @@ const SettingsPage: React.FC = () => {
     </div>
   );
 
-  const renderBlockchainLog = () => (
-    <div>
-      <h3 className="text-lg font-medium text-white mb-4">Log de Eventos Blockchain (Simulado)</h3>
-      {blockchainLog.length === 0 ? <p className="text-[#a2abb3]/80">No hay eventos.</p> : (
-        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-          {blockchainLog.map(event => (
-            <div key={event.id} className="p-3 bg-[#1f2328] border border-[#40474f] rounded-lg text-xs">
-              <p className="font-semibold text-blue-300">Tipo: {event.eventType}</p>
-              <p className="text-[#a2abb3]">Timestamp: {new Date(event.timestamp).toLocaleString('es-CL')}</p>
-              <details className="mt-1 text-[#a2abb3]"><summary className="cursor-pointer text-blue-400 hover:underline text-xs">Detalles</summary><pre className="mt-1 p-2 bg-[#2c3035] rounded text-xs overflow-x-auto">{JSON.stringify(event.details, null, 2)}</pre></details>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 
 
   const renderProfile = () => {
@@ -315,16 +294,55 @@ const SettingsPage: React.FC = () => {
       </div>
 
       <div>
-        {/* Render content based on activeTab */}
         {activeTab === 'users' && renderUserManagement()}
-        {activeTab === 'blockchainlog' && renderBlockchainLog()}
         {activeTab === 'profile' && renderProfile()}
         {activeTab === 'tools' && renderTools()}
         {activeTab === 'general' && (
-          <div className="space-y-4">
-            <div><label className={labelStyle}>Nombre Plataforma</label><div className={inputStyle}>{platformSettings.platformName}</div></div>
-            <div><label className={labelStyle}>Versión</label><div className={inputStyle}>{platformSettings.platformVersion}</div></div>
-            <div><label className={labelStyle}>Contacto Soporte</label><div className={inputStyle}>{platformSettings.adminContactEmail}</div></div>
+          <div className="space-y-6">
+            <h3 className="text-lg font-medium text-white mb-4">Información de la Plataforma</h3>
+
+            {/* Basic Info */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><label className={labelStyle}>Nombre Plataforma</label><div className={inputStyle}>{platformSettings.platformName}</div></div>
+              <div><label className={labelStyle}>Versión</label><div className={inputStyle}>{platformSettings.platformVersion}</div></div>
+              <div><label className={labelStyle}>Contacto Soporte</label><div className={inputStyle}>{platformSettings.adminContactEmail}</div></div>
+              <div><label className={labelStyle}>Moneda Principal</label><div className={inputStyle}>{platformSettings.mainCurrency}</div></div>
+            </div>
+
+            {/* Technical Info */}
+            <div className="border-t border-[#40474f] pt-4">
+              <h4 className="text-md font-medium text-white mb-3">Información Técnica</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className={labelStyle}>Entorno</label><div className={inputStyle}>Producción (GCP Cloud Run)</div></div>
+                <div><label className={labelStyle}>Región</label><div className={inputStyle}>southamerica-west1 (Santiago, Chile 🇨🇱)</div></div>
+                <div><label className={labelStyle}>Base de Datos</label><div className={inputStyle}>PostgreSQL (Supabase)</div></div>
+                <div><label className={labelStyle}>CDN / Frontend</label><div className={inputStyle}>Cloud Storage + Cloud CDN</div></div>
+              </div>
+            </div>
+
+            {/* Compliance & Links */}
+            <div className="border-t border-[#40474f] pt-4">
+              <h4 className="text-md font-medium text-white mb-3">Documentación y Cumplimiento</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className={labelStyle}>Política de Privacidad</label><a href={platformSettings.privacyPolicyLink} className={`${inputStyle} text-blue-400 hover:underline block`}>Ver documento →</a></div>
+                <div><label className={labelStyle}>Términos de Servicio</label><a href={platformSettings.termsOfServiceLink} className={`${inputStyle} text-blue-400 hover:underline block`}>Ver documento →</a></div>
+                <div><label className={labelStyle}>Última Mantención</label><div className={inputStyle}>{platformSettings.lastMaintenanceDate}</div></div>
+                <div><label className={labelStyle}>Unidades</label><div className={inputStyle}>Peso: {platformSettings.weightUnit} | Volumen: {platformSettings.volumeUnit}</div></div>
+              </div>
+            </div>
+
+            {/* Carbon Region Badge */}
+            <div className="border-t border-[#40474f] pt-4">
+              <div className="bg-green-900/20 border border-green-500/30 rounded-xl p-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">🌱</span>
+                  <div>
+                    <p className="text-green-400 font-medium">Región de Bajo Carbono</p>
+                    <p className="text-sm text-[#a2abb3]">Esta plataforma opera desde Santiago, Chile - una región con energía renovable certificada por Google Cloud.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
