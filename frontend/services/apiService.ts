@@ -134,9 +134,15 @@ let vehicles: Vehicle[] = [];
 let shipments: Shipment[] = [];
 let alerts: Alert[] = [];
 let platformSettings: PlatformSettings = {
-    platformName: APP_NAME, platformVersion: '2.0.0-AUDITED', adminContactEmail: 'soporte@smartcargo.ai',
-    lastMaintenanceDate: new Date().toISOString().split('T')[0], privacyPolicyLink: '#', termsOfServiceLink: '#',
-    mainCurrency: 'CLP', weightUnit: 'kg', volumeUnit: 'm3',
+    platformName: APP_NAME,
+    platformVersion: '2.1.0',
+    adminContactEmail: 'contacto@boosterchile.com | +56 9 5779 0379',
+    lastMaintenanceDate: new Date().toISOString().split('T')[0],
+    privacyPolicyLink: 'https://boosterchile.com/privacidad',
+    termsOfServiceLink: 'https://boosterchile.com/terminos',
+    mainCurrency: 'CLP',
+    weightUnit: 'kg',
+    volumeUnit: 'm3',
 };
 let blockchainLog: BlockchainEvent[] = [];
 let otherInitiatives: OtherSustainabilityInitiative[] = [];

@@ -304,9 +304,9 @@ const SettingsPage: React.FC = () => {
             {/* Basic Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div><label className={labelStyle}>Nombre Plataforma</label><div className={inputStyle}>{platformSettings.platformName}</div></div>
-              <div><label className={labelStyle}>Versión</label><div className={inputStyle}>{platformSettings.platformVersion}</div></div>
+              <div><label className={labelStyle}>Versión</label><div className={`${inputStyle} flex items-center gap-2`}><span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/20 text-blue-400">v{platformSettings.platformVersion}</span></div></div>
               <div><label className={labelStyle}>Contacto Soporte</label><div className={inputStyle}>{platformSettings.adminContactEmail}</div></div>
-              <div><label className={labelStyle}>Moneda Principal</label><div className={inputStyle}>{platformSettings.mainCurrency}</div></div>
+              <div><label className={labelStyle}>Moneda Principal</label><div className={inputStyle}>{platformSettings.mainCurrency === 'CLP' ? 'CLP (Peso Chileno)' : platformSettings.mainCurrency}</div></div>
             </div>
 
             {/* Technical Info */}
@@ -327,7 +327,7 @@ const SettingsPage: React.FC = () => {
                 <div><label className={labelStyle}>Política de Privacidad</label><a href={platformSettings.privacyPolicyLink} className={`${inputStyle} text-blue-400 hover:underline block`}>Ver documento →</a></div>
                 <div><label className={labelStyle}>Términos de Servicio</label><a href={platformSettings.termsOfServiceLink} className={`${inputStyle} text-blue-400 hover:underline block`}>Ver documento →</a></div>
                 <div><label className={labelStyle}>Última Mantención</label><div className={inputStyle}>{platformSettings.lastMaintenanceDate}</div></div>
-                <div><label className={labelStyle}>Unidades</label><div className={inputStyle}>Peso: {platformSettings.weightUnit} | Volumen: {platformSettings.volumeUnit}</div></div>
+                <div><label className={labelStyle}>Unidades</label><div className={inputStyle}>Peso: {platformSettings.weightUnit} | Volumen: {platformSettings.volumeUnit === 'm3' ? 'm³' : platformSettings.volumeUnit}</div></div>
               </div>
             </div>
 
