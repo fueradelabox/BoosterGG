@@ -152,11 +152,28 @@ export default function RouteOptimizerPage() {
             cargoWeightKg: number;
             priorities: string[];
         }) => {
+            // Get token from the correct localStorage key
+            const getAuthToken = (): string | null => {
+                const stored = localStorage.getItem('smartCargoApp_authToken');
+                if (!stored) return null;
+                try {
+                    const parsed = JSON.parse(stored);
+                    return parsed.token || stored;
+                } catch {
+                    return stored;
+                }
+            };
+
+            const token = getAuthToken();
+            if (!token) {
+                throw new Error('No se encontró sesión activa. Por favor, inicie sesión.');
+            }
+
             const response = await fetch(`${API_BASE_URL}/api/routes/optimize`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                    'Authorization': `Bearer ${token}`,
                 },
                 body: JSON.stringify({
                     ...params,
@@ -165,7 +182,7 @@ export default function RouteOptimizerPage() {
                 }),
             });
             const result = await response.json();
-            if (!result.success) throw new Error(result.error);
+            if (!result.success) throw new Error(result.message || result.error || 'Error en la optimización');
             return result.data as OptimizedRouteResult;
         },
         onSuccess: (data) => {

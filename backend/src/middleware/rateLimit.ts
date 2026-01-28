@@ -5,22 +5,60 @@
  * - Strict: Auth endpoints (login, register)
  * - Standard: General API endpoints
  * - Relaxed: Public statistics endpoints
+ * 
+ * Falls back to memory store when Redis is unavailable (local dev)
  */
 
 import { RedisStore } from 'rate-limit-redis';
 import Redis from 'ioredis';
-import rateLimit from 'express-rate-limit'; // Restore import
+import rateLimit, { type Store, type Options } from 'express-rate-limit';
+import { Request, Response } from 'express';
 
-// Redis Client for Rate Limiting
-const redisClient = new Redis({
-    host: process.env.REDIS_HOST || 'localhost',
-    port: Number(process.env.REDIS_PORT) || 6379,
-    lazyConnect: true
-});
+// Track Redis availability
+let redisAvailable = false;
+let redisStore: Store | undefined;
 
-redisClient.on('error', (err) => {
-    console.error('[RateLimit] Redis Error:', err);
-});
+// Only attempt Redis connection in production or when explicitly configured
+const isProduction = process.env.NODE_ENV === 'production';
+const redisHost = process.env.REDIS_HOST;
+
+if (isProduction || redisHost) {
+    try {
+        const redisClient = new Redis({
+            host: redisHost || 'localhost',
+            port: Number(process.env.REDIS_PORT) || 6379,
+            lazyConnect: true,
+            maxRetriesPerRequest: 3, // Fail fast
+            retryStrategy: (times) => {
+                if (times > 3) return null; // Stop retrying
+                return Math.min(times * 100, 1000);
+            },
+        });
+
+        redisClient.on('connect', () => {
+            console.log('[RateLimit] Redis connected');
+            redisAvailable = true;
+        });
+
+        redisClient.on('error', (err) => {
+            if (redisAvailable) {
+                console.error('[RateLimit] Redis Error:', err.message);
+            }
+            redisAvailable = false;
+        });
+
+        // Create Redis store
+        redisStore = new RedisStore({
+            // @ts-ignore - ioredis call signature mismatch
+            sendCommand: (...args: string[]) => redisClient.call(...args),
+            prefix: 'rl:',
+        });
+    } catch (err) {
+        console.warn('[RateLimit] Redis initialization failed, using memory store');
+    }
+} else {
+    console.log('[RateLimit] Running without Redis (development mode)');
+}
 
 // Skip rate limiting in test environment
 const isTestEnv = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
@@ -43,84 +81,87 @@ const rateLimitResponse = (_req: Request, res: Response) => {
     });
 };
 
+// Factory function to create rate limiters with optional Redis store
+const createRateLimiter = (options: {
+    windowMs: number;
+    max: number;
+    message: string;
+    prefix: string;
+}) => {
+    const config: Partial<Options> = {
+        windowMs: options.windowMs,
+        max: options.max,
+        message: options.message,
+        standardHeaders: true,
+        legacyHeaders: false,
+        keyGenerator: (req: Request) => {
+            return (
+                (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+                req.socket?.remoteAddress ||
+                'unknown'
+            );
+        },
+        handler: (_req: Request, res: Response) => {
+            res.status(429).json({
+                success: false,
+                error: 'Demasiadas solicitudes. Por favor, intente más tarde.',
+                retryAfter: res.getHeader('Retry-After'),
+            });
+        },
+        skip: () => isTestEnv,
+    };
+
+    // Only use Redis store if available
+    if (redisStore) {
+        config.store = redisStore;
+    }
+    // Otherwise, use default memory store (built into express-rate-limit)
+
+    return rateLimit(config as Options);
+};
+
 /**
  * Strict rate limiter for authentication endpoints
- * 5 requests per 15 minutes per IP
+ * 10 requests per 15 minutes per IP
  */
-export const authRateLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 10, // 10 requests per window
+export const authRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
     message: 'Demasiados intentos de autenticación. Intente nuevamente en 15 minutos.',
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: getClientIP,
-    handler: rateLimitResponse,
-    skip: () => isTestEnv,
-    store: new RedisStore({
-        // @ts-ignore - ioredis call signature mismatch with rate-limit-redis expectation
-        sendCommand: (...args: string[]) => redisClient.call(...args),
-        prefix: 'rl:auth:',
-    }),
+    prefix: 'auth:',
 });
 
 /**
  * Standard rate limiter for general API endpoints
  * 100 requests per minute per IP
  */
-export const apiRateLimiter = rateLimit({
-    windowMs: 60 * 1000, // 1 minute
-    max: 100, // 100 requests per minute
+export const apiRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 100,
     message: 'Límite de solicitudes excedido. Por favor, espere un momento.',
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: getClientIP,
-    handler: rateLimitResponse,
-    skip: () => isTestEnv,
-    store: new RedisStore({
-        // @ts-ignore
-        sendCommand: (...args: string[]) => redisClient.call(...args),
-        prefix: 'rl:api:',
-    }),
+    prefix: 'api:',
 });
 
 /**
  * Relaxed rate limiter for public statistics endpoints
  * 30 requests per minute per IP
  */
-export const statsRateLimiter = rateLimit({
-    windowMs: 60 * 1000, // 1 minute
-    max: 30, // 30 requests per minute
+export const statsRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 30,
     message: 'Demasiadas consultas de estadísticas. Por favor, espere.',
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: getClientIP,
-    handler: rateLimitResponse,
-    skip: () => isTestEnv,
-    store: new RedisStore({
-        // @ts-ignore
-        sendCommand: (...args: string[]) => redisClient.call(...args),
-        prefix: 'rl:stats:',
-    }),
+    prefix: 'stats:',
 });
 
 /**
  * Heavy operations rate limiter (route optimization, predictions)
  * 10 requests per minute per IP
  */
-export const heavyRateLimiter = rateLimit({
-    windowMs: 60 * 1000, // 1 minute
-    max: 10, // 10 requests per minute
+export const heavyRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 10,
     message: 'Operaciones intensivas limitadas. Espere antes de reintentar.',
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: getClientIP,
-    handler: rateLimitResponse,
-    skip: () => isTestEnv,
-    store: new RedisStore({
-        // @ts-ignore
-        sendCommand: (...args: string[]) => redisClient.call(...args),
-        prefix: 'rl:heavy:',
-    }),
+    prefix: 'heavy:',
 });
 
 export default {

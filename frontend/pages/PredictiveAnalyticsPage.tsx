@@ -74,6 +74,18 @@ const anomalyTypeLabels: Record<string, string> = {
     PATTERN: 'Patrón',
 };
 
+// Helper to get auth token
+const getAuthToken = (): string | null => {
+    const stored = localStorage.getItem('smartCargoApp_authToken');
+    if (!stored) return null;
+    try {
+        const parsed = JSON.parse(stored);
+        return parsed.token || stored;
+    } catch {
+        return stored;
+    }
+};
+
 export default function PredictiveAnalyticsPage() {
     const queryClient = useQueryClient();
     const [selectedTab, setSelectedTab] = useState<'overview' | 'demand' | 'anomalies'>('overview');
@@ -95,7 +107,7 @@ export default function PredictiveAnalyticsPage() {
         queryFn: async () => {
             const response = await fetch('http://localhost:3001/api/predictions/anomalies', {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                 },
             });
             const result = await response.json();
@@ -111,7 +123,7 @@ export default function PredictiveAnalyticsPage() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                 },
                 body: JSON.stringify({ date: new Date().toISOString() }),
             });
@@ -126,7 +138,7 @@ export default function PredictiveAnalyticsPage() {
             const response = await fetch(`http://localhost:3001/api/predictions/anomalies/${anomalyId}/acknowledge`, {
                 method: 'PATCH',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                 },
             });
             return response.json();
@@ -169,8 +181,8 @@ export default function PredictiveAnalyticsPage() {
                             key={tab.key}
                             onClick={() => setSelectedTab(tab.key as typeof selectedTab)}
                             className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${selectedTab === tab.key
-                                    ? 'bg-purple-500 text-white'
-                                    : 'bg-gray-800/50 text-gray-400 hover:bg-gray-700/50'
+                                ? 'bg-purple-500 text-white'
+                                : 'bg-gray-800/50 text-gray-400 hover:bg-gray-700/50'
                                 }`}
                         >
                             {tab.icon}
