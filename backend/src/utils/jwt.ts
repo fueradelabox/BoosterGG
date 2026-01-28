@@ -1,10 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
+import { randomUUID } from 'node:crypto';
 
 export interface JwtPayload {
     userId: string;
     username: string;
     role: string;
+    jti?: string;
 }
 
 export interface RefreshPayload {
@@ -14,8 +16,11 @@ export interface RefreshPayload {
 
 // Access token - short lived (15 minutes default, or from env)
 export const signToken = (payload: JwtPayload): string => {
+    // Ensure JTI is present
+    const finalPayload = { ...payload, jti: payload.jti || randomUUID() };
+
     // @ts-ignore - Type conflict with jsonwebtoken v9 types
-    return jwt.sign(payload, env.JWT_SECRET, {
+    return jwt.sign(finalPayload, env.JWT_SECRET, {
         expiresIn: env.JWT_EXPIRES_IN,
     }) as string;
 };

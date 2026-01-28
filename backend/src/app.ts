@@ -12,7 +12,8 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { corsMiddleware } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { apiRateLimiter, authRateLimiter, statsRateLimiter, heavyRateLimiter } from './middleware/rateLimit.js';
+import { globalRateLimiter, authRateLimiter, businessRateLimiter } from './middleware/rate-limiter.middleware.js';
+import { statsRateLimiter } from './middleware/rateLimit.js';
 import { setupSwagger } from './config/swagger.js';
 import authRoutes from './routes/auth.routes.js';
 import cargoRoutes from './routes/cargo.routes.js';
@@ -63,63 +64,76 @@ app.use(metricsMiddleware);
 setupSwagger(app);
 
 // Health check endpoint
-app.get('/health', (_req, res) => {
+import BlacklistService from './services/security/blacklist.service.js';
+
+app.get('/health', async (_req, res) => {
+    let redisStatus = 'unknown';
+    try {
+        const isRedisUp = await BlacklistService.healthCheck();
+        redisStatus = isRedisUp ? 'connected' : 'disconnected';
+    } catch (error) {
+        redisStatus = 'error';
+    }
+
     res.status(200).json({
         success: true,
         message: 'Booster 2.0 API is running',
         version: '2.0.0',
         timestamp: new Date().toISOString(),
+        services: {
+            redis: redisStatus
+        }
     });
 });
 
 // API Routes with Rate Limiting
 app.use('/api/auth', authRateLimiter, authRoutes);
-app.use('/api/cargo', apiRateLimiter, cargoRoutes);
-app.use('/api/vehicles', apiRateLimiter, vehicleRoutes);
-app.use('/api/shipments', apiRateLimiter, shipmentRoutes);
-app.use('/api/alerts', apiRateLimiter, alertRoutes);
-app.use('/api/iot', apiRateLimiter, iotRoutes);
-app.use('/api/matching', apiRateLimiter, matchingRoutes);
+app.use('/api/cargo', globalRateLimiter, cargoRoutes);
+app.use('/api/vehicles', globalRateLimiter, vehicleRoutes);
+app.use('/api/shipments', globalRateLimiter, shipmentRoutes);
+app.use('/api/alerts', globalRateLimiter, alertRoutes);
+app.use('/api/iot', globalRateLimiter, iotRoutes);
+app.use('/api/matching', globalRateLimiter, matchingRoutes);
 app.use('/api/carbon', statsRateLimiter, carbonRoutes);
 app.use('/api/certificates', statsRateLimiter, certificateRoutes);
 app.use('/api/certification', statsRateLimiter, certificateRoutes); // Alias for frontend compatibility
-app.use('/api/routes', heavyRateLimiter, routingRoutes);
-app.use('/api/predictions', heavyRateLimiter, predictiveRoutes);
-app.use('/api/gemini', heavyRateLimiter, geminiRoutes);
+app.use('/api/routes', businessRateLimiter, routingRoutes);
+app.use('/api/predictions', businessRateLimiter, predictiveRoutes);
+app.use('/api/gemini', businessRateLimiter, geminiRoutes);
 app.use('/api/monitoring', monitoringRoutes);
-app.use('/api/maps', heavyRateLimiter, mapsRoutes);
+app.use('/api/maps', businessRateLimiter, mapsRoutes);
 app.use('/api/analytics', statsRateLimiter, analyticsRoutes);
-app.use('/api/routes', heavyRateLimiter, routesV2Routes); // Routes API v2 (Eco-friendly)
+app.use('/api/routes', businessRateLimiter, routesV2Routes); // Routes API v2 (Eco-friendly)
 
 // BoosterFEX Module Routes
 import notificationRoutes from './routes/notification.routes.js';
 import preferencesRoutes from './routes/preferences.routes.js';
-app.use('/api/notifications', apiRateLimiter, notificationRoutes);
-app.use('/api/preferences', apiRateLimiter, preferencesRoutes);
+app.use('/api/notifications', globalRateLimiter, notificationRoutes);
+app.use('/api/preferences', globalRateLimiter, preferencesRoutes);
 
 // BoosterFMS Module Routes
 import fmsRoutes from './routes/fms.routes.js';
-app.use('/api/fms', apiRateLimiter, fmsRoutes);
+app.use('/api/fms', globalRateLimiter, fmsRoutes);
 
 // BoosterESG Module Routes
 import esgRoutes from './routes/esg.routes.js';
-app.use('/api/esg', apiRateLimiter, esgRoutes);
+app.use('/api/esg', globalRateLimiter, esgRoutes);
 
 // BoosterAI Module Routes
 import aiRoutes from './routes/ai.routes.js';
-app.use('/api/ai', heavyRateLimiter, aiRoutes);
+app.use('/api/ai', businessRateLimiter, aiRoutes);
 
 // BoosterTrust Module Routes
 import trustRoutes from './routes/trust.routes.js';
-app.use('/api/trust', apiRateLimiter, trustRoutes);
+app.use('/api/trust', globalRateLimiter, trustRoutes);
 
 // Users Route
 import userRoutes from './routes/user.routes.js';
-app.use('/api/users', apiRateLimiter, userRoutes);
+app.use('/api/users', globalRateLimiter, userRoutes);
 
 // Audit Logging Routes (Tamper-Evident Chain)
 import auditRoutes from './routes/audit.routes.js';
-app.use('/api/audit', apiRateLimiter, auditRoutes);
+app.use('/api/audit', globalRateLimiter, auditRoutes);
 
 
 // 404 handler

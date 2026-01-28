@@ -274,6 +274,7 @@ async function getRouteAlternatives(
                     if (route.staticDuration) {
                         const staticSeconds = parseInt(route.staticDuration.replace('s', ''));
                         const ratio = durationSeconds / staticSeconds;
+                        console.log('DEBUG RATIO:', ratio, durationSeconds, staticSeconds);
                         if (ratio < 1.1) trafficCondition = 'CLEAR';
                         else if (ratio < 1.25) trafficCondition = 'NORMAL';
                         else if (ratio < 1.5) trafficCondition = 'MODERATE';

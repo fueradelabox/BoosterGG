@@ -23,6 +23,18 @@
         "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
       },
       "description": "Integración con GitHub para PRs y Issues"
+    },
+    "gcp-operations": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-gcloud"
+      ],
+      "env": {
+        "GOOGLE_CLOUD_PROJECT": "big-cabinet-482101-s3",
+        "GOOGLE_APPLICATION_CREDENTIALS": "/Users/felipevicencio/Desktop/Booster-2.0/booster-agent-key.json"
+      },
+      "description": "Conexión operativa a Google Cloud para gestión de infraestructura"
     }
   },
   "skills": {

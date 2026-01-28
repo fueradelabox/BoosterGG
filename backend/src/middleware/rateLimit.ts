@@ -7,11 +7,23 @@
  * - Relaxed: Public statistics endpoints
  */
 
-import rateLimit from 'express-rate-limit';
-import { Request, Response } from 'express';
+import { RedisStore } from 'rate-limit-redis';
+import Redis from 'ioredis';
+import rateLimit from 'express-rate-limit'; // Restore import
+
+// Redis Client for Rate Limiting
+const redisClient = new Redis({
+    host: process.env.REDIS_HOST || 'localhost',
+    port: Number(process.env.REDIS_PORT) || 6379,
+    lazyConnect: true
+});
+
+redisClient.on('error', (err) => {
+    console.error('[RateLimit] Redis Error:', err);
+});
 
 // Skip rate limiting in test environment
-const isTestEnv = process.env.NODE_ENV === 'test';
+const isTestEnv = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
 
 // Helper to get client IP
 const getClientIP = (req: Request): string => {
@@ -37,13 +49,18 @@ const rateLimitResponse = (_req: Request, res: Response) => {
  */
 export const authRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 10, // 10 requests per window (balanced: usable + secure)
+    max: 10, // 10 requests per window
     message: 'Demasiados intentos de autenticación. Intente nuevamente en 15 minutos.',
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv, // Skip in test environment
+    skip: () => isTestEnv,
+    store: new RedisStore({
+        // @ts-ignore - ioredis call signature mismatch with rate-limit-redis expectation
+        sendCommand: (...args: string[]) => redisClient.call(...args),
+        prefix: 'rl:auth:',
+    }),
 });
 
 /**
@@ -58,7 +75,12 @@ export const apiRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv, // Skip in test environment
+    skip: () => isTestEnv,
+    store: new RedisStore({
+        // @ts-ignore
+        sendCommand: (...args: string[]) => redisClient.call(...args),
+        prefix: 'rl:api:',
+    }),
 });
 
 /**
@@ -73,7 +95,12 @@ export const statsRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv, // Skip in test environment
+    skip: () => isTestEnv,
+    store: new RedisStore({
+        // @ts-ignore
+        sendCommand: (...args: string[]) => redisClient.call(...args),
+        prefix: 'rl:stats:',
+    }),
 });
 
 /**
@@ -88,7 +115,12 @@ export const heavyRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv, // Skip in test environment
+    skip: () => isTestEnv,
+    store: new RedisStore({
+        // @ts-ignore
+        sendCommand: (...args: string[]) => redisClient.call(...args),
+        prefix: 'rl:heavy:',
+    }),
 });
 
 export default {

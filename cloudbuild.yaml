@@ -45,8 +45,10 @@ steps:
       - '--allow-unauthenticated'
       - '--memory'
       - '512Mi'
+      - '--vpc-connector'
+      - 'booster-final'
       - '--set-env-vars'
-      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry'
+      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry,REDIS_HOST=10.131.223.227,REDIS_PORT=6379'
       - '--set-secrets'
       - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest'
     id: 'deploy-backend'
@@ -96,8 +98,10 @@ steps:
       - '256Mi'
       - '--min-instances'
       - '1'
+      - '--vpc-connector'
+      - 'booster-final'
       - '--set-env-vars'
-      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry'
+      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry,REDIS_HOST=10.131.223.227,REDIS_PORT=6379'
       - '--set-secrets'
       - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest'
     id: 'deploy-worker'
@@ -160,12 +164,26 @@ steps:
         gcloud compute url-maps invalidate-cdn-cache ${_CDN_URL_MAP} --path=/* --async || true
     id: 'invalidate-cdn-cache'
     waitFor: ['set-cache-headers']
+    
+  # ===========================================================================
+  # PERFORMANCE GATING - k6 Load Test
+  # ===========================================================================
+  
+  # 8. Run k6 Load Test
+  - name: 'grafana/k6'
+    args:
+      - 'run'
+      - '/workspace/performance/load-test.js'
+      - '-e'
+      - 'BASE_URL=https://booster-backend-rzadkfstga-tl.a.run.app'
+    id: 'load-test'
+    waitFor: ['deploy-backend']
 
   # ===========================================================================
   # POST-DEPLOYMENT CONFIG
   # ===========================================================================
-
-  # 8. Update Backend CORS with Frontend CDN URL
+  
+  # 9. Update Backend CORS with Frontend CDN URL
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: bash
     args:

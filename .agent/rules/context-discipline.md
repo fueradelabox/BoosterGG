@@ -1,5 +1,5 @@
 ---
-trigger: global
+trigger: always_on
 ---
 
 # CONTEXT DISCIPLINE

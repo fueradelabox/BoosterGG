@@ -10,6 +10,7 @@ router.post('/login', authController.login);
 router.post('/refresh', authController.refresh);
 
 // Protected routes
+router.post('/logout', authenticate, authController.logout);
 router.get('/me', authenticate, authController.validateToken);
 
 export default router;

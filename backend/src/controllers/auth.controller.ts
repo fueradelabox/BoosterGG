@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { authService } from '../services/auth.service.js';
+import BlacklistService from '../services/security/blacklist.service.js';
 import { registerSchema, loginSchema } from '../utils/validation.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { verifyRefreshToken, signToken, signRefreshToken } from '../utils/jwt.js';
@@ -131,6 +132,23 @@ export const authController = {
                     message: 'Error refreshing token',
                 });
             }
+        }
+    },
+
+    async logout(req: AuthRequest, res: Response): Promise<void> {
+        try {
+            if (req.user && req.user.jti) {
+                await BlacklistService.add(req.user.jti);
+            }
+            res.status(200).json({
+                success: true,
+                message: 'Logged out successfully',
+            });
+        } catch (error) {
+            res.status(500).json({
+                success: false,
+                message: 'Error during logout',
+            });
         }
     },
 };
