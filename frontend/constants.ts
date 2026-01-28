@@ -48,8 +48,8 @@ export const NAV_ITEMS = [
 export const DEFAULT_ERROR_MESSAGE = "Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.";
 export const GEMINI_THINKING_BUDGET_LOW_LATENCY = 0;
 
-// Mock Users are now managed in apiService.ts to simulate a backend.
-// This constant can be removed or kept for reference.
+// Mock user credentials for development/testing only.
+// NOTE: Backend uses database for authentication. This is only used for test mocking.
 export const MOCK_USERS_CREDENTIALS: MockUserCredentials[] = [
   {
     username: "admin",
