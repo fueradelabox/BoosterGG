@@ -17,16 +17,35 @@ import { VehicleType, TrafficCondition, RouteStatus, WeatherCondition } from '@p
 // CONSTANTS & CONFIGURATION
 // =============================================================================
 
-// Fuel consumption by vehicle type (L/100km)
-const FUEL_CONSUMPTION: Record<VehicleType, number> = {
-    TRUCK_FTL: 32,       // Full truck
-    TRUCK_LTL: 25,       // Less than truckload
-    VAN: 12,             // Delivery van
-    REFRIGERATED_TRUCK: 38, // Includes refrigeration load
+// =============================================================================
+// CONSTANTS & CONFIGURATION
+// =============================================================================
+
+interface FleetSpec {
+    maxLoad: number;
+    baseConsumption: number; // L/km
+    refrigerated?: boolean;
+}
+
+// Especificaciones de Flota (Synced with fleet_specs.md)
+// We map standard VehicleType to the closest match in fleet_specs
+const FLEET_SPECS: Record<VehicleType, FleetSpec> = {
+    VAN: { maxLoad: 1500, baseConsumption: 0.12 }, // Furgón / Van
+    TRUCK_LTL: { maxLoad: 10000, baseConsumption: 0.28 }, // Mapping Camión Plano (10t)
+    TRUCK_FTL: { maxLoad: 28000, baseConsumption: 0.45 }, // Mapping Tractocamión (28t)
+    REFRIGERATED_TRUCK: { maxLoad: 18000, baseConsumption: 0.35, refrigerated: true }, // Camión Refrigerado
 };
 
-// CO2 emission factor (kg CO2e per liter diesel)
-const DIESEL_EMISSION_FACTOR = 2.67;
+// CO2 emission factor (kg CO2e per liter)
+const EMISSION_FACTORS = {
+    GASOLINE: 2.31,
+    DIESEL: 2.68,
+    HYBRID: 1.5,
+    ELECTRIC: 0.0,
+};
+
+// Restore legacy constant for backward compatibility
+const DIESEL_EMISSION_FACTOR = EMISSION_FACTORS.DIESEL;
 
 // Traffic multipliers for duration estimation
 const TRAFFIC_MULTIPLIERS: Record<TrafficCondition, number> = {
@@ -192,32 +211,65 @@ function calculateCarbonScore(emissions: number, distance: number, cargoWeight: 
 }
 
 /**
- * Estimate fuel consumption for a route
+ * Calculate Advanced Logistics Metrics (Synced with optimize.py)
+ * Returns fuel, CO2, and validation status
  */
-function estimateFuelConsumption(
+function calculateAdvancedLogistics(
     distanceKm: number,
     vehicleType: VehicleType,
+    cargoWeightKg: number = 0,
+    emissionType: 'GASOLINE' | 'ELECTRIC' | 'HYBRID' | 'DIESEL' = 'DIESEL',
     weather: WeatherCondition = 'CLEAR',
     traffic: TrafficCondition = 'NORMAL'
-): number {
-    const baseConsumption = FUEL_CONSUMPTION[vehicleType];
+): {
+    fuelConsumption: number;
+    emissions: number;
+    validationStatus: 'OK' | 'WARNING' | 'ERROR';
+    validationMessage?: string;
+} {
+    const spec = FLEET_SPECS[vehicleType];
+    if (!spec) {
+        // Fallback for unknown types
+        return { fuelConsumption: 0, emissions: 0, validationStatus: 'ERROR', validationMessage: 'Vehicle type not found' };
+    }
+
+    // 1. Validation
+    let validationStatus: 'OK' | 'WARNING' | 'ERROR' = 'OK';
+    let validationMessage: string | undefined;
+
+    if (cargoWeightKg > spec.maxLoad) {
+        validationStatus = 'ERROR';
+        validationMessage = `Sobrecarga: ${cargoWeightKg}kg excede la capacidad de ${spec.maxLoad}kg`;
+    } else if (cargoWeightKg > (spec.maxLoad * 0.95)) {
+        validationStatus = 'WARNING';
+        validationMessage = `Carga > 95% (${cargoWeightKg}kg)`;
+    }
+
+    // 2. Consumption Calculation
+    const baseConsumption = spec.baseConsumption; // L/km
+
+    // Load Factor: 0.01 extra per 1000kg
+    const loadFactor = (cargoWeightKg / 1000) * 0.01;
+
+    // Refrigeration Factor: 15% extra if refrigerated
+    const frigoFactor = spec.refrigerated ? 1.15 : 1.0;
+
+    // Environmental Factors
     const weatherImpact = WEATHER_FUEL_IMPACT[weather];
     const trafficImpact = traffic === 'HEAVY' ? 1.15 : traffic === 'BLOCKED' ? 1.25 : 1.0;
 
-    return (distanceKm / 100) * baseConsumption * weatherImpact * trafficImpact;
-}
+    const totalConsumption = (baseConsumption + loadFactor) * distanceKm * frigoFactor * weatherImpact * trafficImpact;
 
-/**
- * Calculate emissions for a route
- */
-function calculateRouteEmissions(
-    distanceKm: number,
-    vehicleType: VehicleType,
-    weather: WeatherCondition = 'CLEAR',
-    traffic: TrafficCondition = 'NORMAL'
-): number {
-    const fuelConsumption = estimateFuelConsumption(distanceKm, vehicleType, weather, traffic);
-    return fuelConsumption * DIESEL_EMISSION_FACTOR;
+    // 3. Emissions Calculation
+    const emissionFactor = EMISSION_FACTORS[emissionType] || EMISSION_FACTORS.DIESEL;
+    const totalEmissions = totalConsumption * emissionFactor;
+
+    return {
+        fuelConsumption: totalConsumption,
+        emissions: totalEmissions,
+        validationStatus,
+        validationMessage
+    };
 }
 
 // =============================================================================
@@ -623,25 +675,30 @@ export async function optimizeRoute(request: RouteRequest): Promise<OptimizedRou
             route.durationMinutes * TRAFFIC_MULTIPLIERS[traffic.condition]
         );
 
-        // 3. Calculate carbon metrics for each route
-        const fuelConsumptionEst = estimateFuelConsumption(
+        // 3. Calculate carbon and logistics metrics
+        const logistics = calculateAdvancedLogistics(
             route.distanceKm,
             request.vehicleType,
+            request.cargoWeightKg || 0,
+            request.vehicleEmissionType || 'DIESEL',
             weather,
             traffic.condition
         );
 
-        // If API provided real fuel consumption, use it (converted from L to kg CO2 approx if needed, or trust API)
-        // We'll trust our estimate for uniformity unless API gave us a specific one we want to prioritize
-        // But for this hybrid approach, let's keep using our sophisticated model but allow override if we trust API more
-        // For now, if route.fuelConsumption > 0 (from API), we *could* use it. 
-        // Let's use avg: (estimate + api) / 2 if API available, to smooth out potential API simulation weirdness
-        if (route.fuelConsumption > 0) {
-            route.fuelConsumption = (route.fuelConsumption + fuelConsumptionEst) / 2;
-        } else {
-            route.fuelConsumption = fuelConsumptionEst;
+        // Handle Validation Errors/Warnings
+        if (logistics.validationStatus === 'ERROR') {
+            // Determine if we should throw or just mark the route. 
+            // For now, let's attach the error as a recommendation or handle it gracefully.
+            // But strict requirement says "Validate". 
+            // We will throw error if ALL routes fail? No, better to return error in API.
+            // But here we are inside a loop. Let's add an alert.
+            route.routeDescription += ` [⚠️ ${logistics.validationMessage}]`;
         }
-        route.estimatedEmissions = route.fuelConsumption * DIESEL_EMISSION_FACTOR;
+
+        // Use the sophisticated calculation
+        route.fuelConsumption = logistics.fuelConsumption;
+        route.estimatedEmissions = logistics.emissions;
+
         route.carbonScore = calculateCarbonScore(
             route.estimatedEmissions,
             route.distanceKm,
@@ -654,6 +711,22 @@ export async function optimizeRoute(request: RouteRequest): Promise<OptimizedRou
 
     // 5. AI analysis for optimal route selection
     const aiAnalysis = await analyzeRoutesWithAI(alternatives, request, weather, trafficForAI);
+
+    // Inject Validation Warning into recommendations if present in best route
+    const logisticsMain = calculateAdvancedLogistics(
+        alternatives[aiAnalysis.bestRouteIndex].distanceKm,
+        request.vehicleType,
+        request.cargoWeightKg || 0,
+        request.vehicleEmissionType || 'DIESEL'
+    );
+
+    if (logisticsMain.validationStatus !== 'OK') {
+        aiAnalysis.recommendations.unshift({
+            type: 'TIMING', // Using 'TIMING' as generic alert type or add 'VALIDATION' if interface allowed
+            message: `⚠️ Atención: ${logisticsMain.validationMessage}`,
+            priority: logisticsMain.validationStatus === 'ERROR' ? 'high' : 'medium'
+        });
+    }
 
     const selectedRoute = alternatives[aiAnalysis.bestRouteIndex];
     const estimatedArrival = new Date(
