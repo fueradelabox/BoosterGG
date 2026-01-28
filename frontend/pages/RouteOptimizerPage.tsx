@@ -448,7 +448,7 @@ export default function RouteOptimizerPage() {
                         )}
 
                         {/* Route Alternatives */}
-                        {optimizationResult && optimizationResult.alternatives.length > 1 && (
+                        {optimizationResult && (optimizationResult.alternatives?.length || 0) > 1 && (
                             <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 rounded-2xl p-6">
                                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                                     <FiLayers className="text-purple-400" />
@@ -466,16 +466,16 @@ export default function RouteOptimizerPage() {
                                                 }`}
                                         >
                                             <div className="flex items-center justify-between mb-2">
-                                                <span className="font-medium">{alt.routeDescription}</span>
-                                                <span className={`text-sm ${trafficColors[alt.trafficCondition]}`}>
-                                                    {trafficLabels[alt.trafficCondition]}
+                                                <span className="font-medium">{alt?.routeDescription || `Ruta ${index + 1}`}</span>
+                                                <span className={`text-sm ${trafficColors[alt?.trafficCondition] || ''}`}>
+                                                    {trafficLabels[alt?.trafficCondition] || alt?.trafficCondition}
                                                 </span>
                                             </div>
                                             <div className="flex gap-4 text-sm text-gray-400">
-                                                <span>{alt.distanceKm.toFixed(0)} km</span>
-                                                <span>{Math.floor(alt.durationMinutes / 60)}h {alt.durationMinutes % 60}m</span>
-                                                <span>{alt.estimatedEmissions.toFixed(1)} kg CO₂</span>
-                                                <span className="text-green-400">Score: {alt.carbonScore}</span>
+                                                <span>{alt?.distanceKm?.toFixed(0)} km</span>
+                                                <span>{Math.floor((alt?.durationMinutes || 0) / 60)}h {(alt?.durationMinutes || 0) % 60}m</span>
+                                                <span>{alt?.estimatedEmissions?.toFixed(1)} kg CO₂</span>
+                                                <span className="text-green-400">Score: {alt?.carbonScore}</span>
                                             </div>
                                         </button>
                                     ))}
@@ -550,25 +550,25 @@ export default function RouteOptimizerPage() {
                                     {selectedRoute.congestionZones.map((zone, index) => (
                                         <div
                                             key={index}
-                                            className={`p-4 rounded-xl border ${zone.severity === 'high'
+                                            className={`p-4 rounded-xl border ${zone?.severity === 'high'
                                                 ? 'bg-red-500/10 border-red-500/30'
-                                                : zone.severity === 'medium'
+                                                : zone?.severity === 'medium'
                                                     ? 'bg-orange-500/10 border-orange-500/30'
                                                     : 'bg-yellow-500/10 border-yellow-500/30'
                                                 }`}
                                         >
                                             <div className="flex items-center justify-between mb-1">
-                                                <span className="font-medium">{zone.name}</span>
-                                                <span className={`text-sm px-2 py-0.5 rounded ${zone.severity === 'high'
+                                                <span className="font-medium">{zone?.name}</span>
+                                                <span className={`text-sm px-2 py-0.5 rounded ${zone?.severity === 'high'
                                                     ? 'bg-red-500/20 text-red-400'
-                                                    : zone.severity === 'medium'
+                                                    : zone?.severity === 'medium'
                                                         ? 'bg-orange-500/20 text-orange-400'
                                                         : 'bg-yellow-500/20 text-yellow-400'
                                                     }`}>
-                                                    +{zone.estimatedDelay} min
+                                                    +{zone?.estimatedDelay} min
                                                 </span>
                                             </div>
-                                            {zone.suggestion && (
+                                            {zone?.suggestion && (
                                                 <p className="text-sm text-gray-400">{zone.suggestion}</p>
                                             )}
                                         </div>
