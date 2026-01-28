@@ -13,7 +13,10 @@ const initialMockShipments: Shipment[] = [
   {
     id: 'SMRTCGO-001',
     cargoId: 'CGO001',
-    vehicleId: 'VEH001',
+    vehicleId: 'VEH-001 [Camión Frío]',
+    driverName: 'Juan Pérez',
+    origin: 'Santiago Centro',
+    destination: 'Valparaíso Puerto',
     currentLocation: 'Ruta 68, km 50',
     status: 'In Transit',
     estimatedDelivery: '2024-08-01 18:00',
@@ -22,7 +25,10 @@ const initialMockShipments: Shipment[] = [
   {
     id: 'SMRTCGO-002',
     cargoId: 'CGO002',
-    vehicleId: 'VEH002',
+    vehicleId: 'VEH-002 [Furgoneta]',
+    driverName: 'Maria Gonzalez',
+    origin: 'Rancagua',
+    destination: 'Santiago Las Condes',
     currentLocation: 'Angostura',
     status: 'In Transit',
     estimatedDelivery: '2024-08-03 15:00',
@@ -31,7 +37,10 @@ const initialMockShipments: Shipment[] = [
   {
     id: 'SMRTCGO-003',
     cargoId: 'CGO003',
-    vehicleId: 'VEH003',
+    vehicleId: 'VEH-003 [Camión LTL]',
+    driverName: 'Carlos Diaz',
+    origin: 'Antofagasta',
+    destination: 'Calama',
     currentLocation: 'Baquedano',
     status: 'Issue Reported',
     estimatedDelivery: '2024-08-02 12:00',
@@ -259,11 +268,23 @@ const VisibilitySecurityPage: React.FC = () => {
                 onClick={() => handleSelectShipment(shipment.id)}
                 className={`p-3 mb-2 border rounded-xl cursor-pointer transition-all duration-200 mobile-tap-target ${selectedShipment?.id === shipment.id ? 'bg-sky-500/20 border-sky-500 shadow-md' : 'border-[#40474f] hover:bg-[#2c3035]'}`}
               >
-                <p className="font-semibold text-sky-300 text-sm sm:text-base">{shipment.id}</p>
-                <p className="text-xs sm:text-sm text-[#a2abb3]">Vehículo: {shipment.vehicleId}</p>
-                <p className={`text-xs font-medium mt-1 ${shipment.status === 'In Transit' ? 'text-green-400' : shipment.status === 'Issue Reported' ? 'text-red-400' : 'text-yellow-400'}`}>
-                  {shipment.status}
-                </p>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-bold text-white text-sm sm:text-base">{shipment.vehicleId}</p>
+                    <p className="text-xs text-sky-300 font-mono mt-0.5">{shipment.id}</p>
+                  </div>
+                  <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${shipment.status === 'In Transit' ? 'bg-green-500/20 text-green-400' : shipment.status === 'Issue Reported' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                    {shipment.status}
+                  </span>
+                </div>
+                <div className="mt-2 text-xs sm:text-sm text-[#a2abb3] space-y-0.5">
+                  {shipment.driverName && <p>Conductor: <span className="text-white/80">{shipment.driverName}</span></p>}
+                  {shipment.origin && shipment.destination && (
+                    <p className="truncate" title={`${shipment.origin} -> ${shipment.destination}`}>
+                      Ruta: {shipment.origin} -&gt; {shipment.destination}
+                    </p>
+                  )}
+                </div>
               </div>
             )) : <p className="text-sm text-[#a2abb3]/70">No hay envíos para mostrar.</p>}
           </div>
@@ -272,16 +293,19 @@ const VisibilitySecurityPage: React.FC = () => {
           <div className="lg:w-2/3 w-full flex flex-col">
             {selectedShipment ? (
               <>
-                <h3 className="text-lg sm:text-xl font-medium text-white mb-2 sm:mb-3">Detalles para: {selectedShipment.id}</h3>
+                <h3 className="text-lg sm:text-xl font-medium text-white mb-2 sm:mb-3">Detalles para: {selectedShipment.vehicleId}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4 text-sm sm:text-base">
                   <div>
                     <p><strong>Estado:</strong> <span className={`font-semibold ${selectedShipment.status === 'In Transit' ? 'text-green-400' : selectedShipment.status === 'Issue Reported' ? 'text-red-400' : 'text-yellow-400'}`}>{selectedShipment.status}</span></p>
+                    <p><strong>ID Envío:</strong> {selectedShipment.id}</p>
                     <p><strong>Ubicación Actual:</strong> {selectedShipment.currentLocation}</p>
+                    {selectedShipment.driverName && <p><strong>Conductor:</strong> {selectedShipment.driverName}</p>}
                     <p><strong>Entrega Estimada:</strong> {selectedShipment.estimatedDelivery}</p>
+                    {selectedShipment.origin && selectedShipment.destination && <p><strong>Ruta:</strong> {selectedShipment.origin} {'->'} {selectedShipment.destination}</p>}
                   </div>
                   {selectedShipment.realTimeData && (
                     <div className="bg-[#1f2328] p-3 rounded-xl border border-[#40474f] text-xs sm:text-sm">
-                      <h4 className="font-medium text-white mb-1">Datos IoT:</h4>
+                      <h4 className="font-medium text-white mb-1">Datos IoT (Sensor Dashboard):</h4>
                       <p>Velocidad: {selectedShipment.realTimeData.speedKmh} km/h</p>
                       {selectedShipment.realTimeData.temperatureCelsius !== undefined && <p className="flex items-center"><ThermometerIcon className="h-4 w-4 mr-1 text-blue-400" /> Temp: {selectedShipment.realTimeData.temperatureCelsius}°C</p>}
                       {selectedShipment.realTimeData.humidityPercent !== undefined && <p>Humedad: {selectedShipment.realTimeData.humidityPercent}%</p>}
@@ -324,20 +348,20 @@ const VisibilitySecurityPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Alertas Predictivas de Riesgo con IA */}
+      {/* Monitor de Riesgo IA - Renamed from Alertas Predictivas */}
       <section className={cardBaseStyle}>
         <h2 className="text-xl sm:text-2xl font-semibold text-white mb-3 sm:mb-4 flex items-center">
-          <AlertTriangleIcon className="h-6 w-6 sm:h-7 sm:w-7 mr-2 text-red-500" /> Alertas Predictivas de Riesgo (IA)
+          <ZapIcon className="h-6 w-6 sm:h-7 sm:w-7 mr-2 text-amber-500" /> Monitor de Riesgo IA
         </h2>
         <div className="mb-3 sm:mb-4">
-          <label htmlFor="riskScenario" className={labelStyle}>Describa un escenario de riesgo:</label>
+          <label htmlFor="riskScenario" className={labelStyle}>Analizar escenario de riesgo (Contexto de Flota):</label>
           <textarea
             id="riskScenario"
             value={riskScenario}
             onChange={(e) => setRiskScenario(e.target.value)}
             rows={3}
             className={`${inputStyle} text-sm sm:text-base`}
-            placeholder="Ej: Camión con carga frágil en ruta con pronóstico de tormenta."
+            placeholder="Ej: Camión VEH-001 en ruta nocturna Santiago-Valparaíso con carga de alto valor."
           />
         </div>
         <button
@@ -351,7 +375,7 @@ const VisibilitySecurityPage: React.FC = () => {
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
           ) : <ZapIcon className="h-5 w-5 mr-2" />}
-          {isLoadingRisk ? 'Analizando...' : 'Analizar Riesgo con IA'}
+          {isLoadingRisk ? 'Analizando...' : 'Ejecutar Análisis Predictivo'}
         </button>
         {errorRisk && <p className="text-red-400 text-xs sm:text-sm mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded-md">{errorRisk}</p>}
         {riskAnalysis && (

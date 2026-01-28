@@ -12,6 +12,9 @@ import { apiService } from '../services/apiService.config';
 import { PackageIconPhosphor, RouteIcon, CalendarIcon, TruckIconPhosphor, CheckCircleIcon } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
 import { PaymentTerms, CreateServiceRequestInput } from '../types';
+import { Map } from '@vis.gl/react-google-maps';
+import PlaceAutocomplete from '../components/PlaceAutocomplete';
+import Directions from '../components/Directions';
 
 const CARGO_TYPES = [
     { value: 'general', label: 'Carga General' },
@@ -64,6 +67,13 @@ const CreateShipmentRequestPage: React.FC = () => {
         paymentTerms: 'PAYMENT_30_DAYS',
     });
 
+    const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+
+    // Maps State
+    const [originPlace, setOriginPlace] = useState<google.maps.places.PlaceResult | null>(null);
+    const [destinationPlace, setDestinationPlace] = useState<google.maps.places.PlaceResult | null>(null);
+    const [routeMetrics, setRouteMetrics] = useState<{ distance: string; duration: string } | null>(null);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: name === 'weightKg' || name === 'volumeM3' || name === 'budgetMin' || name === 'budgetMax' ? parseFloat(value) || 0 : value }));
@@ -101,13 +111,16 @@ const CreateShipmentRequestPage: React.FC = () => {
                 cargoDescription: formData.cargoDescription,
             });
 
-            if (!response.success) {
+            if (!response.success || !response.data) {
                 setError(response.message || 'Error al crear el requerimiento');
                 setIsSubmitting(false);
                 return;
             }
 
-            navigate('/my-requests');
+            // Success: Move to Step 5
+            setCreatedOrderId(response.data.id);
+            setStep(5);
+            setIsSubmitting(false);
         } catch (err) {
             setError('Error de conexión. Por favor intente nuevamente.');
             setIsSubmitting(false);
@@ -141,14 +154,14 @@ const CreateShipmentRequestPage: React.FC = () => {
                     <label htmlFor="shipment-origin" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Origen (Ciudad o Dirección)
                     </label>
-                    <input
-                        id="shipment-origin"
-                        type="text"
-                        name="origin"
-                        value={formData.origin}
-                        onChange={handleInputChange}
-                        placeholder="Ej: Santiago, Región Metropolitana"
-                        className="w-full px-4 py-3 bg-[#1a1d21] border border-[#40474f] rounded-lg text-white placeholder-[#6b7280] focus:border-blue-500 focus:outline-none"
+                    <PlaceAutocomplete
+                        placeholder="Buscar origen..."
+                        onPlaceSelect={(place) => {
+                            setOriginPlace(place);
+                            if (place && place.formatted_address) {
+                                setFormData(prev => ({ ...prev, origin: place.formatted_address }));
+                            }
+                        }}
                     />
                 </div>
 
@@ -156,21 +169,45 @@ const CreateShipmentRequestPage: React.FC = () => {
                     <label htmlFor="shipment-destination" className="block text-sm font-medium text-[#a2abb3] mb-2">
                         Destino (Ciudad o Dirección)
                     </label>
-                    <input
-                        id="shipment-destination"
-                        type="text"
-                        name="destination"
-                        value={formData.destination}
-                        onChange={handleInputChange}
-                        placeholder="Ej: Valparaíso, Región de Valparaíso"
-                        className="w-full px-4 py-3 bg-[#1a1d21] border border-[#40474f] rounded-lg text-white placeholder-[#6b7280] focus:border-blue-500 focus:outline-none"
+                    <PlaceAutocomplete
+                        placeholder="Buscar destino..."
+                        onPlaceSelect={(place) => {
+                            setDestinationPlace(place);
+                            if (place && place.formatted_address) {
+                                setFormData(prev => ({ ...prev, destination: place.formatted_address }));
+                            }
+                        }}
                     />
                 </div>
             </div>
 
             {/* Mapa placeholder */}
-            <div className="bg-[#1a1d21] rounded-xl h-64 border border-[#40474f] flex items-center justify-center">
-                <p className="text-[#a2abb3]">Mapa - Seleccione ubicaciones para ver ruta estimada</p>
+            {/* Google Maps Integration */}
+            <div className="bg-[#1a1d21] rounded-xl h-80 border border-[#40474f] overflow-hidden relative">
+                <Map
+                    defaultCenter={{ lat: -33.45694, lng: -70.64827 }}
+                    defaultZoom={9}
+                    gestureHandling={'greedy'}
+                    disableDefaultUI={false}
+                    mapId="create-request-map"
+                    style={{ width: '100%', height: '100%' }}
+                >
+                    <Directions
+                        origin={originPlace}
+                        destination={destinationPlace}
+                        onRouteCalculated={(metrics) => setRouteMetrics(metrics)}
+                    />
+                </Map>
+
+                {/* Route Metrics Overlay */}
+                {routeMetrics && (
+                    <div className="absolute top-4 right-4 bg-[#1f2328]/90 backdrop-blur-sm p-4 rounded-xl border border-[#40474f] shadow-xl z-10">
+                        <div className="text-sm text-[#a2abb3]">Distancia Estimada</div>
+                        <div className="text-lg font-bold text-white mb-2">{routeMetrics.distance}</div>
+                        <div className="text-sm text-[#a2abb3]">Tiempo Estimado</div>
+                        <div className="text-lg font-bold text-white">{routeMetrics.duration}</div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -434,6 +471,61 @@ const CreateShipmentRequestPage: React.FC = () => {
         </div>
     );
 
+    const renderStep5 = () => (
+        <div className="flex flex-col items-center justify-center py-12 text-center space-y-6">
+            <div className="w-24 h-24 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
+                <CheckCircleIcon className="w-16 h-16 text-green-500" />
+            </div>
+
+            <div className="space-y-2">
+                <h2 className="text-3xl font-bold text-white">¡Requerimiento Publicado!</h2>
+                <p className="text-[#a2abb3] text-lg max-w-md mx-auto">
+                    Tu requerimiento ha sido creado exitosamente y ahora es visible para los transportistas.
+                </p>
+                {createdOrderId && (
+                    <div className="mt-4 p-3 bg-[#1a1d21] border border-[#40474f] rounded-lg inline-block">
+                        <span className="text-[#a2abb3] mr-2">ID de Seguimiento:</span>
+                        <span className="text-blue-400 font-mono font-bold">{createdOrderId}</span>
+                    </div>
+                )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4 mt-8 w-full max-w-md">
+                <button
+                    onClick={() => navigate('/my-requests')}
+                    className="flex-1 px-6 py-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-900/20"
+                >
+                    Ir a Mis Requerimientos
+                </button>
+                <button
+                    onClick={() => {
+                        setStep(1);
+                        setFormData({
+                            origin: '',
+                            destination: '',
+                            cargoType: 'general',
+                            weightKg: 0,
+                            volumeM3: 0,
+                            specialRequirements: [],
+                            pickupDate: '',
+                            pickupTimeWindow: '08:00-12:00',
+                            deliveryDate: '',
+                            deliveryTimeWindow: '08:00-18:00',
+                            paymentTerms: 'PAYMENT_30_DAYS',
+                        });
+                        setOriginPlace(null);
+                        setDestinationPlace(null);
+                        setRouteMetrics(null);
+                        setCreatedOrderId(null);
+                    }}
+                    className="flex-1 px-6 py-4 bg-[#1a1d21] text-white border border-[#40474f] rounded-xl font-bold hover:bg-[#2c3035] transition-colors"
+                >
+                    Crear Otro
+                </button>
+            </div>
+        </div>
+    );
+
     return (
         <div className="space-y-6">
             {/* Header */}
@@ -480,45 +572,48 @@ const CreateShipmentRequestPage: React.FC = () => {
                 {step === 2 && renderStep2()}
                 {step === 3 && renderStep3()}
                 {step === 4 && renderStep4()}
+                {step === 5 && renderStep5()}
 
                 {/* Navigation Buttons */}
-                <div className="flex justify-between mt-8">
-                    <button
-                        onClick={() => setStep(s => Math.max(1, s - 1))}
-                        disabled={step === 1}
-                        className="px-6 py-3 bg-[#1a1d21] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#40474f] transition-colors"
-                    >
-                        Anterior
-                    </button>
+                {step < 5 && (
+                    <div className="flex justify-between mt-8">
+                        <button
+                            onClick={() => setStep(s => Math.max(1, s - 1))}
+                            disabled={step === 1}
+                            className="px-6 py-3 bg-[#1a1d21] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#40474f] transition-colors"
+                        >
+                            Anterior
+                        </button>
 
-                    {step < 4 ? (
-                        <button
-                            onClick={() => setStep(s => Math.min(4, s + 1))}
-                            disabled={!isStepValid(step)}
-                            className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-                        >
-                            Siguiente
-                        </button>
-                    ) : (
-                        <button
-                            onClick={handleSubmit}
-                            disabled={isSubmitting}
-                            className="px-8 py-3 bg-green-600 text-white rounded-lg font-medium disabled:opacity-50 hover:bg-green-700 transition-colors flex items-center gap-2"
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-                                    Publicando...
-                                </>
-                            ) : (
-                                <>
-                                    <CheckCircleIcon className="w-5 h-5" />
-                                    Publicar Requerimiento
-                                </>
-                            )}
-                        </button>
-                    )}
-                </div>
+                        {step < 4 ? (
+                            <button
+                                onClick={() => setStep(s => Math.min(4, s + 1))}
+                                disabled={!isStepValid(step)}
+                                className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+                            >
+                                Siguiente
+                            </button>
+                        ) : (
+                            <button
+                                onClick={handleSubmit}
+                                disabled={isSubmitting}
+                                className="px-8 py-3 bg-green-600 text-white rounded-lg font-medium disabled:opacity-50 hover:bg-green-700 transition-colors flex items-center gap-2"
+                            >
+                                {isSubmitting ? (
+                                    <>
+                                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+                                        Publicando...
+                                    </>
+                                ) : (
+                                    <>
+                                        <CheckCircleIcon className="w-5 h-5" />
+                                        Publicar Requerimiento
+                                    </>
+                                )}
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

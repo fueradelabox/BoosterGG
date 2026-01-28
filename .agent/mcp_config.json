@@ -35,6 +35,17 @@
         "GOOGLE_APPLICATION_CREDENTIALS": "/Users/felipevicencio/Desktop/Booster-2.0/booster-agent-key.json"
       },
       "description": "Conexión operativa a Google Cloud para gestión de infraestructura"
+    },
+    "linear": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@linear/mcp-server"
+      ],
+      "env": {
+        "LINEAR_API_KEY": "INSERT_KEY_HERE"
+      },
+      "description": "Integración con Linear para gestión de proyectos y issues"
     }
   },
   "skills": {

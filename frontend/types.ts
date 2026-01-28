@@ -46,6 +46,9 @@ export interface Shipment {
   realTimeData?: ShipmentRealTimeData;
   createdAt?: string;
   updatedAt?: string;
+  driverName?: string;
+  origin?: string;
+  destination?: string;
 }
 
 export interface ShipmentRealTimeData {
