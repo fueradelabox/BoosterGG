@@ -1,9 +1,9 @@
 
-
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { UserProfile, AuthContextType, MockUserCredentials } from '../types';
 import { apiService } from '../services/apiService.config';
 import { localStorageService } from '../services/localStorageService';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -36,7 +36,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const login = async (username: string, password: string): Promise<void> => {
-    setIsLoading(true);
+    // Do not set global isLoading here to avoid unmounting the app
     try {
       const response = await apiService.login(username, password);
       if (response.success && response.data) {
@@ -46,13 +46,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       } else {
         throw new Error(response.message || 'Login failed');
       }
-    } finally {
-      setIsLoading(false);
+    } catch (error) {
+      throw error;
     }
   };
 
   const register = async (userData: MockUserCredentials): Promise<{ success: boolean; message?: string }> => {
-    setIsLoading(true);
+    // Do not set global isLoading here
     try {
       const response = await apiService.register(userData);
       if (!response.success) {
@@ -65,8 +65,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return { success: true };
     } catch (error) {
       return { success: false, message: error instanceof Error ? error.message : 'Unknown registration error' };
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -87,7 +85,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   return (
     <AuthContext.Provider value={value}>
-      {!isLoading && children}
+      {isLoading ? (
+        <div className="flex h-screen items-center justify-center bg-[#121416]">
+          <LoadingSpinner />
+        </div>
+      ) : (
+        children
+      )}
     </AuthContext.Provider>
   );
 };

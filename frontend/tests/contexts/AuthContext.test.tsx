@@ -8,12 +8,12 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '../../contexts/AuthContext';
-import { apiService } from '../../services/apiService';
+import { apiService } from '../../services/apiService.config';
 import { localStorageService } from '../../services/localStorageService';
 import { UserProfile } from '../../types';
 
 // Mock services
-vi.mock('../../services/apiService', () => ({
+vi.mock('../../services/apiService.config', () => ({
     apiService: {
         login: vi.fn(),
         register: vi.fn(),

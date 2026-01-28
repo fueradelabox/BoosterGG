@@ -167,3 +167,22 @@ export async function authenticate(
 - [ ] ¿Manejo de errores consistente?
 - [ ] ¿Tests para endpoints críticos?
 - [ ] ¿Rate limiting configurado?
+
+## 6. Booster 2.0 Specific Instructions (Cognitive Upgrade)
+
+> **CRITICAL:** Before starting any task, you MUST read `.agent/active_context.md` to understand variable states.
+
+### Data Integrity & Audit
+
+- **Audit Logs:** Any mutation to `User`, `Shipment`, or `Payment` MUST trigger a `BlockchainEvent`. See `knowledge/business-glossary.md` for definitions.
+- **Soft Deletes:** We rarely delete data. Use `status: 'DELETED'` or `deletedAt` timestamps.
+
+### Architecture Alignment
+
+- Refer to `.agent/knowledge/system-architecture.md` to understand your upstream (Frontend) and downstream (Cloud SQL/Gemini) dependencies.
+- **AI Integration:** When using Gemini, always use the `GeminiService` wrapper; do not call the API directly.
+
+### Workflow Enforcement
+
+- If adding a new feature, consult `.agent/workflows/new-feature-logistics.md`.
+- Run `.agent/workflows/verify-integrity.md` before every commit.

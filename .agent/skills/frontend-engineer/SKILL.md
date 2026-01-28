@@ -142,3 +142,22 @@ export type CreateUserInput = z.infer<typeof createUserSchema>;
 - [ ] ¿Tipos definidos para props y respuestas?
 - [ ] ¿Estados de loading/error manejados?
 - [ ] ¿Validación Zod en formularios?
+
+## 6. Booster 2.0 Specific Instructions (Cognitive Upgrade)
+
+> **CRITICAL:** Before starting any task, you MUST read `.agent/active_context.md` to understand the current state of the project.
+
+### Design System
+
+- **Strict Mode:** Do NOT use hardcoded colors (e.g., `#FFFFFF`). Always use CSS variables defined in `index.css` (e.g., `var(--color-background-primary)`).
+- **Components:** Check `components/common` before creating new UI elements.
+
+### Architecture Alignment
+
+- Refer to `.agent/knowledge/tech-stack-decisions.md` for approved libraries.
+- If you need to add a new dependency, you must justify it against the "Lightweight" principle.
+
+### Workflow Enforcement
+
+- For complex refactors, YOU MUST FOLLOW `.agent/workflows/refactor-component.md`.
+- Before asking for review, run `.agent/workflows/verify-integrity.md`.

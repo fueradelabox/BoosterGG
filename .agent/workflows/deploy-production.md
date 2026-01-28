@@ -56,46 +56,45 @@ description: Desplegar Booster 2.0 a Cloud Run (Producción)
 
    ```bash
    cd ~/Desktop/Booster-2.0
-   gcloud run deploy booster-api \
+   gcloud run deploy booster-backend \
      --source ./backend \
-     --region us-central1 \
+     --region southamerica-west1 \
      --platform managed \
      --allow-unauthenticated \
-     --set-secrets="DATABASE_URL=DATABASE_URL:latest,JWT_SECRET=JWT_SECRET:latest,GOOGLE_MAPS_API_KEY=GOOGLE_MAPS_API_KEY:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest"
+     --project big-cabinet-482101-s3
    ```
 
    > 📝 Anota la URL del deployment
 
-7. **Desplegar Frontend a Vercel** (si aplica)
+7. **Desplegar Frontend a Cloud Storage**
 
    ```bash
    cd frontend
-   vercel --prod
+   npm run build
+   gcloud storage cp -r dist/* gs://booster-frontend-prod/ --project big-cabinet-482101-s3
+   gcloud compute url-maps invalidate-cdn-cache booster-frontend-lb --path "/*" --project big-cabinet-482101-s3 --async
    ```
 
 // turbo
 8. **Verificar health check**
 
    ```bash
-   curl -s https://booster-api-[hash]-uc.a.run.app/health | jq
+   curl -s https://booster-backend-448545840272.southamerica-west1.run.app/health | jq
    ```
 
-   > Debe retornar `{"status":"healthy"}`
+   > Debe retornar `{"success":true,"services":{"redis":"connected"}}`
 
 1. **Verificar endpoints críticos**
 
    ```bash
-   # Auth endpoint
-   curl -s https://booster-api-[hash]-uc.a.run.app/api/auth/health
-   
-   # Maps endpoint
-   curl -s https://booster-api-[hash]-uc.a.run.app/api/maps/health
+   # Auth endpoint check (tries to execute rate limited login)
+   curl -I https://booster-backend-448545840272.southamerica-west1.run.app/api/auth/login
    ```
 
 2. **Crear tag de release**
 
     ```bash
-    git tag -a v$(date +%Y.%m.%d) -m "Release $(date +%Y.%m.%d)"
+    git tag -a v$(date +%Y.%m.%d-%H%M) -m "Release $(date +%Y.%m.%d)"
     git push origin --tags
     ```
 
@@ -105,12 +104,13 @@ Si algo sale mal:
 
 ```bash
 # Ver revisiones anteriores
-gcloud run revisions list --service=booster-api --region=us-central1
+gcloud run revisions list --service=booster-backend --region=southamerica-west1 --project big-cabinet-482101-s3
 
 # Rollback a revisión anterior
-gcloud run services update-traffic booster-api \
-  --region=us-central1 \
-  --to-revisions=[REVISION_NAME]=100
+gcloud run services update-traffic booster-backend \
+  --region=southamerica-west1 \
+  --to-revisions=[REVISION_NAME]=100 \
+  --project big-cabinet-482101-s3
 ```
 
 ## Verificación Post-Deploy

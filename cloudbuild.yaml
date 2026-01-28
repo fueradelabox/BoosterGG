@@ -175,7 +175,7 @@ steps:
       - 'run'
       - '/workspace/performance/load-test.js'
       - '-e'
-      - 'BASE_URL=https://booster-backend-rzadkfstga-tl.a.run.app'
+      - 'BASE_URL=https://booster-backend-448545840272.southamerica-west1.run.app'
     id: 'load-test'
     waitFor: ['deploy-backend']
 

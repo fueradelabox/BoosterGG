@@ -8,11 +8,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React, { ReactNode } from 'react';
 import { useCargoOffers, useCreateCargoOffer, useUpdateCargoOffers, CARGO_OFFERS_KEY } from '../../hooks/queries/useCargoOffers';
-import { apiService } from '../../services/apiService';
+import { apiService } from '../../services/apiService.config';
 import { CargoOffer } from '../../types';
 
 // Mock apiService
-vi.mock('../../services/apiService', () => ({
+vi.mock('../../services/apiService.config', () => ({
     apiService: {
         getData: vi.fn(),
         createCargoOffer: vi.fn(),

@@ -8,14 +8,15 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React, { ReactNode } from 'react';
 import { useAlerts, useUpdateAlerts, ALERTS_KEY } from '../../hooks/queries/useAlerts';
-import { apiService } from '../../services/apiService';
+import { apiService } from '../../services/apiService.config';
 import { Alert, AlertSeverity } from '../../types';
 
 // Mock apiService
-vi.mock('../../services/apiService', () => ({
+vi.mock('../../services/apiService.config', () => ({
     apiService: {
         getData: vi.fn(),
         updateData: vi.fn(),
+        markAlertAsRead: vi.fn(),
     },
 }));
 

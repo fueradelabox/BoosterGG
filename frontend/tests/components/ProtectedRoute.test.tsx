@@ -10,7 +10,7 @@ import { AuthProvider } from '../../contexts/AuthContext';
 import { UserProfile } from '../../types';
 
 // Mock services
-vi.mock('../../services/apiService', () => ({
+vi.mock('../../services/apiService.config', () => ({
     apiService: {
         login: vi.fn(),
         register: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('../../services/localStorageService', () => ({
     },
 }));
 
-import { apiService } from '../../services/apiService';
+import { apiService } from '../../services/apiService.config';
 import { localStorageService } from '../../services/localStorageService';
 
 // Mock user with proper UserProfile shape
