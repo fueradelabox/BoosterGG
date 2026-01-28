@@ -173,6 +173,10 @@ export default function RouteOptimizerPage() {
             setSelectedAlternativeIndex(0);
             queryClient.invalidateQueries({ queryKey: ['routeStats'] });
         },
+        onError: (error) => {
+            console.error('Optimization error:', error);
+            alert(`Error al optimizar: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+        },
     });
 
     const handleOptimize = () => {
