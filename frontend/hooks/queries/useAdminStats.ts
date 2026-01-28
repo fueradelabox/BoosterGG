@@ -1,6 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-// Types for Platform Statistics (Admin/Operator)
+// Helper to get auth token from localStorage
+const getAuthToken = (): string | null => {
+    const stored = localStorage.getItem('smartCargoApp_authToken');
+    if (!stored) return null;
+    try {
+        const parsed = JSON.parse(stored);
+        return parsed.token || stored;
+    } catch {
+        return stored;
+    }
+};
 export interface PlatformStats {
     totalUsers: number;
     activeToday: number;
@@ -45,7 +55,7 @@ export const usePlatformStats = () => {
         queryFn: async () => {
             const response = await fetch('/api/admin/stats', {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -77,7 +87,7 @@ export const usePendingApprovals = () => {
         queryFn: async () => {
             const response = await fetch('/api/admin/approvals', {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -98,7 +108,7 @@ export const useActivityLog = (limit: number = 10) => {
         queryFn: async () => {
             const response = await fetch(`/api/admin/activity?limit=${limit}`, {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -121,7 +131,7 @@ export const useApproveUser = () => {
             const response = await fetch(`/api/admin/approvals/${userId}/approve`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -148,7 +158,7 @@ export const useRejectUser = () => {
             const response = await fetch(`/api/admin/approvals/${userId}/reject`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ reason }),

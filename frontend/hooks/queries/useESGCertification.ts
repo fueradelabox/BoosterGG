@@ -1,6 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-// Types for ESG Certification
+// Helper to get auth token from localStorage
+const getAuthToken = (): string | null => {
+    const stored = localStorage.getItem('smartCargoApp_authToken');
+    if (!stored) return null;
+    try {
+        const parsed = JSON.parse(stored);
+        return parsed.token || stored;
+    } catch {
+        return stored;
+    }
+};
 export interface CertificationRequest {
     id: string;
     companyId: string;
@@ -48,7 +58,7 @@ export const useESGStats = () => {
         queryFn: async () => {
             const response = await fetch('/api/esg/stats', {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -77,7 +87,7 @@ export const useCertificationRequests = (status?: string) => {
             const url = status ? `/api/esg/requests?status=${status}` : '/api/esg/requests';
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -98,7 +108,7 @@ export const useCertificates = () => {
         queryFn: async () => {
             const response = await fetch('/api/esg/certificates', {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -121,7 +131,7 @@ export const useApproveCertification = () => {
             const response = await fetch(`/api/esg/requests/${requestId}/approve`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ rating, emissions }),
@@ -150,7 +160,7 @@ export const useRejectCertification = () => {
             const response = await fetch(`/api/esg/requests/${requestId}/reject`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ reason }),

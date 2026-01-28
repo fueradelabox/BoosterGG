@@ -1,6 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../../services/apiService.config';
 
+// Helper to get auth token from localStorage
+const getAuthToken = (): string | null => {
+    const stored = localStorage.getItem('smartCargoApp_authToken');
+    if (!stored) return null;
+    try {
+        const parsed = JSON.parse(stored);
+        return parsed.token || stored;
+    } catch {
+        return stored;
+    }
+};
+
 // Types for Drivers
 export interface Driver {
     id: string;
@@ -28,7 +40,7 @@ export const useDrivers = () => {
         queryFn: async () => {
             const response = await fetch('/api/fleet/drivers', {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -51,7 +63,7 @@ export const useCreateDriver = () => {
             const response = await fetch('/api/fleet/drivers', {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(driverData),
@@ -78,7 +90,7 @@ export const useUpdateDriver = () => {
             const response = await fetch(`/api/fleet/drivers/${id}`, {
                 method: 'PATCH',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(data),
@@ -105,7 +117,7 @@ export const useAssignDriverToVehicle = () => {
             const response = await fetch(`/api/fleet/drivers/${driverId}/assign`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ vehicleId }),

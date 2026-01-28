@@ -1,6 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../../services/apiService.config';
 
+// Helper to get auth token from localStorage
+const getAuthToken = (): string | null => {
+    const stored = localStorage.getItem('smartCargoApp_authToken');
+    if (!stored) return null;
+    try {
+        const parsed = JSON.parse(stored);
+        return parsed.token || stored;
+    } catch {
+        return stored;
+    }
+};
+
 // Types for FMS Orders
 export interface Order {
     id: string;
@@ -50,10 +62,14 @@ export const useOrders = (status?: string) => {
     return useQuery({
         queryKey: [...ORDERS_KEY, status].filter(Boolean),
         queryFn: async () => {
+            const token = getAuthToken();
+            if (!token) {
+                throw new Error('No authentication token found');
+            }
             const url = status ? `/api/fms/orders?status=${status}` : '/api/fms/orders';
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -75,7 +91,7 @@ export const useOrderQuotes = (orderId: string | null) => {
             if (!orderId) return [];
             const response = await fetch(`/api/fms/orders/${orderId}/quotes`, {
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -99,7 +115,7 @@ export const useCreateOrder = () => {
             const response = await fetch('/api/fms/orders', {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(orderData),
@@ -126,7 +142,7 @@ export const useAcceptQuote = () => {
             const response = await fetch(`/api/fms/orders/${orderId}/quotes/${quoteId}/accept`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -153,7 +169,7 @@ export const useSubmitQuote = () => {
             const response = await fetch(`/api/fms/orders/${orderId}/quotes`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+                    'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ price, notes }),
