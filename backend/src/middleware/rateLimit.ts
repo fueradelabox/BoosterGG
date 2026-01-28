@@ -122,12 +122,12 @@ const createRateLimiter = (options: {
 
 /**
  * Strict rate limiter for authentication endpoints
- * 10 requests per 15 minutes per IP
+ * 30 requests per 5 minutes per IP (allows more attempts with shorter lockout)
  */
 export const authRateLimiter = createRateLimiter({
-    windowMs: 15 * 60 * 1000,
-    max: 10,
-    message: 'Demasiados intentos de autenticación. Intente nuevamente en 15 minutos.',
+    windowMs: 5 * 60 * 1000, // 5 minutes
+    max: 30,
+    message: 'Demasiados intentos de autenticación. Bloqueado por 5 minutos.',
     prefix: 'auth:',
 });
 
