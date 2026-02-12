@@ -52,4 +52,60 @@ export const shipmentService = {
         await prisma.shipment.delete({ where: { id } });
         return { id };
     },
+
+    async startTrip(id: string) {
+        const shipment = await prisma.shipment.findUnique({ where: { id } });
+        if (!shipment) throw new Error('Shipment not found');
+        if (shipment.status === 'DELIVERED') throw new Error('Cannot start a delivered shipment');
+
+        return prisma.shipment.update({
+            where: { id },
+            data: {
+                status: 'IN_TRANSIT',
+                realTimeData: {
+                    ...(shipment.realTimeData as any || {}),
+                    tripStartedAt: new Date().toISOString(),
+                    lastResumedAt: new Date().toISOString(),
+                },
+            },
+            include: { cargo: true, vehicle: true },
+        });
+    },
+
+    async pauseTrip(id: string, reason: string = 'MANUAL') {
+        const shipment = await prisma.shipment.findUnique({ where: { id } });
+        if (!shipment) throw new Error('Shipment not found');
+        if (shipment.status !== 'IN_TRANSIT') throw new Error('Can only pause an in-transit shipment');
+
+        return prisma.shipment.update({
+            where: { id },
+            data: {
+                status: 'PAUSED',
+                realTimeData: {
+                    ...(shipment.realTimeData as any || {}),
+                    pausedAt: new Date().toISOString(),
+                    pauseReason: reason,
+                },
+            },
+            include: { cargo: true, vehicle: true },
+        });
+    },
+
+    async endTrip(id: string) {
+        const shipment = await prisma.shipment.findUnique({ where: { id } });
+        if (!shipment) throw new Error('Shipment not found');
+        if (shipment.status === 'DELIVERED') throw new Error('Shipment already delivered');
+
+        return prisma.shipment.update({
+            where: { id },
+            data: {
+                status: 'DELIVERED',
+                realTimeData: {
+                    ...(shipment.realTimeData as any || {}),
+                    tripEndedAt: new Date().toISOString(),
+                },
+            },
+            include: { cargo: true, vehicle: true },
+        });
+    },
 };
