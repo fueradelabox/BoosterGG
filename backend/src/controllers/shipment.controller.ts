@@ -59,4 +59,32 @@ export const shipmentController = {
             res.status(400).json({ success: false, message: error instanceof Error ? error.message : 'Error' });
         }
     },
+
+    async startTrip(req: AuthRequest, res: Response): Promise<void> {
+        try {
+            const shipment = await shipmentService.startTrip(req.params.id);
+            res.status(200).json({ success: true, data: shipment, message: 'Trip started' });
+        } catch (error) {
+            res.status(400).json({ success: false, message: error instanceof Error ? error.message : 'Error starting trip' });
+        }
+    },
+
+    async pauseTrip(req: AuthRequest, res: Response): Promise<void> {
+        try {
+            const reason = req.body?.reason || 'MANUAL';
+            const shipment = await shipmentService.pauseTrip(req.params.id, reason);
+            res.status(200).json({ success: true, data: shipment, message: `Trip paused: ${reason}` });
+        } catch (error) {
+            res.status(400).json({ success: false, message: error instanceof Error ? error.message : 'Error pausing trip' });
+        }
+    },
+
+    async endTrip(req: AuthRequest, res: Response): Promise<void> {
+        try {
+            const shipment = await shipmentService.endTrip(req.params.id);
+            res.status(200).json({ success: true, data: shipment, message: 'Trip completed' });
+        } catch (error) {
+            res.status(400).json({ success: false, message: error instanceof Error ? error.message : 'Error ending trip' });
+        }
+    },
 };
