@@ -499,5 +499,59 @@ export const apiService = {
             return { success: false, message: 'Network error fetching certificates' };
         }
     },
+
+    sendTelemetry: async (reading: SensorReading) => {
+        try {
+            const response = await fetchWithAuth('/api/iot/readings', {
+                method: 'POST',
+                body: JSON.stringify(reading),
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('Send telemetry error:', error);
+            return { success: false, message: 'Network error sending telemetry' };
+        }
+    },
+
+    // ============================================
+    // BOOSTER 2.0 - Trip Lifecycle API
+    // ============================================
+
+    startTrip: async (shipmentId: string) => {
+        try {
+            const response = await fetchWithAuth(`/api/shipments/${shipmentId}/start`, {
+                method: 'PUT',
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('Start trip error:', error);
+            return { success: false, message: 'Network error starting trip' };
+        }
+    },
+
+    pauseTrip: async (shipmentId: string, reason: string = 'MANUAL') => {
+        try {
+            const response = await fetchWithAuth(`/api/shipments/${shipmentId}/pause`, {
+                method: 'PUT',
+                body: JSON.stringify({ reason }),
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('Pause trip error:', error);
+            return { success: false, message: 'Network error pausing trip' };
+        }
+    },
+
+    endTrip: async (shipmentId: string) => {
+        try {
+            const response = await fetchWithAuth(`/api/shipments/${shipmentId}/end`, {
+                method: 'PUT',
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('End trip error:', error);
+            return { success: false, message: 'Network error ending trip' };
+        }
+    },
 };
 
