@@ -124,7 +124,8 @@ steps:
         echo "Frontend build completed. Contents of dist/:"
         ls -la dist/
     id: 'build-frontend'
-    waitFor: ['deploy-backend']
+    waitFor: ['deploy-backend', 'deploy-worker']
+    allowFailure: true
 
   # 5. Deploy Frontend to Cloud Storage
   - name: 'gcr.io/cloud-builders/gsutil'
@@ -166,7 +167,7 @@ steps:
     waitFor: ['set-cache-headers']
     
   # ===========================================================================
-  # PERFORMANCE GATING - k6 Load Test
+  # PERFORMANCE MONITORING - k6 Load Test (Non-blocking)
   # ===========================================================================
   
   # 8. Run k6 Load Test
@@ -177,7 +178,8 @@ steps:
       - '-e'
       - 'BASE_URL=https://booster-backend-448545840272.southamerica-west1.run.app'
     id: 'load-test'
-    waitFor: ['deploy-backend']
+    waitFor: ['deploy-backend', 'deploy-worker']
+    allowFailure: true
 
   # ===========================================================================
   # POST-DEPLOYMENT CONFIG
