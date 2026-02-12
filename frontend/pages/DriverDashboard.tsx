@@ -10,6 +10,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useShipments } from '../hooks/queries/useShipments';
 import { useOrders } from '../hooks/queries/useOrders';
+import { useDriverLocation } from '../hooks/useDriverLocation';
+import { useTripControl } from '../hooks/useTripControl';
 import {
     TruckIconPhosphor,
     PackageIconPhosphor,
@@ -21,6 +23,7 @@ import {
     UsersIcon,
 } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
+import TripControlPanel from '../components/TripControlPanel';
 
 const DriverDashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -40,6 +43,20 @@ const DriverDashboard: React.FC = () => {
         const today = new Date().toDateString();
         return s.status === 'Delivered' && s.updatedAt && new Date(s.updatedAt).toDateString() === today;
     });
+
+    // Tracking Location for Active Trip (Fused Location Provider)
+    const { location: driverLocation, error: locationError } = useDriverLocation({
+        shipmentId: activeTrip?.id,
+        enabled: driverStatus === 'on_trip' && !!activeTrip
+    });
+
+    // Trip lifecycle control with auto-pause
+    const tripControl = useTripControl({
+        shipmentId: activeTrip?.id,
+        initialStatus: activeTrip?.status,
+        currentLocation: driverLocation,
+    });
+
     const upcomingTrips = orders.slice(0, 3);
 
     const stats = {
@@ -141,8 +158,14 @@ const DriverDashboard: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div className="bg-[#2c3035] rounded-lg p-3">
-                            <p className="text-[#a2abb3] text-xs mb-1">Ubicación Actual</p>
-                            <p className="text-white font-medium">{activeTrip.currentLocation}</p>
+                            <p className="text-[#a2abb3] text-xs mb-1">Ubicación Actual {driverLocation ? '📡' : ''}</p>
+                            <p className="text-white font-medium">
+                                {driverLocation
+                                    ? `${driverLocation.lat.toFixed(4)}, ${driverLocation.lng.toFixed(4)}`
+                                    : activeTrip.currentLocation
+                                }
+                            </p>
+                            {locationError && <p className="text-red-400 text-xs mt-1">{locationError}</p>}
                         </div>
                         <div className="bg-[#2c3035] rounded-lg p-3">
                             <p className="text-[#a2abb3] text-xs mb-1">Entrega Estimada</p>
@@ -150,23 +173,33 @@ const DriverDashboard: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Acciones del viaje */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <button className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">
+                    {/* Trip Control Panel */}
+                    <TripControlPanel
+                        phase={tripControl.phase}
+                        pauseReason={tripControl.pauseReason}
+                        elapsedSeconds={tripControl.elapsedSeconds}
+                        pausedSeconds={tripControl.pausedSeconds}
+                        isLoading={tripControl.isLoading}
+                        error={tripControl.error}
+                        onStart={tripControl.startTrip}
+                        onPause={tripControl.pauseTrip}
+                        onResume={tripControl.resumeTrip}
+                        onEnd={tripControl.endTrip}
+                    />
+
+                    {/* Acciones secundarias del viaje */}
+                    <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#40474f]">
+                        <button className="flex items-center justify-center gap-2 px-3 py-2 bg-[#2c3035] hover:bg-[#40474f] text-white rounded-lg text-sm font-medium transition-colors">
                             <RouteIcon className="w-4 h-4" />
                             Navegación
                         </button>
-                        <button className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
-                            <CheckCircleIcon className="w-4 h-4" />
-                            Actualizar Estado
-                        </button>
-                        <button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#2c3035] hover:bg-[#40474f] text-white rounded-lg text-sm font-medium">
+                        <button className="flex items-center justify-center gap-2 px-3 py-2 bg-[#2c3035] hover:bg-[#40474f] text-white rounded-lg text-sm font-medium transition-colors">
                             <UsersIcon className="w-4 h-4" />
-                            Contactar Cliente
+                            Contactar
                         </button>
-                        <button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#2c3035] hover:bg-[#40474f] text-white rounded-lg text-sm font-medium">
+                        <button className="flex items-center justify-center gap-2 px-3 py-2 bg-[#2c3035] hover:bg-[#40474f] text-white rounded-lg text-sm font-medium transition-colors">
                             <WarningCircleIcon className="w-4 h-4" />
-                            Reportar Incidente
+                            Incidente
                         </button>
                     </div>
                 </div>
