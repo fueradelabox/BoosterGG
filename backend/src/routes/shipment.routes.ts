@@ -12,4 +12,9 @@ router.post('/', shipmentController.create);
 router.put('/:id', shipmentController.update);
 router.delete('/:id', shipmentController.delete);
 
+// Trip lifecycle
+router.put('/:id/start', shipmentController.startTrip);
+router.put('/:id/pause', shipmentController.pauseTrip);
+router.put('/:id/end', shipmentController.endTrip);
+
 export default router;
