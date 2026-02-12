@@ -183,6 +183,7 @@ model Shipment {
 
 enum ShipmentStatus {
   IN_TRANSIT
+  PAUSED
   DELAYED
   DELIVERED
   ISSUE_REPORTED
