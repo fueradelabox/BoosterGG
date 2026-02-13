@@ -125,6 +125,10 @@ app.use('/api/esg', globalRateLimiter, esgRoutes);
 import aiRoutes from './routes/ai.routes.js';
 app.use('/api/ai', businessRateLimiter, aiRoutes);
 
+// Operations Assistant (Hito 2 — Virtual Ops Assistant)
+import opsAssistantRoutes from './routes/operations-assistant.routes.js';
+app.use('/api/assistant/ops', businessRateLimiter, opsAssistantRoutes);
+
 // BoosterTrust Module Routes
 import trustRoutes from './routes/trust.routes.js';
 app.use('/api/trust', globalRateLimiter, trustRoutes);

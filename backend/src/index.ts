@@ -40,6 +40,8 @@ app.listen(PORT, () => {
     console.log(`   POST /api/maps/geocode`);
     console.log(`   GET  /api/analytics/status`);
     console.log(`   POST /api/analytics/query          (AAaaS NLQ)`);
+    console.log(`   POST /api/assistant/ops/chat       (Ops Assistant)`);
+    console.log(`   GET  /api/assistant/ops/quick-status`);
 });
 
 // Force reload trigger 2
