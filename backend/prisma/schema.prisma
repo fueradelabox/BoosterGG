@@ -1382,3 +1382,62 @@ model ContractAnalysis {
   @@index([contractId])
   @@index([overallRiskLevel])
 }
+
+// ===============================================
+// DocuBooster — Automated Document Processing
+// ===============================================
+
+enum DocumentProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ProcessableDocType {
+  INVOICE          // Factura
+  DISPATCH_GUIDE   // Guía de Despacho
+  BILL_OF_LADING   // Conocimiento de Embarque
+  CUSTOMS_DECLARATION // Declaración de Aduanas
+  WAYBILL          // Carta de Porte
+  OTHER
+}
+
+model ExtractedDocument {
+  id              String                   @id @default(uuid())
+  userId          String
+  
+  // Source file
+  originalFileName String
+  fileUrl         String?                  // GCS URL
+  mimeType        String                   @default("application/pdf")
+  fileSizeBytes   Int?
+  
+  // Classification
+  docType         ProcessableDocType
+  status          DocumentProcessingStatus @default(PENDING)
+  
+  // Extracted structured data (JSON)
+  extractedData   Json?                    // Structured fields from the document
+  rawText         String?                  // OCR full text
+  confidence      Float?                   // Overall OCR confidence (0-1)
+  
+  // Processing metadata
+  processingTimeMs Int?
+  modelUsed       String?                  @default("gemini-2.5-flash")
+  errorMessage    String?
+  
+  // Validation
+  isValidated     Boolean                  @default(false)
+  validatedById   String?
+  validatedAt     DateTime?
+  corrections     Json?                    // Manual corrections applied
+  
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  
+  @@index([userId])
+  @@index([docType])
+  @@index([status])
+  @@index([createdAt])
+}

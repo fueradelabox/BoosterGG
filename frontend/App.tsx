@@ -30,6 +30,7 @@ const RouteOptimizerPage = lazy(() => import('./pages/RouteOptimizerPage')); // 
 const PredictiveAnalyticsPage = lazy(() => import('./pages/PredictiveAnalyticsPage')); // Booster 2.0
 const AnalyticsAssistantPage = lazy(() => import('./pages/AnalyticsAssistantPage')); // AAaaS
 const ContractCopilotPage = lazy(() => import('./pages/ContractCopilotPage')); // Contract Copilot
+const DocuBoosterPage = lazy(() => import('./pages/DocuBoosterPage')); // DocuBooster
 const FleetPage = lazy(() => import('./pages/FleetPage')); // Carrier-specific
 // Shipper workflow
 const CreateShipmentRequestPage = lazy(() => import('./pages/CreateShipmentRequestPage'));
@@ -84,6 +85,7 @@ const App: React.FC = () => {
                         <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
                         <Route path="/analytics-assistant" element={<AnalyticsAssistantPage />} />
                         <Route path="/contracts" element={<ContractCopilotPage />} />
+                        <Route path="/documents-ai" element={<DocuBoosterPage />} />
                         <Route path="/fleet" element={<FleetPage />} />
                         {/* Shipper Workflow */}
                         <Route path="/create-request" element={<CreateShipmentRequestPage />} />

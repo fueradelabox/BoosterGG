@@ -133,6 +133,10 @@ app.use('/api/assistant/ops', businessRateLimiter, opsAssistantRoutes);
 import contractRoutes from './routes/contract.routes.js';
 app.use('/api/contracts', globalRateLimiter, contractRoutes);
 
+// DocuBooster (Épica 1 — Automated Document Processing)
+import documentProcessorRoutes from './routes/document-processor.routes.js';
+app.use('/api/documents', globalRateLimiter, documentProcessorRoutes);
+
 // BoosterTrust Module Routes
 import trustRoutes from './routes/trust.routes.js';
 app.use('/api/trust', globalRateLimiter, trustRoutes);
