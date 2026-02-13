@@ -29,6 +29,7 @@ import geminiRoutes from './routes/gemini.routes.js';
 import monitoringRoutes from './routes/monitoring.routes.js';
 import mapsRoutes from './routes/maps.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
+import analyticsNlqRoutes from './routes/analytics-nlq.routes.js';
 import certificateRoutes from './routes/certificates.routes.js';
 import routesV2Routes from './routes/routes-v2.routes.js';
 import { metricsMiddleware } from './config/monitoring.js';
@@ -103,6 +104,7 @@ app.use('/api/gemini', businessRateLimiter, geminiRoutes);
 app.use('/api/monitoring', monitoringRoutes);
 app.use('/api/maps', businessRateLimiter, mapsRoutes);
 app.use('/api/analytics', statsRateLimiter, analyticsRoutes);
+app.use('/api/analytics', businessRateLimiter, analyticsNlqRoutes); // AAaaS NLQ
 app.use('/api/routes', businessRateLimiter, routesV2Routes); // Routes API v2 (Eco-friendly)
 
 // BoosterFEX Module Routes

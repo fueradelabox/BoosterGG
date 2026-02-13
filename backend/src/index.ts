@@ -39,6 +39,7 @@ app.listen(PORT, () => {
     console.log(`   POST /api/maps/directions`);
     console.log(`   POST /api/maps/geocode`);
     console.log(`   GET  /api/analytics/status`);
+    console.log(`   POST /api/analytics/query          (AAaaS NLQ)`);
 });
 
 // Force reload trigger 2

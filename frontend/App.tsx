@@ -28,6 +28,7 @@ const SmartMatchingPage = lazy(() => import('./pages/SmartMatchingPage')); // Bo
 const CarbonDashboardPage = lazy(() => import('./pages/CarbonDashboardPage')); // Booster 2.0
 const RouteOptimizerPage = lazy(() => import('./pages/RouteOptimizerPage')); // Booster 2.0
 const PredictiveAnalyticsPage = lazy(() => import('./pages/PredictiveAnalyticsPage')); // Booster 2.0
+const AnalyticsAssistantPage = lazy(() => import('./pages/AnalyticsAssistantPage')); // AAaaS
 const FleetPage = lazy(() => import('./pages/FleetPage')); // Carrier-specific
 // Shipper workflow
 const CreateShipmentRequestPage = lazy(() => import('./pages/CreateShipmentRequestPage'));
@@ -80,6 +81,7 @@ const App: React.FC = () => {
                         <Route path="/carbon" element={<CarbonDashboardPage />} />
                         <Route path="/routes" element={<RouteOptimizerPage />} />
                         <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
+                        <Route path="/analytics-assistant" element={<AnalyticsAssistantPage />} />
                         <Route path="/fleet" element={<FleetPage />} />
                         {/* Shipper Workflow */}
                         <Route path="/create-request" element={<CreateShipmentRequestPage />} />
