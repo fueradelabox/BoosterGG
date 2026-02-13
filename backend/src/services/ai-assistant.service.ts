@@ -8,13 +8,11 @@ import { GoogleGenAI, GenerateContentResponse, Content, FileState } from "@googl
 import { PrismaClient } from '@prisma/client';
 import * as carbonService from './carbon.service.js';
 import { orderService } from './order.service.js';
+import { sessionStore } from './session-store.service.js';
 
 const prisma = new PrismaClient();
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const ai = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null;
-
-// In-memory session store (use Redis in production)
-const sessionStore = new Map<string, Content[]>();
 
 const SYSTEM_INSTRUCTION = `You are Booster AI, an intelligent logistics assistant for the Booster 2.0 platform.
 
@@ -57,9 +55,9 @@ export const aiAssistantService = {
             throw new Error('Gemini API not configured');
         }
 
-        // Get or create session history
-        const sessionKey = `${userId}:${sessionId}`;
-        let history = sessionStore.get(sessionKey) || [];
+        // Get or create session history (Redis-backed)
+        const sessionKey = `ai:${userId}:${sessionId}`;
+        let history = await sessionStore.get(sessionKey);
 
         // Build user content (text + optional image)
         const userParts: { text?: string; inlineData?: { mimeType: string; data: string } }[] = [];
@@ -109,7 +107,7 @@ export const aiAssistantService = {
             }
 
             // Store updated history
-            sessionStore.set(sessionKey, history);
+            await sessionStore.set(sessionKey, history);
 
             return {
                 message: responseText,
@@ -210,8 +208,8 @@ export const aiAssistantService = {
     /**
      * Clear session history
      */
-    clearSession(userId: string, sessionId: string): void {
-        const sessionKey = `${userId}:${sessionId}`;
-        sessionStore.delete(sessionKey);
+    async clearSession(userId: string, sessionId: string): Promise<void> {
+        const sessionKey = `ai:${userId}:${sessionId}`;
+        await sessionStore.delete(sessionKey);
     },
 };

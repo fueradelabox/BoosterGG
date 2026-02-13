@@ -8,14 +8,12 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
 import { GoogleGenAI, Content, FunctionCall, Type } from '@google/genai';
 import { operationsTools, operationsToolDeclarations } from '../services/operations-assistant.service.js';
+import { sessionStore } from '../services/session-store.service.js';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const ai = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null;
-
-// In-memory session store (would use Redis in full production)
-const opsSessionStore = new Map<string, Content[]>();
 
 const OPS_SYSTEM_PROMPT = `Eres el Asistente de Operaciones de Booster 2.0 — una plataforma de logística inteligente.
 
@@ -73,8 +71,8 @@ export const operationsAssistantController = {
             const userRole = req.user.role || 'Shipper';
             const sessionKey = `ops:${userId}:${sessionId}`;
 
-            // Get or create session history
-            let history = opsSessionStore.get(sessionKey) || [];
+            // Get or create session history (Redis-backed)
+            let history = await sessionStore.get(sessionKey);
 
             // Add user message
             history.push({
@@ -174,7 +172,7 @@ export const operationsAssistantController = {
                 history = history.slice(-60);
             }
 
-            opsSessionStore.set(sessionKey, history);
+            await sessionStore.set(sessionKey, history);
 
             const processingTime = ((Date.now() - startTime) / 1000).toFixed(1);
 
@@ -256,7 +254,7 @@ export const operationsAssistantController = {
             }
 
             const sessionKey = `ops:${req.user.userId}:${req.params.sessionId}`;
-            opsSessionStore.delete(sessionKey);
+            await sessionStore.delete(sessionKey);
             res.json({ success: true, message: 'Sesión limpiada' });
         } catch (error) {
             res.status(500).json({ success: false, message: 'Error' });
