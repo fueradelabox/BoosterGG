@@ -39,6 +39,8 @@ export const NAV_ITEMS = [
   { name: 'Contratos', path: '/contracts', icon: 'ClipboardTextIcon', description: 'Copiloto de gestión contractual IA.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
   { name: 'Documentos IA', path: '/documents-ai', icon: 'FilePdfIcon', description: 'Extracción automática de documentos.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
   { name: 'CarbonVault', path: '/carbon-vault', icon: 'LockIcon', description: 'Certificación inmutable de carbono.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  { name: 'Integraciones', path: '/integrations', icon: 'LinkIcon', description: 'Conecta con AIM, Rubik y Starlink.', allowedRoles: ['Admin'], isNew: true },
+  { name: 'Simulador', path: '/simulator', icon: 'LightningIcon', description: 'What-if: rutas, flota, demanda.', allowedRoles: ['Admin', 'Shipper'], isNew: true },
 
   // Comunes
   { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },

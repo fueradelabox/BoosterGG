@@ -44,6 +44,7 @@ model User {
   serviceOffers     ServiceOffer[]   @relation("CarrierOffers")
   assignedServices  ServiceRequest[] @relation("AssignedDriver")
   notifications     Notification[]
+  integrations      IntegrationConfig[]
   
   // BoosterFMS Orders
   shipperOrders     Order[]          @relation("ShipperOrders")
@@ -1389,6 +1390,7 @@ model ContractAnalysis {
 
 enum DocumentProcessingStatus {
   PENDING
+  QUEUED
   PROCESSING
   COMPLETED
   FAILED
@@ -1440,4 +1442,48 @@ model ExtractedDocument {
   @@index([docType])
   @@index([status])
   @@index([createdAt])
+}
+// BOOSTER 2.0 - External Integrations
+// ============================================
+
+model IntegrationConfig {
+  id          String   @id @default(uuid())
+  
+  // Owner
+  companyId   String
+  company     User     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  // Configuration
+  type        IntegrationType
+  name        String
+  endpoint    String
+  apiKey      String?
+  apiSecret   String?
+  config      Json?    // Custom config (field mappings, webhooks, etc)
+  
+  // State
+  status      IntegrationStatus @default(INACTIVE)
+  lastSyncAt  DateTime?
+  errorMessage String?
+  errorCount  Int      @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, type]) // One integration per type per company
+  @@index([companyId])
+}
+
+enum IntegrationType {
+  AIM       // Terminal Operation System
+  RUBIK     // Warehouse Management System
+  STARLINK  // IoT Connectivity
+  OTHER
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  INACTIVE
+  ERROR
+  SYNCING
 }

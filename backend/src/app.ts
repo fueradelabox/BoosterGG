@@ -141,6 +141,14 @@ app.use('/api/documents', globalRateLimiter, documentProcessorRoutes);
 import carbonVaultRoutes from './routes/carbon-vault.routes.js';
 app.use('/api/carbon-vault', globalRateLimiter, carbonVaultRoutes);
 
+// Integrations (Épica 5 — External Systems)
+import integrationRoutes from './routes/integration.routes.js';
+app.use('/api/integrations', globalRateLimiter, integrationRoutes);
+
+// Digital Twin Simulator
+import simulationRoutes from './routes/simulation.routes.js';
+app.use('/api/simulator', globalRateLimiter, simulationRoutes);
+
 // BoosterTrust Module Routes
 import trustRoutes from './routes/trust.routes.js';
 app.use('/api/trust', globalRateLimiter, trustRoutes);

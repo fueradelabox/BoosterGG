@@ -32,6 +32,8 @@ const AnalyticsAssistantPage = lazy(() => import('./pages/AnalyticsAssistantPage
 const ContractCopilotPage = lazy(() => import('./pages/ContractCopilotPage')); // Contract Copilot
 const DocuBoosterPage = lazy(() => import('./pages/DocuBoosterPage')); // DocuBooster
 const CarbonVaultPage = lazy(() => import('./pages/CarbonVaultPage')); // CarbonVault
+const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage')); // Integrations
+const SimulatorPage = lazy(() => import('./pages/SimulatorPage')); // Digital Twin Simulator
 const FleetPage = lazy(() => import('./pages/FleetPage')); // Carrier-specific
 // Shipper workflow
 const CreateShipmentRequestPage = lazy(() => import('./pages/CreateShipmentRequestPage'));
@@ -88,6 +90,8 @@ const App: React.FC = () => {
                         <Route path="/contracts" element={<ContractCopilotPage />} />
                         <Route path="/documents-ai" element={<DocuBoosterPage />} />
                         <Route path="/carbon-vault" element={<CarbonVaultPage />} />
+                        <Route path="/integrations" element={<IntegrationsPage />} />
+                        <Route path="/simulator" element={<SimulatorPage />} />
                         <Route path="/fleet" element={<FleetPage />} />
                         {/* Shipper Workflow */}
                         <Route path="/create-request" element={<CreateShipmentRequestPage />} />

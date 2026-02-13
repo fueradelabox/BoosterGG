@@ -23,6 +23,7 @@ router.get('/processed/stats', documentProcessorController.getStats);
 
 // Single document operations
 router.get('/processed/:id', documentProcessorController.getDocument);
+router.get('/processed/:id/status', documentProcessorController.getDocumentStatus);
 router.put('/processed/:id/validate', documentProcessorController.validateDocument);
 router.delete('/processed/:id', documentProcessorController.deleteDocument);
 

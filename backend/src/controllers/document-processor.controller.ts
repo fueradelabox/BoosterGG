@@ -7,12 +7,14 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
 import { documentProcessorService } from '../services/document-processor.service.js';
+import { getDocumentStatus } from '../services/document-worker.service.js';
 
 export const documentProcessorController = {
 
     /**
      * POST /api/documents/process
-     * Upload and process a document with AI
+     * Enqueue a document for async AI processing.
+     * Returns 202 Accepted with the document ID for polling.
      */
     async processDocument(req: AuthRequest, res: Response): Promise<void> {
         try {
@@ -31,17 +33,42 @@ export const documentProcessorController = {
                 return;
             }
 
-            const result = await documentProcessorService.processDocument(
+            const result = await documentProcessorService.enqueueDocument(
                 { originalFileName, docType, fileBase64, mimeType, fileSizeBytes },
                 req.user.userId
             );
 
-            res.status(201).json({ success: true, data: result });
+            res.status(202).json({
+                success: true,
+                message: 'Documento encolado para procesamiento',
+                data: { id: result.id, status: result.status },
+            });
         } catch (error) {
-            console.error('Document processing error:', error);
+            console.error('Document enqueue error:', error);
             res.status(500).json({
                 success: false,
-                message: error instanceof Error ? error.message : 'Error procesando documento',
+                message: error instanceof Error ? error.message : 'Error encolando documento',
+            });
+        }
+    },
+
+    /**
+     * GET /api/documents/processed/:id/status
+     * Poll the processing status of a document.
+     */
+    async getDocumentStatus(req: AuthRequest, res: Response): Promise<void> {
+        try {
+            if (!req.user) {
+                res.status(401).json({ success: false, message: 'Unauthorized' });
+                return;
+            }
+
+            const status = await getDocumentStatus(req.params.id, req.user.userId);
+            res.json({ success: true, data: status });
+        } catch (error) {
+            res.status(404).json({
+                success: false,
+                message: error instanceof Error ? error.message : 'No encontrado',
             });
         }
     },
