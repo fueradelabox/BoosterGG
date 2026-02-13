@@ -42,6 +42,8 @@ app.listen(PORT, () => {
     console.log(`   POST /api/analytics/query          (AAaaS NLQ)`);
     console.log(`   POST /api/assistant/ops/chat       (Ops Assistant)`);
     console.log(`   GET  /api/assistant/ops/quick-status`);
+    console.log(`   GET  /api/contracts                (Contract Copilot)`);
+    console.log(`   POST /api/contracts/:id/analyze    (AI Analysis)`);
 });
 
 // Force reload trigger 2

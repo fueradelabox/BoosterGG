@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import {
   HouseIcon, PackageIconPhosphor, TruckIconPhosphor, BellIcon, ChartLineIcon, GearIcon, ClosePhosphorIcon, DashboardIcon, SignOutIcon, UserCircleIcon,
   // Booster 2.0 Icons
-  LinkIcon, LeafIcon, RouteIcon, BrainIcon
+  LinkIcon, LeafIcon, RouteIcon, BrainIcon, ClipboardTextIcon
 } from './icons';
 
 interface SidebarProps {
@@ -28,6 +28,7 @@ const iconMap: { [key: string]: React.FC<React.SVGProps<SVGSVGElement>> } = {
   LeafIcon,
   RouteIcon,
   BrainIcon,
+  ClipboardTextIcon,
 };
 
 const Sidebar: React.FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen }) => {

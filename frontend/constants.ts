@@ -36,6 +36,7 @@ export const NAV_ITEMS = [
   { name: 'Rutas IA', path: '/routes', icon: 'RouteIcon', description: 'Optimización de rutas con IA.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
   { name: 'Predicciones', path: '/predictions', icon: 'BrainIcon', description: 'Analytics predictivo ML.', allowedRoles: ['Admin'], isNew: true },
   { name: 'Asistente IA', path: '/analytics-assistant', icon: 'BrainIcon', description: 'Consulta tus datos con lenguaje natural.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+  { name: 'Contratos', path: '/contracts', icon: 'ClipboardTextIcon', description: 'Copiloto de gestión contractual IA.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
 
   // Comunes
   { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },

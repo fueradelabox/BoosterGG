@@ -1258,3 +1258,127 @@ model UserBadge {
   @@index([userId])
   @@index([badgeType])
 }
+
+// ============================================
+// BOOSTER LEGAL - Contract Management
+// ============================================
+
+enum ContractStatus {
+  DRAFT           // Contract being drafted
+  ACTIVE          // Currently active
+  EXPIRED         // Past end date
+  TERMINATED      // Terminated early
+}
+
+enum ContractType {
+  TRANSPORT_SERVICE   // Standard transport service agreement
+  FREIGHT_FORWARD     // Freight forwarding contract
+  WAREHOUSE           // Warehouse/storage agreement
+  MULTIMODAL          // Multimodal transport contract
+}
+
+enum ClauseType {
+  SLA               // Service Level Agreement
+  PENALTY           // Penalty / fine clauses
+  INSURANCE         // Insurance requirements
+  LIABILITY         // Liability and indemnification
+  TERMINATION       // Termination conditions
+  FORCE_MAJEURE     // Force majeure
+  PAYMENT           // Payment terms and conditions
+  CONFIDENTIALITY   // Confidentiality / NDA
+  OTHER             // Other clause types
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Contract {
+  id              String          @id @default(uuid())
+  
+  // Ownership
+  userId          String          // User who uploaded/created
+  
+  // Contract metadata
+  title           String
+  contractType    ContractType
+  status          ContractStatus  @default(DRAFT)
+  
+  // Parties
+  partyA          String          // First party (typically the user's company)
+  partyB          String          // Second party (counterpart)
+  
+  // Dates
+  startDate       DateTime?
+  endDate         DateTime?
+  
+  // Financial
+  totalValue      Float?
+  currency        String          @default("CLP")
+  
+  // Content
+  rawText         String          // Full contract text for AI analysis
+  summary         String?         // AI-generated summary
+  
+  // Relations
+  clauses         ContractClause[]
+  analyses        ContractAnalysis[]
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([contractType])
+  @@index([endDate])
+}
+
+model ContractClause {
+  id              String          @id @default(uuid())
+  contractId      String
+  contract        Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  // Clause details
+  title           String          // e.g., "Cláusula de Penalidad por Atraso"
+  clauseType      ClauseType
+  content         String          // Full clause text
+  
+  // Risk assessment
+  riskLevel       RiskLevel       @default(LOW)
+  riskNotes       String?         // Why this risk level
+  
+  // Position in document
+  clauseNumber    Int?            // Clause ordering
+  
+  createdAt       DateTime        @default(now())
+  
+  @@index([contractId])
+  @@index([clauseType])
+  @@index([riskLevel])
+}
+
+model ContractAnalysis {
+  id              String          @id @default(uuid())
+  contractId      String
+  contract        Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  // Overall risk score
+  overallRiskScore Float          // 0-100 (0 = safe, 100 = critical)
+  overallRiskLevel RiskLevel
+  
+  // AI Analysis results (stored as JSON for flexibility)
+  findings        Json            // Array of { clause, risk, description, recommendation }
+  recommendations Json            // Array of { priority, action, rationale }
+  
+  // Metadata
+  modelUsed       String          @default("gemini-2.5-flash")
+  analysisTimeMs  Int             // How long the analysis took
+  
+  createdAt       DateTime        @default(now())
+  
+  @@index([contractId])
+  @@index([overallRiskLevel])
+}

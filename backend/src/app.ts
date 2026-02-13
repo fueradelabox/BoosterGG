@@ -129,6 +129,10 @@ app.use('/api/ai', businessRateLimiter, aiRoutes);
 import opsAssistantRoutes from './routes/operations-assistant.routes.js';
 app.use('/api/assistant/ops', businessRateLimiter, opsAssistantRoutes);
 
+// Contract Copilot (Hito 3 — Contract Management)
+import contractRoutes from './routes/contract.routes.js';
+app.use('/api/contracts', globalRateLimiter, contractRoutes);
+
 // BoosterTrust Module Routes
 import trustRoutes from './routes/trust.routes.js';
 app.use('/api/trust', globalRateLimiter, trustRoutes);
