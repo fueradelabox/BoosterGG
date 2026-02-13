@@ -137,6 +137,10 @@ app.use('/api/contracts', globalRateLimiter, contractRoutes);
 import documentProcessorRoutes from './routes/document-processor.routes.js';
 app.use('/api/documents', globalRateLimiter, documentProcessorRoutes);
 
+// CarbonVault (Épica 4 — Immutable Carbon Certification)
+import carbonVaultRoutes from './routes/carbon-vault.routes.js';
+app.use('/api/carbon-vault', globalRateLimiter, carbonVaultRoutes);
+
 // BoosterTrust Module Routes
 import trustRoutes from './routes/trust.routes.js';
 app.use('/api/trust', globalRateLimiter, trustRoutes);
