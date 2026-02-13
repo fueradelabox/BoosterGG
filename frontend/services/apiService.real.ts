@@ -7,6 +7,7 @@ import {
     Vehicle,
     Shipment,
     Alert,
+    SensorReading,
 } from '../types';
 
 // API Base URL from environment variable
@@ -177,11 +178,15 @@ const getData = async <T>(dataType: 'cargo' | 'vehicles' | 'shipments' | 'alerts
                 break;
             case 'settings':
             case 'blockchain':
-            case 'otherInitiatives':
             case 'esgReports':
             case 'certifications':
                 // These are not yet implemented in backend
                 return { success: true, data: [] as T };
+            case 'otherInitiatives':
+                const res = await fetchWithAuth('/api/sustainability/initiatives');
+                const json = await res.json();
+                if (!res.ok) return { success: false, message: json.message || 'Failed to fetch initiatives' };
+                return json;
             default:
                 return { success: false, message: 'Invalid data type' };
         }
@@ -206,9 +211,25 @@ const updateData = async <T>(dataType: string, updatedData: T): Promise<ApiRespo
     return { success: true, data: updatedData };
 };
 
-const initializeData = (dataType: string, data: any[]) => {
-    // No-op for real backend (data is in PostgreSQL)
-    console.log(`initializeData called for ${dataType}, ignoring (using real backend)`);
+const initializeData = async (dataType: string, data: any[]) => {
+    if (dataType === 'otherInitiatives') {
+        console.log('Seeding initial sustainability initiatives...');
+        for (const item of data) {
+            try {
+                // Use upsert logic handled by backend or just try create
+                // We use the ID from the mock data to ensure consistency
+                await fetchWithAuth(`/api/sustainability/initiatives`, {
+                    method: 'POST',
+                    body: JSON.stringify(item)
+                });
+            } catch (e) {
+                console.error(`Failed to seed initiative ${item.title}:`, e);
+            }
+        }
+    } else {
+        // No-op for other types for now
+        console.log(`initializeData called for ${dataType}, ignoring (using real backend)`);
+    }
 };
 
 const addBlockchainEvent = (eventData: any) => {
@@ -310,6 +331,21 @@ export const apiService = {
     createCargoOffer,
     createServiceRequest,
     acceptQuote,
+
+    // ============================================
+    // BOOSTER 2.0 - Sustainability API
+    // ============================================
+    analyzeSustainabilityInitiative: async (id: string) => {
+        try {
+            const response = await fetchWithAuth(`/api/sustainability/initiatives/${id}/analyze`, {
+                method: 'POST'
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('Analyze initiative error:', error);
+            return { success: false, message: 'Network error analyzing initiative' };
+        }
+    },
 
     // Mark alert as read (persists to backend)
     markAlertAsRead: async (alertId: string): Promise<ApiResponse<Alert>> => {

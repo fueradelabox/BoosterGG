@@ -98,6 +98,42 @@ const AIAnalysisSection: React.FC<{
   </div>
 );
 
+// --- KPI Card Sub-component ---
+const KpiCard: React.FC<{
+  label: string; value: string | number; unit?: string; trend?: 'up' | 'down' | 'neutral';
+  trendLabel?: string; color?: string;
+}> = ({ label, value, unit, trend, trendLabel, color = 'green' }) => (
+  <div className="bg-[#1f2328] border border-[#40474f] rounded-xl p-3 sm:p-4 flex flex-col">
+    <span className="text-xs text-[#a2abb3] mb-1">{label}</span>
+    <span className={`text-xl sm:text-2xl font-bold text-${color}-400`}>
+      {value}{unit && <span className="text-sm font-normal ml-1">{unit}</span>}
+    </span>
+    {trendLabel && (
+      <span className={`text-xs mt-1 ${trend === 'down' ? 'text-green-400' : trend === 'up' ? 'text-red-400' : 'text-blue-400'}`}>
+        {trend === 'down' ? '↓' : trend === 'up' ? '↑' : '→'} {trendLabel}
+      </span>
+    )}
+  </div>
+);
+
+// --- Progress Bar Sub-component ---
+const ProgressBar: React.FC<{
+  label: string; value: number; max: number; color?: string; suffix?: string;
+}> = ({ label, value, max, color = '#22c55e', suffix = '%' }) => {
+  const percentage = Math.min(100, (value / max) * 100);
+  return (
+    <div className="mb-3">
+      <div className="flex justify-between text-xs text-[#a2abb3] mb-1">
+        <span>{label}</span>
+        <span className="text-white font-medium">{value}{suffix} / {max}{suffix}</span>
+      </div>
+      <div className="w-full bg-[#2a2f35] rounded-full h-2.5">
+        <div className="h-2.5 rounded-full transition-all duration-700" style={{ width: `${percentage}%`, backgroundColor: color }} />
+      </div>
+    </div>
+  );
+};
+
 // --- Main Page Component ---
 const AnalyticsPage: React.FC = () => {
   const [isPageLoading, setIsPageLoading] = useState(true);
@@ -105,8 +141,22 @@ const AnalyticsPage: React.FC = () => {
   const [esgReportsList, setEsgReportsList] = useState<EsgReport[]>([]);
   const [certificationsList, setCertificationsList] = useState<Certification[]>([]);
 
+  // AI analysis states for each section
+  const [carbonAI, setCarbonAI] = useState<{ loading: boolean; error: string | null; data: CarbonFootprintAIAnalysis | null }>({ loading: false, error: null, data: null });
+  const [ecoRoutesAI, setEcoRoutesAI] = useState<{ loading: boolean; error: string | null; data: EcoRoutesAIAnalysis | null }>({ loading: false, error: null, data: null });
+  const [backhaulAI, setBackhaulAI] = useState<{ loading: boolean; error: string | null; data: BackhaulAIAnalysis | null }>({ loading: false, error: null, data: null });
+
   // Simulated data for charts and analysis
   const simulatedData = useMemo(() => getGenericSustainabilityData(), []);
+
+  // Derived metrics
+  const totalActualEmissions = useMemo(() => simulatedData.monthlyEmissions.reduce((sum, m) => sum + m.actualCo2eKg, 0), [simulatedData]);
+  const totalBaselineEmissions = useMemo(() => simulatedData.monthlyEmissions.reduce((sum, m) => sum + m.baselineCo2eKg, 0), [simulatedData]);
+  const emissionsSavedKg = totalBaselineEmissions - totalActualEmissions;
+  const emissionsSavedPercent = ((emissionsSavedKg / totalBaselineEmissions) * 100).toFixed(1);
+  const ecoRoutePercent = ((simulatedData.ecoOptimizedTrips / simulatedData.totalTrips) * 100).toFixed(0);
+  const backhaulCo2SavedKg = useMemo(() => simulatedData.backhaulsFacilitated * simulatedData.avgEmptyLegKmPerBackhaul * simulatedData.co2ePerKmStandardKg, [simulatedData]);
+  const emptyKmAvoided = simulatedData.backhaulsFacilitated * simulatedData.avgEmptyLegKmPerBackhaul;
 
   useEffect(() => {
     const loadData = async () => {
@@ -131,6 +181,63 @@ const AnalyticsPage: React.FC = () => {
     loadData();
   }, []);
 
+  // --- AI Analysis Handlers ---
+  const handleCarbonAIAnalysis = useCallback(async () => {
+    setCarbonAI({ loading: true, error: null, data: null });
+    try {
+      const prompt = `Analiza la huella de carbono de una plataforma logística chilena con los siguientes datos mensuales (Ene-Jun):
+      Emisiones reales vs baseline: ${JSON.stringify(simulatedData.monthlyEmissions)}.
+      Total ahorrado: ${emissionsSavedKg.toFixed(0)} kg CO₂e (${emissionsSavedPercent}%).
+      Promedio plataforma: ${simulatedData.platform_co2PerKm_kg} kg CO₂/km.
+      Benchmark industria: ${INDUSTRY_BENCHMARKS.CARRIER.co2PerKm_kg} kg CO₂/km.
+      Responde estrictamente en formato JSON: {"trends_observed": "string con tendencias clave", "optimization_impact_summary": "string con resumen del impacto de optimización", "reduction_strategies": ["string con 3-4 estrategias concretas de reducción adicional"]}`;
+      const result = await geminiService.generateText(prompt, { responseMimeType: "application/json" });
+      const parsed = geminiService.parseJsonFromGeminiResponse<CarbonFootprintAIAnalysis>(result);
+      if (!parsed) throw new Error("Formato de respuesta de IA inválido.");
+      setCarbonAI({ loading: false, error: null, data: parsed });
+    } catch (err) {
+      setCarbonAI({ loading: false, error: err instanceof Error ? err.message : DEFAULT_ERROR_MESSAGE, data: null });
+    }
+  }, [simulatedData, emissionsSavedKg, emissionsSavedPercent]);
+
+  const handleEcoRoutesAIAnalysis = useCallback(async () => {
+    setEcoRoutesAI({ loading: true, error: null, data: null });
+    try {
+      const prompt = `Analiza el impacto de las rutas eco-eficientes en una operación logística chilena:
+      Total viajes: ${simulatedData.totalTrips}. Viajes eco-optimizados: ${simulatedData.ecoOptimizedTrips} (${ecoRoutePercent}%).
+      Ahorro combustible por eco-rutas: ${simulatedData.fuelSavedByEcoRoutesPercent}%.
+      Factor carga promedio plataforma: ${simulatedData.platform_averageLoadFactor_percent}%.
+      Benchmark industria: ${INDUSTRY_BENCHMARKS.CARRIER.averageLoadFactor_percent}%.
+      Responde estrictamente en formato JSON: {"sustainability_impact_summary": "string con análisis detallado del impacto ambiental", "operational_efficiency_summary": "string con análisis de eficiencia operacional y recomendaciones"}`;
+      const result = await geminiService.generateText(prompt, { responseMimeType: "application/json" });
+      const parsed = geminiService.parseJsonFromGeminiResponse<EcoRoutesAIAnalysis>(result);
+      if (!parsed) throw new Error("Formato de respuesta de IA inválido.");
+      setEcoRoutesAI({ loading: false, error: null, data: parsed });
+    } catch (err) {
+      setEcoRoutesAI({ loading: false, error: err instanceof Error ? err.message : DEFAULT_ERROR_MESSAGE, data: null });
+    }
+  }, [simulatedData, ecoRoutePercent]);
+
+  const handleBackhaulAIAnalysis = useCallback(async () => {
+    setBackhaulAI({ loading: true, error: null, data: null });
+    try {
+      const prompt = `Analiza la reducción de viajes en vacío (backhauls) de una plataforma logística chilena:
+      Backhauls facilitados: ${simulatedData.backhaulsFacilitated}.
+      Km en vacío promedio evitados por backhaul: ${simulatedData.avgEmptyLegKmPerBackhaul} km.
+      Total km vacíos evitados: ${emptyKmAvoided.toLocaleString()} km.
+      CO₂e ahorrado: ${backhaulCo2SavedKg.toFixed(0)} kg (${(backhaulCo2SavedKg / 1000).toFixed(1)} toneladas).
+      Porcentaje viajes vacíos plataforma: ${simulatedData.platform_emptyRunPercentage}%.
+      Benchmark industria: ${INDUSTRY_BENCHMARKS.CARRIER.emptyRunPercentage}%.
+      Responde estrictamente en formato JSON: {"co2e_saved_summary": "string con análisis del CO₂ ahorrado y equivalencias", "empty_km_reduced_summary": "string con análisis de km vacíos reducidos", "overall_sustainability_contribution": "string con contribución general a sostenibilidad y recomendaciones"}`;
+      const result = await geminiService.generateText(prompt, { responseMimeType: "application/json" });
+      const parsed = geminiService.parseJsonFromGeminiResponse<BackhaulAIAnalysis>(result);
+      if (!parsed) throw new Error("Formato de respuesta de IA inválido.");
+      setBackhaulAI({ loading: false, error: null, data: parsed });
+    } catch (err) {
+      setBackhaulAI({ loading: false, error: err instanceof Error ? err.message : DEFAULT_ERROR_MESSAGE, data: null });
+    }
+  }, [simulatedData, emptyKmAvoided, backhaulCo2SavedKg]);
+
   // SAFE STATE UPDATE HANDLER for async AI analysis
   const handleInitiativeAnalysis = useCallback(async (initiativeId: string) => {
     const initiative = otherInitiativesList.find(i => i.id === initiativeId);
@@ -139,18 +246,22 @@ const AnalyticsPage: React.FC = () => {
     setOtherInitiativesList(prev => prev.map(i => i.id === initiativeId ? { ...i, isLoadingAI: true, errorAI: null, aiAnalysis: null } : i));
 
     try {
-      const prompt = `Analiza el impacto de la iniciativa de sostenibilidad: "${initiative.title}" con la descripción: "${initiative.description}". Datos clave para el análisis: ${JSON.stringify(initiative.dataForAI)}. Considera beneficios, desafíos y sugiere un próximo paso clave. Responde estrictamente en formato JSON: {"impact_summary": "string", "challenges": ["string"], "next_steps_suggestions": ["string"]}`;
-      const result = await geminiService.generateText(prompt, { responseMimeType: "application/json" });
-      const parsedData = geminiService.parseJsonFromGeminiResponse<OtherInitiativeAIAnalysis>(result);
+      // Use real backend analysis
+      const response = await apiService.analyzeSustainabilityInitiative(initiative.id);
 
-      if (!parsedData) throw new Error("Formato de respuesta de IA inválido.");
+      if (!response.success) {
+        throw new Error(response.message || 'Error al analizar con IA');
+      }
+
+      const parsedData = response.data; // Backend returns the parsed JSON
 
       let updatedList: OtherSustainabilityInitiative[] = [];
       setOtherInitiativesList(currentList => {
         updatedList = currentList.map(i => i.id === initiativeId ? { ...i, aiAnalysis: parsedData, isLoadingAI: false } : i);
         return updatedList;
       });
-      await apiService.updateData('otherInitiatives', updatedList);
+      // specific update not needed as backend is source of truth, but we keep local state update for UI responsiveness
+      // await apiService.updateData('otherInitiatives', updatedList); 
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : DEFAULT_ERROR_MESSAGE;
       let updatedList: OtherSustainabilityInitiative[] = [];
@@ -158,7 +269,6 @@ const AnalyticsPage: React.FC = () => {
         updatedList = currentList.map(i => i.id === initiativeId ? { ...i, errorAI: errorMsg, isLoadingAI: false } : i);
         return updatedList;
       });
-      await apiService.updateData('otherInitiatives', updatedList);
     }
   }, [otherInitiativesList]);
 
@@ -170,28 +280,186 @@ const AnalyticsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 text-[#a2abb3]">
-      {/* Each section can be a component */}
+
+      {/* =============================================
+          1. HUELLA DE CARBONO (PLATAFORMA)
+          ============================================= */}
       <section className={cardBaseStyle}>
         <h2 className={`${sectionTitleStyle} flex items-center`}>
           <LeafIcon className="h-6 w-6 sm:h-7 sm:w-7 mr-2 text-green-400" /> Huella de Carbono (Plataforma)
         </h2>
-        {/* Carbon footprint content */}
+
+        {/* KPI Summary Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <KpiCard label="Emisiones Totales" value={(totalActualEmissions / 1000).toFixed(1)} unit="ton CO₂e" color="white" />
+          <KpiCard label="Ahorro vs Baseline" value={emissionsSavedPercent} unit="%" trend="down" trendLabel={`${(emissionsSavedKg / 1000).toFixed(1)} ton ahorradas`} />
+          <KpiCard label="CO₂/km Plataforma" value={simulatedData.platform_co2PerKm_kg} unit="kg" trend="down" trendLabel={`Industria: ${INDUSTRY_BENCHMARKS.CARRIER.co2PerKm_kg} kg`} />
+          <KpiCard label="Equiv. Árboles/Año" value={Math.round(emissionsSavedKg / 22)} trend="neutral" trendLabel="22 kg CO₂/árbol/año" color="green" />
+        </div>
+
+        {/* Monthly Emissions Chart */}
+        <div className="bg-[#1f2328] border border-[#40474f] rounded-xl p-4 mb-4">
+          <h3 className="text-sm font-semibold text-white mb-3">Emisiones Mensuales: Real vs Baseline (kg CO₂e)</h3>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={simulatedData.monthlyEmissions} barCategoryGap="20%">
+              <CartesianGrid strokeDasharray="3 3" stroke="#40474f" />
+              <XAxis dataKey="month" stroke="#a2abb3" tick={{ fontSize: 12 }} />
+              <YAxis stroke="#a2abb3" tick={{ fontSize: 12 }} />
+              <Tooltip
+                contentStyle={{ backgroundColor: '#1a1f25', border: '1px solid #40474f', borderRadius: '8px', color: '#fff' }}
+                formatter={(value: number, name: string) => [`${value.toLocaleString()} kg`, name === 'baselineCo2eKg' ? 'Baseline' : 'Emisiones Reales']}
+              />
+              <Legend formatter={(value) => value === 'baselineCo2eKg' ? 'Baseline (sin optimizar)' : 'Emisiones Reales'} />
+              <Bar dataKey="baselineCo2eKg" fill="#ef444480" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="actualCo2eKg" fill="#22c55e" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* AI Analysis Button */}
+        <button onClick={handleCarbonAIAnalysis} disabled={carbonAI.loading} className={`${buttonPrimaryStyle} w-full text-xs sm:text-sm`}>
+          {carbonAI.loading ? <LoadingSpinner size={5} /> : <ZapIcon className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />}
+          {carbonAI.loading ? "Analizando tendencias..." : "Analizar Huella con IA"}
+        </button>
+        {(carbonAI.data || carbonAI.error || carbonAI.loading) && (
+          <AIAnalysisSection
+            isLoading={carbonAI.loading} error={carbonAI.error}
+            analysisData={carbonAI.data} title="Análisis IA: Huella de Carbono"
+            dataRenderer={() => carbonAI.data && (
+              <div className="text-xs sm:text-sm space-y-3 text-[#a2abb3]">
+                <p><strong className="text-green-300">Tendencias:</strong> <span className="text-white">{carbonAI.data.trends_observed}</span></p>
+                <p><strong className="text-green-300">Impacto Optimización:</strong> <span className="text-white">{carbonAI.data.optimization_impact_summary}</span></p>
+                <div>
+                  <strong className="text-green-300">Estrategias de Reducción:</strong>
+                  <ul className="list-disc list-inside mt-1 space-y-1">
+                    {carbonAI.data.reduction_strategies.map((s, i) => <li key={i} className="text-white">{s}</li>)}
+                  </ul>
+                </div>
+              </div>
+            )}
+          />
+        )}
       </section>
 
+      {/* =============================================
+          2. IMPACTO DE RUTAS ECO-EFICIENTES
+          ============================================= */}
       <section className={cardBaseStyle}>
         <h2 className={`${sectionTitleStyle} flex items-center`}>
           <RouteIcon className="h-6 w-6 sm:h-7 sm:w-7 mr-2 text-blue-400" /> Impacto de Rutas Eco-Eficientes
         </h2>
-        {/* Eco-routes content */}
+
+        {/* KPI Summary */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <KpiCard label="Viajes Totales" value={simulatedData.totalTrips} color="blue" />
+          <KpiCard label="Eco-Optimizados" value={simulatedData.ecoOptimizedTrips} trend="neutral" trendLabel={`${ecoRoutePercent}% del total`} color="blue" />
+          <KpiCard label="Ahorro Combustible" value={simulatedData.fuelSavedByEcoRoutesPercent} unit="%" trend="down" trendLabel="vs rutas estándar" color="green" />
+          <KpiCard label="Factor Carga" value={simulatedData.platform_averageLoadFactor_percent} unit="%" trend="neutral" trendLabel={`Industria: ${INDUSTRY_BENCHMARKS.CARRIER.averageLoadFactor_percent}%`} color="blue" />
+        </div>
+
+        {/* Progress Indicators */}
+        <div className="bg-[#1f2328] border border-[#40474f] rounded-xl p-4 mb-4">
+          <h3 className="text-sm font-semibold text-white mb-3">Métricas de Eco-Eficiencia</h3>
+          <ProgressBar label="Viajes Eco-Optimizados" value={simulatedData.ecoOptimizedTrips} max={simulatedData.totalTrips} color="#3b82f6" suffix=" viajes" />
+          <ProgressBar label="Factor de Carga" value={simulatedData.platform_averageLoadFactor_percent} max={100} color="#22c55e" />
+          <ProgressBar label="Entrega a Tiempo" value={simulatedData.platform_onTimeDelivery_percent} max={100} color="#a855f7" />
+
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="text-center p-3 bg-[#1a1f25] rounded-lg border border-blue-500/20">
+              <p className="text-xs text-[#a2abb3]">CO₂/ton·km Plataforma</p>
+              <p className="text-lg font-bold text-blue-400">{simulatedData.platform_co2PerTonKm_kg} <span className="text-xs font-normal">kg</span></p>
+              <p className="text-xs text-green-400">↓ {((1 - simulatedData.platform_co2PerTonKm_kg / INDUSTRY_BENCHMARKS.SHIPPER.co2PerTonKm_kg) * 100).toFixed(0)}% mejor que industria</p>
+            </div>
+            <div className="text-center p-3 bg-[#1a1f25] rounded-lg border border-green-500/20">
+              <p className="text-xs text-[#a2abb3]">Litros Combustible Ahorrados</p>
+              <p className="text-lg font-bold text-green-400">~{Math.round(simulatedData.ecoOptimizedTrips * 3.5).toLocaleString()} <span className="text-xs font-normal">L</span></p>
+              <p className="text-xs text-[#a2abb3]">Estimado basado en rutas optimizadas</p>
+            </div>
+          </div>
+        </div>
+
+        {/* AI Analysis Button */}
+        <button onClick={handleEcoRoutesAIAnalysis} disabled={ecoRoutesAI.loading} className={`${buttonPrimaryStyle} bg-blue-600 hover:bg-blue-700 w-full text-xs sm:text-sm`}>
+          {ecoRoutesAI.loading ? <LoadingSpinner size={5} /> : <ZapIcon className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />}
+          {ecoRoutesAI.loading ? "Analizando eficiencia..." : "Analizar Impacto Eco-Rutas con IA"}
+        </button>
+        {(ecoRoutesAI.data || ecoRoutesAI.error || ecoRoutesAI.loading) && (
+          <AIAnalysisSection
+            isLoading={ecoRoutesAI.loading} error={ecoRoutesAI.error}
+            analysisData={ecoRoutesAI.data} title="Análisis IA: Rutas Eco-Eficientes"
+            dataRenderer={() => ecoRoutesAI.data && (
+              <div className="text-xs sm:text-sm space-y-3 text-[#a2abb3]">
+                <p><strong className="text-blue-300">Impacto Ambiental:</strong> <span className="text-white">{ecoRoutesAI.data.sustainability_impact_summary}</span></p>
+                <p><strong className="text-blue-300">Eficiencia Operacional:</strong> <span className="text-white">{ecoRoutesAI.data.operational_efficiency_summary}</span></p>
+              </div>
+            )}
+          />
+        )}
       </section>
 
+      {/* =============================================
+          3. REDUCCIÓN DE VIAJES EN VACÍO (BACKHAULS)
+          ============================================= */}
       <section className={cardBaseStyle}>
         <h2 className={`${sectionTitleStyle} flex items-center`}>
           <PackageIconPhosphor className="h-6 w-6 sm:h-7 sm:w-7 mr-2 text-purple-400" /> Reducción de Viajes en Vacío (Backhauls)
         </h2>
-        {/* Backhauls content */}
+
+        {/* KPI Summary */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <KpiCard label="Backhauls Facilitados" value={simulatedData.backhaulsFacilitated} color="purple" />
+          <KpiCard label="Km Vacíos Evitados" value={emptyKmAvoided.toLocaleString()} trend="down" trendLabel={`${simulatedData.avgEmptyLegKmPerBackhaul} km/backhaul`} color="purple" />
+          <KpiCard label="CO₂e Ahorrado" value={(backhaulCo2SavedKg / 1000).toFixed(1)} unit="ton" trend="down" trendLabel="Por eliminación de vacíos" color="green" />
+          <KpiCard label="% Viajes Vacíos" value={simulatedData.platform_emptyRunPercentage} unit="%" trend="down" trendLabel={`Industria: ${INDUSTRY_BENCHMARKS.CARRIER.emptyRunPercentage}%`} color="purple" />
+        </div>
+
+        {/* Detailed Metrics */}
+        <div className="bg-[#1f2328] border border-[#40474f] rounded-xl p-4 mb-4">
+          <h3 className="text-sm font-semibold text-white mb-3">Desglose de Impacto</h3>
+          <ProgressBar label="Viajes Vacíos vs Industria" value={simulatedData.platform_emptyRunPercentage} max={INDUSTRY_BENCHMARKS.CARRIER.emptyRunPercentage} color="#a855f7" />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+            <div className="text-center p-3 bg-[#1a1f25] rounded-lg border border-purple-500/20">
+              <p className="text-xs text-[#a2abb3] mb-1">Ahorro vs Industria</p>
+              <p className="text-2xl font-bold text-purple-400">{INDUSTRY_BENCHMARKS.CARRIER.emptyRunPercentage - simulatedData.platform_emptyRunPercentage}%</p>
+              <p className="text-xs text-green-400">Menos viajes vacíos</p>
+            </div>
+            <div className="text-center p-3 bg-[#1a1f25] rounded-lg border border-green-500/20">
+              <p className="text-xs text-[#a2abb3] mb-1">Equivalencia Ecológica</p>
+              <p className="text-2xl font-bold text-green-400">{Math.round(backhaulCo2SavedKg / 22)}</p>
+              <p className="text-xs text-[#a2abb3]">Árboles equivalentes/año</p>
+            </div>
+            <div className="text-center p-3 bg-[#1a1f25] rounded-lg border border-blue-500/20">
+              <p className="text-xs text-[#a2abb3] mb-1">Diesel Ahorrado</p>
+              <p className="text-2xl font-bold text-blue-400">{Math.round(emptyKmAvoided * 0.35).toLocaleString()}</p>
+              <p className="text-xs text-[#a2abb3]">Litros estimados</p>
+            </div>
+          </div>
+        </div>
+
+        {/* AI Analysis Button */}
+        <button onClick={handleBackhaulAIAnalysis} disabled={backhaulAI.loading} className={`${buttonPrimaryStyle} bg-purple-600 hover:bg-purple-700 w-full text-xs sm:text-sm`}>
+          {backhaulAI.loading ? <LoadingSpinner size={5} /> : <ZapIcon className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />}
+          {backhaulAI.loading ? "Analizando backhauls..." : "Analizar Reducción de Vacíos con IA"}
+        </button>
+        {(backhaulAI.data || backhaulAI.error || backhaulAI.loading) && (
+          <AIAnalysisSection
+            isLoading={backhaulAI.loading} error={backhaulAI.error}
+            analysisData={backhaulAI.data} title="Análisis IA: Backhauls y Viajes en Vacío"
+            dataRenderer={() => backhaulAI.data && (
+              <div className="text-xs sm:text-sm space-y-3 text-[#a2abb3]">
+                <p><strong className="text-purple-300">CO₂ Ahorrado:</strong> <span className="text-white">{backhaulAI.data.co2e_saved_summary}</span></p>
+                <p><strong className="text-purple-300">Km Vacíos Reducidos:</strong> <span className="text-white">{backhaulAI.data.empty_km_reduced_summary}</span></p>
+                <p><strong className="text-purple-300">Contribución Sostenibilidad:</strong> <span className="text-white">{backhaulAI.data.overall_sustainability_contribution}</span></p>
+              </div>
+            )}
+          />
+        )}
       </section>
 
+      {/* =============================================
+          4. OTRAS INICIATIVAS DE SOSTENIBILIDAD
+          ============================================= */}
       <section className={cardBaseStyle}>
         <h2 className={`${sectionTitleStyle} flex items-center`}>
           <LeafIcon className="h-6 w-6 sm:h-7 sm:w-7 mr-2 text-teal-400" /> Otras Iniciativas de Sostenibilidad

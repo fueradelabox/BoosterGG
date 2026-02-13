@@ -1,0 +1,121 @@
+<html><head><style>body{font-family:Helvetica,Arial,sans-serif;max-width:800px;margin:40px auto;padding:20px;line-height:1.6;color:#333} h1,h2,h3{color:#2c3e50;margin-top:1.5em;margin-bottom:0.5em} h1{border-bottom:2px solid #eee;padding-bottom:10px} pre{background:#f8f9fa;padding:15px;border-radius:5px;overflow-x:auto;border:1px solid #e9ecef} code{font-family:Consolas,Monaco,'Courier New',monospace;background:#f8f9fa;padding:2px 4px;border-radius:3px;color:#e83e8c} table{width:100%;border-collapse:collapse;margin:20px 0} th,td{border:1px solid #dee2e6;padding:12px;text-align:left} th{background:#f8f9fa} li{margin-bottom:5px}</style></head><body>
+<h1>Guía de Integración: Teltonika FMC130 en Booster 2.0</h1>
+<h2>1. Introducción</h2>
+<p>El presente documento detalla la investigación técnica y propuesta de integración para los dispositivos GPS <b>Teltonika FMC130</b> dentro de la plataforma <b>Booster 2.0</b>. El objetivo es establecer un canal de comunicación seguro, escalable y nativo en Google Cloud Platform (GCP) para la recepción de telemetría.</p>
+<h2>2. Objetivos</h2>
+<p>1.  Definir los protocolos de comunicación compatibles con el Teltonika FMC130.</p>
+<p>2.  Proponer una arquitectura de ingestión en GCP alineada con las reglas de "GCP Native".</p>
+<p>3.  Establecer los pasos de configuración necesarios en el dispositivo y la nube.</p>
+<h2>3. Desarrollo Técnico</h2>
+<h3>3.1 Especificaciones del Dispositivo</h3>
+<p>El <b>Teltonika FMC130</b> es un terminal de rastreo avanzado 4G LTE Cat 1 con fallback a 2G.</p>
+<ul>
+<li>  <b>Conectividad:</b> GSM/GPRS/LTE.</li>
+<li>  <b>Protocolos de Transporte:</b> TCP/IP, UDP/IP.</li>
+<li>  <b>Protocolos de Datos:</b> Codec 8, Codec 8 Extended, Codec 16 (Binarios).</li>
+<li>  <b>Capacidades HTTP:</b> Dispositivos con firmware reciente (versión <b>03.25.XX</b> en adelante) soportan el envío de datos ("Data Sending") a través de <b>HTTP POST</b> en formato JSON o binario, simplificando la integración con arquitecturas Serverless.</li>
+</ul>
+<h3>3.2 Estrategias de Integración</h3>
+<p>Se proponen dos estrategias, priorizando la arquitectura Serverless si el dispositivo lo permite.</p>
+<h4>Estrategia A: Ingestión HTTP (Serverless/Nativa) - **Recomendada**</h4>
+<p>Esta estrategia aprovecha la capacidad del FMC130 de enviar datos vía HTTP POST, eliminando la necesidad de servidores intermedios de conexión persistente.</p>
+<ul>
+<li>  <b>Flujo:</b> FMC130 -> Cloud Load Balancer (o directo a URL) -> <b>Cloud Run</b> (Endpoint `/api/telemetry/teltonika`)</li>
+<li>  <b>Ventajas:</b></li>
+<li>  Escalado a cero (Cost-efficiency).</li>
+<li>  Menor complejidad operativa (Sin gestión de instancias VM).</li>
+<li>  Integración directa con el Backend existente en Cloud Run.</li>
+<li>  <b>Requisitos:</b></li>
+<li>  Firmware compatible en FMC130.</li>
+<li>  Configuración de "Web Server" en Teltonika Configurator.</li>
+</ul>
+<h4>Estrategia B: Ingestión TCP (Legacy/Universal)</h4>
+<p>Si el dispositivo no soporta HTTP o se requiere menor consumo de datos (byte-level), se utiliza un listener TCP intermedio.</p>
+<ul>
+<li>  <b>Flujo:</b> FMC130 -> Network Load Balancer (TCP) -> <b>Compute Engine (MIG)</b> (TCP Listener/Parser) -> <b>Pub/Sub</b> -> <b>Cloud Run</b> (Worker).</li>
+<li>  <b>Ventajas:</b></li>
+<li>  Universal (funciona con cualquier firmware y protocolo Codec 8 nativo).</li>
+<li>  Menor consumo de datos móviles (Protocolo binario eficiente).</li>
+<li>  <b>Desventajas:</b></li>
+<li>  Mayor costo fijo (VMs encendidas 24/7).</li>
+<li>  Mayor carga operativa (Mantenimiento de SO, parches).</li>
+</ul>
+<h3>3.3 Configuración del Dispositivo (Teltonika Configurator)</h3>
+<p>Para la <b>Estrategia A (Recomendada)</b>:</p>
+<p>1.  <b>GPRS Settings:</b></p>
+<ul>
+<li>  Configurar APN, Usuario y Password según el proveedor SIM.</li>
+</ul>
+<p>2.  <b>Server Settings:</b></p>
+<ul>
+<li>  <b>Domain:</b> URL del endpoint de Booster (ej. `booster-backend...run.app` o IP del LB). *Nota: Teltonika suele requerir IP directa si no resuelve DNS complejos, validar según versión.*</li>
+<li>  <b>Port:</b> 80 o 443.</li>
+<li>  <b>Protocol:</b> TCP (el transporte subyacente de HTTP).</li>
+</ul>
+<p>3.  <b>Data Sending / Web Data Sending:</b></p>
+<ul>
+<li>  Activar el modo de envío HTTP/Web.</li>
+<li>  <b>URL:</b> Endpoint específico (ej. `/api/v1/hooks/teltonika`).</li>
+<li>  <b>Format:</b> JSON (si disponible y deseado) o Codec 8 en el body.</li>
+</ul>
+<h3>3.4 Parsing de Datos (Codec 8)</h3>
+<p>Si se recibe la data en formato crudo (Codec 8), el backend debe implementar un parser.</p>
+<p>Estructura básica de un paquete Codec 8:</p>
+<ul>
+<li>  <b>Preamble:</b> 4 ceros (`0x00000000`)</li>
+<li>  <b>Data Length:</b> 4 bytes</li>
+<li>  <b>Codec ID:</b> 1 byte (`0x08`)</li>
+<li>  <b>Number of Data:</b> 1 byte</li>
+<li>  <b>AVL Data:</b> (Timestamp, Priority, GPS Element, IO Elements)</li>
+<li>  <b>CRC16:</b> 4 bytes</li>
+</ul>
+<p>Existen librerías Open Source en Node.js (ej. `gps-tracking`, `teltonika-parser`) que facilitan esto.</p>
+<h3>3.5 Detalles del Protocolo Informático (Nivel TCP/IP)</h3>
+<p>Desde el punto de vista informático, la comunicación se realiza mediante <b>Sockets TCP/IP</b>. El dispositivo actúa como <b>Cliente</b> y el servidor (Booster) como <b>Servidor</b>.</p>
+<h4>Flujo de Comunicación (Handshake & Data)</h4>
+<p>1.  <b>Establecimiento de Conexión (Socket Open):</b></p>
+<ul>
+<li>  El dispositivo inicia una conexión TCP al `IP:Puerto` del servidor.</li>
+</ul>
+<p>2.  <b>Autenticación (IMEI):</b></p>
+<ul>
+<li>  Inmediatamente tras conectar, el dispositivo envía su <b>IMEI</b> (Identificador único).</li>
+<li>  <b>Formato:</b> `[2 bytes: longitud IMEI] + [N bytes: IMEI (ASCII)]`.</li>
+<li>  <b>Ejemplo Hex:</b> `00 0F 33 35 38 31 35 35 31 30 30 30 31 32 33` (Longitud 15, IMEI 3581551000123).</li>
+</ul>
+<p>3.  <b>Confirmación de Servidor (IMEI ACK):</b></p>
+<ul>
+<li>  El servidor valida el IMEI y <b>DEBE</b> responder con un byte `0x01` si acepta la conexión, o `0x00` para rechazarla.</li>
+<li>  Si no recibe `0x01`, el dispositivo cierra la conexión.</li>
+</ul>
+<p>4.  <b>Envío de Datos (Payload - Codec 8):</b></p>
+<ul>
+<li>  El dispositivo envía un paquete binario (Big-Endian).</li>
+<li>  <b>Estructura del Paquete:</b></li>
+<li>  <b>Preamble (4 bytes):</b> `00 00 00 00` (Inicio de trama).</li>
+<li>  <b>Data Length (4 bytes):</b> Longitud del payload de datos.</li>
+<li>  <b>Codec ID (1 byte):</b> `08` (Codec 8 de Teltonika).</li>
+<li>  <b>Number of Data 1 (1 byte):</b> Cantidad de registros en el paquete.</li>
+<li>  <b>AVL Data:</b> Bloque con Timestamp, GPS, IO Elements.</li>
+<li>  <b>Number of Data 2 (1 byte):</b> Repite la cantidad de registros (verificación).</li>
+<li>  <b>CRC-16 (4 bytes):</b> Checksum para validar integridad.</li>
+</ul>
+<p>5.  <b>Confirmación de Datos (Data ACK):</b></p>
+<ul>
+<li>  El servidor procesa los datos y <b>DEBE</b> responder con un entero de 4 bytes indicando la <b>cantidad de registros recibidos</b>.</li>
+<li>  <b>Ejemplo:</b> Si el dispositivo envió 5 registros, el servidor responde `00 00 00 05`.</li>
+<li>  *Nota Informática:* Si el servidor no responde o responde incorrectamente, el dispositivo <b>no borrará</b> los datos de su memoria interna y reintentará el envío, consumiendo más datos y batería.</li>
+</ul>
+<p>6.  <b>Cierre:</b></p>
+<ul>
+<li>  El dispositivo puede mantener la conexión abierta (Keep-Alive) o cerrar y reconectar según su configuración.</li>
+</ul>
+<h2>4. Conclusiones y Recomendaciones</h2>
+<p>1.  <b>Priorizar Estrategia HTTP:</b> Se recomienda actualizar el firmware de los dispositivos FMC130 a la última versión y configurar el envío vía HTTP POST. Esto permite conectar los dispositivos directamente a <b>Cloud Run</b>, alineándose con la política "Production Ready" y minimizando costos operativos.</p>
+<p>2.  <b>Seguridad:</b> Utilizar HTTPS si el dispositivo lo soporta (validar gestión de certificados en el dispositivo). Si no, usar una VPN o restringir IPs en el Cloud Armor/Firewall.</p>
+<p>3.  <b>Infraestructura:</b> Si se opta por TCP, desplegar un <b>Compute Engine (e2-micro)</b> como piloto de ingestión, escalando posteriormente a un Managed Instance Group.</p>
+<h2>5. Próximos Pasos</h2>
+<p>1.  Validar versión de firmware de los dispositivos FMC130 disponibles.</p>
+<p>2.  Crear un endpoint de prueba en Cloud Run (`POST /api/webhooks/teltonika`) que loggee el payload recibido.</p>
+<p>3.  Configurar un dispositivo físico apuntando a este endpoint para validar conectividad.</p>
+</body></html>

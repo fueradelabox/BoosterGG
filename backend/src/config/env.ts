@@ -23,11 +23,15 @@ const envSchema = z.object({
     PUBSUB_PROJECT_ID: z.string().default('booster-2-0'),
     PUBSUB_TOPIC_TELEMETRY: z.string().default('booster-telemetry'),
     PUBSUB_EMULATOR_HOST: z.string().optional(), // For local/CI if needed
+    // IoT
+    TELTONIKA_WEBHOOK_SECRET: z.string().optional().default('booster-teltonika-secret-2026'),
+
     // BigQuery ESG Analytics
     BIGQUERY_PROJECT_ID: z.string().optional(),
     BIGQUERY_DATASET: z.string().optional().default('booster_esg_analytics'),
     BIGQUERY_LOCATION: z.string().optional().default('us-central1'),
 });
+
 
 const parsedEnv = envSchema.safeParse(process.env);
 

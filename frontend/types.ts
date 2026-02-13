@@ -67,6 +67,19 @@ export interface EmissionData {
   date: string;
 }
 
+export interface SensorReading {
+  id?: string;
+  temperature?: number;
+  humidity?: number;
+  latitude?: number;
+  longitude?: number;
+  timestamp?: string;
+  deviceId?: string;
+  type?: 'Temperature' | 'Humidity' | 'GPS' | 'Door' | 'Vibration';
+  value?: number;
+  unit?: string;
+}
+
 // Updated UserProfile
 export interface UserPreferences {
   language: 'es' | 'en';

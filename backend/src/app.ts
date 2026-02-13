@@ -145,6 +145,14 @@ app.use('/api/carbon-vault', globalRateLimiter, carbonVaultRoutes);
 import integrationRoutes from './routes/integration.routes.js';
 app.use('/api/integrations', globalRateLimiter, integrationRoutes);
 
+// Sustainability & ESG (Phase 5)
+import sustainabilityRoutes from './routes/sustainability.routes.js';
+app.use('/api/sustainability', globalRateLimiter, sustainabilityRoutes);
+
+// Webhooks (IoT & External Services)
+import webhookRoutes from './routes/webhook.routes.js';
+app.use('/api/webhooks', webhookRoutes); // No auth, specific rate limits applied in controller if needed
+
 // Digital Twin Simulator
 import simulationRoutes from './routes/simulation.routes.js';
 app.use('/api/simulator', globalRateLimiter, simulationRoutes);

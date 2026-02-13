@@ -1487,3 +1487,44 @@ enum IntegrationStatus {
   ERROR
   SYNCING
 }
+// ============================================
+// BOOSTER 2.0 - Sustainability & ESG AI Models (Phase 5)
+// ============================================
+
+model SustainabilityInitiative {
+  id              String   @id @default(uuid())
+  title           String
+  description     String
+  type            String   @default("INITIATIVE") // INITIATIVE, KPI, CERTIFICATION
+  
+  // AI Data & Analysis
+  dataForAI       Json     // Key metrics/context for the AI
+  aiAnalysis      Json?    // Cached Gemini result
+  
+  // Status
+  isActive        Boolean  @default(true)
+  
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  @@index([type])
+}
+
+model ESGReport {
+  id              String   @id @default(uuid())
+  title           String
+  type            String   // 'ESG Annual Report', 'Carbon Disclosure', etc.
+  year            Int
+  publicationDate DateTime
+  
+  summaryDescription String?
+  documentUrl     String?
+  
+  // AI Analysis
+  aiAnalysis      Json?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([year])
+}
