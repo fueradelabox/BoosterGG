@@ -1,6 +1,6 @@
 
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
@@ -13,6 +13,7 @@ import ToastContainer from './components/ToastContainer';
 import { QueryProvider } from './providers/QueryProvider';
 import MapsErrorHandler from './components/MapsErrorHandler';
 import { I18nProvider } from './contexts/I18nContext';
+import { IOSInstallPrompt } from './components/pwa/IOSInstallPrompt';
 
 // Lazy load all pages for code splitting
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -55,6 +56,7 @@ const BoosterOperatorDashboard = lazy(() => import('./pages/BoosterOperatorDashb
 
 
 const App: React.FC = () => {
+  const location = useLocation();
   return (
     <ErrorBoundary>
       <QueryProvider>
@@ -64,8 +66,9 @@ const App: React.FC = () => {
               <ToastProvider>
                 <ToastContainer />
                 <MapsErrorHandler />
+                <IOSInstallPrompt />
                 <Suspense fallback={<LoadingSpinner />}>
-                  <Routes>
+                  <Routes location={location} key={location.pathname}>
                     {/* Public routes that don't use the main layout */}
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
