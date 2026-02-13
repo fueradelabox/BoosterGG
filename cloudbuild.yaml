@@ -50,7 +50,7 @@ steps:
       - '--set-env-vars'
       - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry,REDIS_HOST=10.131.223.227,REDIS_PORT=6379'
       - '--set-secrets'
-      - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest'
+      - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,TELTONIKA_WEBHOOK_SECRET=teltonika-webhook-secret:latest'
     id: 'deploy-backend'
     waitFor: ['push-backend']
 
@@ -216,4 +216,6 @@ availableSecrets:
   secretManager:
   - versionName: projects/$PROJECT_ID/secrets/google-maps-api-key/versions/latest
     env: 'GOOGLE_MAPS_API_KEY'
+  - versionName: projects/$PROJECT_ID/secrets/teltonika-webhook-secret/versions/latest
+    env: 'TELTONIKA_WEBHOOK_SECRET'
 
