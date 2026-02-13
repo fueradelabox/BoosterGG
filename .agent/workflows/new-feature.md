@@ -125,6 +125,13 @@ description: Workflow completo para implementar una nueva feature end-to-end
     git push origin HEAD
     ```
 
+    > ⚠️ Si el push falla por memoria, ejecutar workflow `/post-sprint-push`.
+    
+    **Verificar** que el SHA local coincida con el remoto:
+    ```bash
+    git log --oneline -1 && git ls-remote origin HEAD | cut -c1-7
+    ```
+
 1. **Crear Pull Request**
 
     Abrir PR en GitHub con:
