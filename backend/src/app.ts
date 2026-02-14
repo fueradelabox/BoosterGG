@@ -33,6 +33,7 @@ import analyticsNlqRoutes from './routes/analytics-nlq.routes.js';
 import certificateRoutes from './routes/certificates.routes.js';
 import routesV2Routes from './routes/routes-v2.routes.js';
 import { metricsMiddleware } from './config/monitoring.js';
+import { cloudTraceMiddleware, cloudMonitoringMiddleware } from './config/gcp-operations.js';
 
 const app = express();
 
@@ -64,6 +65,10 @@ app.use(express.urlencoded({ extended: true }));
 
 // Metrics middleware (before routes)
 app.use(metricsMiddleware);
+
+// GCP Cloud Operations: Distributed Tracing + Custom Metrics
+app.use(cloudTraceMiddleware);
+app.use(cloudMonitoringMiddleware);
 
 // Swagger API Documentation
 setupSwagger(app);

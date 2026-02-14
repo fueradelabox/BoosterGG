@@ -11,6 +11,13 @@ import {
     getPrometheusMetrics,
     checkAlertThresholds,
 } from '../config/monitoring.js';
+import {
+    getCloudMetrics,
+    getRecentTraces,
+    evaluateAlerts,
+    ALERT_POLICIES,
+    getMonitoringDashboardConfig,
+} from '../config/gcp-operations.js';
 
 const router = Router();
 
@@ -134,6 +141,120 @@ router.get('/alerts', (_req: Request, res: Response) => {
         success: true,
         alertCount: alerts.length,
         alerts,
+    });
+});
+
+// ============================================
+// GCP CLOUD OPERATIONS ENDPOINTS
+// ============================================
+
+/**
+ * @swagger
+ * /api/monitoring/apm:
+ *   get:
+ *     summary: GCP APM metrics (Cloud Trace + Cloud Monitoring)
+ *     tags: [Monitoring]
+ *     responses:
+ *       200:
+ *         description: Full APM metrics including p99 latency, error rate, Redis health
+ */
+router.get('/apm', (_req: Request, res: Response) => {
+    const metrics = getCloudMetrics();
+    res.json({
+        success: true,
+        data: metrics,
+    });
+});
+
+/**
+ * @swagger
+ * /api/monitoring/traces:
+ *   get:
+ *     summary: Recent distributed traces
+ *     tags: [Monitoring]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *     responses:
+ *       200:
+ *         description: Recent trace spans
+ */
+router.get('/traces', (req: Request, res: Response) => {
+    const limit = parseInt(req.query.limit as string) || 20;
+    const traces = getRecentTraces(limit);
+    res.json({
+        success: true,
+        count: traces.length,
+        data: traces,
+    });
+});
+
+/**
+ * @swagger
+ * /api/monitoring/alerts/evaluate:
+ *   get:
+ *     summary: Evaluate all alert policies against current metrics
+ *     tags: [Monitoring]
+ *     responses:
+ *       200:
+ *         description: Alert evaluation results
+ */
+router.get('/alerts/evaluate', (_req: Request, res: Response) => {
+    const results = evaluateAlerts();
+    const triggered = results.filter(r => r.triggered);
+    res.json({
+        success: true,
+        totalPolicies: results.length,
+        triggeredCount: triggered.length,
+        status: triggered.length > 0 ? 'ALERTING' : 'OK',
+        alerts: results.map(r => ({
+            name: r.policy.displayName,
+            severity: r.policy.severity,
+            currentValue: Math.round(r.currentValue * 100) / 100,
+            threshold: r.policy.condition.threshold,
+            comparison: r.policy.condition.comparison,
+            triggered: r.triggered,
+        })),
+    });
+});
+
+/**
+ * @swagger
+ * /api/monitoring/alerts/policies:
+ *   get:
+ *     summary: List all configured alert policies
+ *     tags: [Monitoring]
+ *     responses:
+ *       200:
+ *         description: Alert policy configurations
+ */
+router.get('/alerts/policies', (_req: Request, res: Response) => {
+    res.json({
+        success: true,
+        count: ALERT_POLICIES.length,
+        policies: ALERT_POLICIES,
+    });
+});
+
+/**
+ * @swagger
+ * /api/monitoring/dashboard/config:
+ *   get:
+ *     summary: GCP Cloud Monitoring dashboard configuration JSON
+ *     tags: [Monitoring]
+ *     responses:
+ *       200:
+ *         description: Dashboard config ready for gcloud monitoring dashboards create
+ */
+router.get('/dashboard/config', (_req: Request, res: Response) => {
+    const config = getMonitoringDashboardConfig();
+    res.json({
+        success: true,
+        usage: 'gcloud monitoring dashboards create --config-from-file=<this-json>',
+        data: config,
     });
 });
 
