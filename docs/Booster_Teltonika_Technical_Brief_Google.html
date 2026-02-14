@@ -1,0 +1,1084 @@
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe Técnico: Integración IoT Booster 2.0 × Teltonika</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #1557b0;
+            --text: #202124;
+            --text-secondary: #5f6368;
+            --bg: #ffffff;
+            --bg-code: #f8f9fa;
+            --border: #dadce0;
+            --accent-green: #0d904f;
+            --accent-red: #d93025;
+            --accent-yellow: #f9ab00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 48px 40px;
+            line-height: 1.7;
+            color: var(--text);
+            background: var(--bg);
+            font-size: 14px;
+        }
+
+        /* Header */
+        .doc-header {
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 24px;
+            margin-bottom: 32px;
+        }
+
+        .doc-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        .doc-header .subtitle {
+            font-size: 15px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .doc-meta {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 4px 16px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .doc-meta strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* Headings */
+        h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            margin-top: 40px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin-top: 28px;
+            margin-bottom: 12px;
+        }
+
+        h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        /* Paragraphs */
+        p {
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0 24px;
+            font-size: 13px;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            text-align: left;
+            padding: 10px 14px;
+            border: 1px solid var(--primary-dark);
+        }
+
+        td {
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f9fb;
+        }
+
+        tr:hover {
+            background: #e8f0fe;
+        }
+
+        /* Code */
+        code {
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            background: var(--bg-code);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            color: #d93025;
+            border: 1px solid #e8eaed;
+        }
+
+        pre {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 16px 0 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            border: 1px solid #313244;
+        }
+
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            border: none;
+            font-size: inherit;
+        }
+
+        /* Lists */
+        ul,
+        ol {
+            margin: 8px 0 16px 24px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        /* Blockquote / Callout */
+        blockquote {
+            border-left: 4px solid var(--accent-yellow);
+            background: #fef7e0;
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 0 6px 6px 0;
+            font-size: 13px;
+        }
+
+        blockquote strong {
+            color: var(--accent-red);
+        }
+
+        /* Separator */
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 32px 0;
+        }
+
+        /* Bold highlight */
+        strong {
+            font-weight: 600;
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        /* Footer */
+        .doc-footer {
+            margin-top: 48px;
+            padding-top: 16px;
+            border-top: 2px solid var(--primary);
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                padding: 20px;
+                font-size: 11px;
+            }
+
+            pre {
+                font-size: 10px;
+                padding: 12px;
+            }
+
+            h2 {
+                page-break-after: avoid;
+            }
+
+            table {
+                page-break-inside: avoid;
+            }
+
+            .no-print {
+                display: none;
+            }
+        }
+
+        /* Architecture diagram special */
+        .arch-diagram {
+            background: #f0f4f9;
+            border: 1px solid #c2d4ee;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0 24px;
+            overflow-x: auto;
+        }
+
+        .arch-diagram pre {
+            background: transparent;
+            color: var(--text);
+            border: none;
+            padding: 0;
+            margin: 0;
+            font-size: 11.5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="doc-header">
+        <h1>Informe Técnico: Integración IoT Booster 2.0 × Teltonika</h1>
+        <div class="subtitle">Arquitectura de Telemetría IoT — Teltonika FMC130 sobre Google Cloud Platform</div>
+        <div class="doc-meta">
+            <strong>Para:</strong> <span>Equipo de Desarrollo de Google Cloud</span>
+            <strong>De:</strong> <span>Felipe Vicencio, Product Owner — Booster 2.0</span>
+            <strong>Fecha:</strong> <span>14 de Febrero, 2026</span>
+            <strong>Asunto:</strong> <span>Integración de Telemetría Vehicular en Tiempo Real sobre GCP</span>
+        </div>
+    </div>
+
+    <h2>1. Resumen Ejecutivo</h2>
+    <p><b>Booster 2.0</b> es una plataforma de logística inteligente de grado comercial que opera 100% sobre <b>Google
+            Cloud Platform</b> (<code>southamerica-west1</code> — Santiago, Chile). La plataforma conecta generadores de
+        carga con transportistas, optimiza rutas mediante Gemini AI, rastrea envíos en tiempo real y certifica huellas
+        de carbono bajo el GLEC Framework.</p>
+    <p>Este documento describe cómo Booster 2.0 <strong>ingesta, procesa y almacena telemetría vehicular en tiempo
+            real</strong> proveniente de dispositivos GPS <b>Teltonika FMC130</b>, y cómo estos datos alimentan nuestros
+        motores de IA y sostenibilidad.</p>
+
+    <hr>
+
+    <h2>2. Arquitectura General del Sistema</h2>
+
+    <div class="arch-diagram">
+        <pre>
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        CAPA FÍSICA (Flota Vehicular)                         │
+│                                                                              │
+│   ┌─────────────┐    ┌──────────────┐     ┌───────────────────┐             │
+│   │ Teltonika   │    │ Teltonika    │     │ Teltonika EYE     │             │
+│   │ FMC130      │◄──►│ LV-CAN200   │     │ Sensores BLE      │             │
+│   │ (GPS/4G)    │    │ (Bus CAN)   │     │ (Temp/Humedad)    │             │
+│   └──────┬──────┘    └──────────────┘     └───────────────────┘             │
+│          │ HTTP POST (JSON) / 4G LTE                                        │
+│          │ Cada 10-30 segundos                                               │
+└──────────┼──────────────────────────────────────────────────────────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                   GOOGLE CLOUD PLATFORM (southamerica-west1)                 │
+│                                                                              │
+│   ┌─────────────────┐      ┌───────────────────────────────────────┐        │
+│   │  Cloud Armor     │      │  Cloud Run — Backend API              │        │
+│   │  (Filtro IP)     │─────►│  POST /api/webhooks/teltonika         │        │
+│   │  (Rate Limiting) │      │  ┌─────────────────────────────────┐  │        │
+│   └─────────────────┘      │  │ 1. Auth por Token (Sec. Manager)│  │        │
+│                             │  │ 2. Validación Zod               │  │        │
+│                             │  │ 3. Parsing del Payload          │  │        │
+│                             │  └────────────┬────────────────────┘  │        │
+│                             └───────────────┼──────────────────────┘        │
+│                                             │                                │
+│                          ┌──────────────────┼──────────────────┐            │
+│                          ▼                  ▼                  ▼            │
+│                ┌──────────────┐   ┌──────────────┐   ┌──────────────┐       │
+│                │ Cloud SQL    │   │ Pub/Sub      │   │ Memorystore  │       │
+│                │ (PostgreSQL) │   │ (Tópico      │   │ (Redis)      │       │
+│                │ — OLTP —     │   │  Telemetría) │   │ Rate Limit + │       │
+│                │ SensorReading│   │              │   │ Token Cache  │       │
+│                │ CarbonRecord │   └──────┬───────┘   └──────────────┘       │
+│                │ Vehicle      │          │                                    │
+│                └──────────────┘          ▼                                    │
+│                                ┌──────────────────┐                          │
+│                                │ Cloud Run Worker  │                          │
+│                                │ (Proceso Asíncrono)│                         │
+│                                │ → Insert BigQuery │                          │
+│                                │ → Motor Alertas   │                          │
+│                                │ → Cálc. Carbono   │                          │
+│                                └────────┬─────────┘                          │
+│                                         ▼                                    │
+│                                ┌──────────────────┐                          │
+│                                │ BigQuery          │                          │
+│                                │ (Histórico OLAP)  │                          │
+│                                │ + Entrenamiento ML│                          │
+│                                │ + Auditoría ESG   │                          │
+│                                └──────────────────┘                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+</pre>
+    </div>
+
+    <hr>
+
+    <h2>3. Especificaciones del Dispositivo — Teltonika FMC130</h2>
+
+    <table>
+        <tr>
+            <th>Atributo</th>
+            <th>Detalle</th>
+        </tr>
+        <tr>
+            <td><b>Modelo</b></td>
+            <td>Teltonika FMC130</td>
+        </tr>
+        <tr>
+            <td><b>Conectividad</b></td>
+            <td>4G LTE Cat 1 (fallback 2G GSM/GPRS)</td>
+        </tr>
+        <tr>
+            <td><b>Protocolos de Transporte</b></td>
+            <td>TCP/IP, UDP/IP, <b>HTTP POST</b> (fw ≥ 03.25.XX)</td>
+        </tr>
+        <tr>
+            <td><b>Protocolos de Datos</b></td>
+            <td>Codec 8, Codec 8 Extended, Codec 16 (binario); JSON vía HTTP</td>
+        </tr>
+        <tr>
+            <td><b>GNSS</b></td>
+            <td>GPS, GLONASS, BeiDou, Galileo</td>
+        </tr>
+        <tr>
+            <td><b>Interfaces</b></td>
+            <td>Bluetooth 4.0 LE (EYE Sensors), Bus CAN (vía LV-CAN200), I/O Digital</td>
+        </tr>
+        <tr>
+            <td><b>Firmware Requerido</b></td>
+            <td>≥ 03.25.XX para modo HTTP JSON (<b>recomendado</b>)</td>
+        </tr>
+        <tr>
+            <td><b>Frecuencia de Reporte</b></td>
+            <td>Configurable: 10–30 seg en movimiento, 5 min estacionado</td>
+        </tr>
+    </table>
+
+    <h3>3.1 Hardware Complementario</h3>
+    <table>
+        <tr>
+            <th>Componente</th>
+            <th>Función</th>
+            <th>Modelo de Datos en Booster</th>
+        </tr>
+        <tr>
+            <td><b>LV-CAN200</b></td>
+            <td>Adaptador Bus CAN — lee combustible, RPM, odómetro desde la ECU</td>
+            <td><code>CarbonRecord.fuelConsumed</code></td>
+        </tr>
+        <tr>
+            <td><b>EYE Sensor (BLE)</b></td>
+            <td>Temperatura, Humedad, Movimiento, Magnetómetro (puerta)</td>
+            <td><code>SensorReading</code> (TEMPERATURE, HUMIDITY, DOOR_STATUS, VIBRATION)</td>
+        </tr>
+        <tr>
+            <td><b>Lector iButton</b></td>
+            <td>Identificación de conductor</td>
+            <td><code>Vehicle.driverName</code></td>
+        </tr>
+    </table>
+
+    <hr>
+
+    <h2>4. Protocolo de Comunicación</h2>
+
+    <h3>4.1 Estrategia A — HTTP POST (Recomendada / Producción)</h3>
+    <p>Esta es nuestra <b>estrategia de producción</b>. El FMC130 envía telemetría mediante solicitudes HTTP POST
+        estándar, permitiendo integración directa con Cloud Run sin sockets persistentes.</p>
+
+    <h4>Configuración del Dispositivo (Teltonika Configurator)</h4>
+    <table>
+        <tr>
+            <th>Parámetro</th>
+            <th>Valor</th>
+        </tr>
+        <tr>
+            <td><b>GPRS → APN</b></td>
+            <td>Según proveedor de SIM</td>
+        </tr>
+        <tr>
+            <td><b>Server → Dominio</b></td>
+            <td><code>booster-backend-rzadkfstga-tl.a.run.app</code></td>
+        </tr>
+        <tr>
+            <td><b>Server → Puerto</b></td>
+            <td><code>443</code> (HTTPS)</td>
+        </tr>
+        <tr>
+            <td><b>Server → Protocolo</b></td>
+            <td>TCP</td>
+        </tr>
+        <tr>
+            <td><b>Data Sending → Modo</b></td>
+            <td>HTTP/Web</td>
+        </tr>
+        <tr>
+            <td><b>Data Sending → URL</b></td>
+            <td><code>/api/webhooks/teltonika?token=&lt;TOKEN_DISPOSITIVO&gt;</code></td>
+        </tr>
+        <tr>
+            <td><b>Data Sending → Formato</b></td>
+            <td>JSON</td>
+        </tr>
+        <tr>
+            <td><b>Intervalo de Envío</b></td>
+            <td>10–30 segundos (configurable)</td>
+        </tr>
+    </table>
+
+    <h4>Solicitud HTTP del Dispositivo</h4>
+    <pre><code>POST /api/webhooks/teltonika?token=&lt;TELTONIKA_WEBHOOK_SECRET&gt; HTTP/1.1
+Host: booster-backend-rzadkfstga-tl.a.run.app
+Content-Type: application/json
+
+[
+  {
+    "imei": "358155100012345",
+    "timestamp": 1739548531,
+    "priority": 1,
+    "gps": {
+      "lat": -33.4489,
+      "lon": -70.6693,
+      "alt": 570,
+      "angle": 180,
+      "satellites": 8,
+      "speed": 60
+    },
+    "io": {
+      "239": 1,
+      "80": 15,
+      "21": 5
+    },
+    "event_id": 0
+  }
+]</code></pre>
+
+    <h4>Respuesta del Servidor</h4>
+    <table>
+        <tr>
+            <th>Código HTTP</th>
+            <th>Significado</th>
+            <th>Comportamiento del Dispositivo</th>
+        </tr>
+        <tr>
+            <td><code>200 OK</code></td>
+            <td>Todos los registros aceptados</td>
+            <td>Dispositivo limpia su buffer</td>
+        </tr>
+        <tr>
+            <td><code>401 Unauthorized</code></td>
+            <td>Token inválido</td>
+            <td>Dispositivo reintenta (revisar configuración)</td>
+        </tr>
+        <tr>
+            <td><code>200 Ack with errors</code></td>
+            <td>Error de validación de esquema</td>
+            <td>Dispositivo limpia buffer (evita reintentos infinitos)</td>
+        </tr>
+        <tr>
+            <td><code>500</code></td>
+            <td>Error del servidor</td>
+            <td>Dispositivo reintenta con backoff exponencial</td>
+        </tr>
+    </table>
+
+    <blockquote><strong>Crítico:</strong> El servidor retorna <code>200</code> incluso ante errores de validación de
+        esquema para evitar que el dispositivo agote batería y datos móviles con reintentos infinitos.</blockquote>
+
+    <h3>4.2 Estrategia B — TCP Crudo / Codec 8 (Legacy/Respaldo)</h3>
+    <p>Se utiliza cuando HTTP no está disponible o se requiere eficiencia a nivel de bytes.</p>
+
+    <h4>Flujo de Handshake TCP</h4>
+    <pre><code>1. [Dispositivo → Servidor] Conexión TCP a IP:Puerto
+
+2. [Dispositivo → Servidor] Autenticación IMEI:
+   ┌────────┬─────────────────────────────────┐
+   │ 2 bytes│ N bytes (ASCII)                 │
+   │ Largo  │ IMEI (ej. 358155100012345)      │
+   └────────┴─────────────────────────────────┘
+   Ejemplo Hex: 00 0F 33 35 38 31 35 35 31 30 30 30 31 32 33 34 35
+
+3. [Servidor → Dispositivo] ACK de IMEI:
+   0x01 = Aceptar  |  0x00 = Rechazar
+
+4. [Dispositivo → Servidor] Payload de Datos (Codec 8, Big-Endian):
+   ┌──────────┬───────────┬──────────┬────────────┬──────────┬────────────┬──────────┐
+   │ Preámbulo│ Largo Data│ Codec ID │ N° Registr.│ AVL Data │ N° Registr.│ CRC-16   │
+   │ 4 bytes  │ 4 bytes   │ 1 byte   │ 1 byte     │ Variable │ 1 byte     │ 4 bytes  │
+   │ 00000000 │           │ 0x08     │            │          │ (verific.) │          │
+   └──────────┴───────────┴──────────┴────────────┴──────────┴────────────┴──────────┘
+
+   AVL Data por registro:
+   ┌───────────┬──────────┬─────────────────────────────┬──────────────┐
+   │ Timestamp │ Prioridad│ Elemento GPS                │ Elementos IO │
+   │ 8 bytes   │ 1 byte   │ Lat, Lon, Alt, Ángulo, Sats,│ Event ID,    │
+   │ (ms UTC)  │          │ Velocidad (15 bytes)        │ Conteos IO + │
+   │           │          │                             │ Valores IO   │
+   └───────────┴──────────┴─────────────────────────────┴──────────────┘
+
+5. [Servidor → Dispositivo] ACK de Datos:
+   Entero de 4 bytes = cantidad de registros recibidos
+   Ejemplo: 00 00 00 05 (5 registros confirmados)
+
+6. Conexión: Keep-Alive o Cierre según configuración</code></pre>
+
+    <blockquote><strong>Importante:</strong> Si el servidor no responde correctamente con el ACK, el dispositivo
+        <strong>no eliminará</strong> los datos de su buffer interno y reintentará el envío, consumiendo datos móviles y
+        batería adicional.</blockquote>
+
+    <h4>Arquitectura GCP para TCP (si es necesario)</h4>
+    <pre><code>FMC130 → Network LB (TCP) → Compute Engine (MIG) → Pub/Sub → Cloud Run Worker</code></pre>
+
+    <hr>
+
+    <h2>5. Implementación Backend (Código en Producción)</h2>
+
+    <h3>5.1 Endpoint del Webhook</h3>
+    <p><b>Ruta:</b> <code>POST /api/webhooks/teltonika</code><br>
+        <b>Archivo de Rutas:</b> <code>backend/src/routes/webhook.routes.ts</code><br>
+        <b>Controlador:</b> <code>backend/src/controllers/webhook.controller.ts</code>
+    </p>
+
+    <h4>Pipeline de Seguridad</h4>
+    <pre><code>Solicitud Entrante
+       │
+       ▼
+┌─────────────────────────────┐
+│ 1. Autenticación por Token  │  Parámetro query: ?token=&lt;secreto&gt;
+│    (TELTONIKA_WEBHOOK_SECRET│  Almacenado en GCP Secret Manager
+│     desde Secret Manager)   │
+└──────────────┬──────────────┘
+               │ ✓ Válido
+               ▼
+┌─────────────────────────────┐
+│ 2. Validación Zod           │  Valida: imei, timestamp, 
+│    (Chequeo de tipos en     │  gps{lat,lon,alt,angle,      
+│     tiempo de ejecución)    │  satellites,speed}, io, event_id
+└──────────────┬──────────────┘
+               │ ✓ Válido
+               ▼
+┌─────────────────────────────┐
+│ 3. Log en Cloud Logging     │  Log JSON estructurado con
+│    (Trazabilidad por ID)    │  requestId, IMEI, conteo de registros
+└──────────────┬──────────────┘
+               │
+               ▼
+┌─────────────────────────────┐
+│ 4. Ingesta al Servicio IoT  │  → Tabla SensorReading
+│    + Pub/Sub (asíncrono)    │  → Actualización Shipment en tiempo real
+│                             │  → BigQuery (histórico)
+└─────────────────────────────┘</code></pre>
+
+    <h3>5.2 Esquema de Validación de Datos (Zod)</h3>
+    <pre><code>const teltonikaPayloadSchema = z.array(z.object({
+    imei: z.string(),                    // IMEI del dispositivo (identificador único)
+    timestamp: z.number().or(z.string()),// Epoch Unix o string ISO
+    priority: z.number().optional(),     // 0=Baja, 1=Alta, 2=Pánico
+    gps: z.object({
+        lat: z.number(),                 // Latitud (WGS84)
+        lon: z.number(),                 // Longitud (WGS84)
+        alt: z.number().optional(),      // Altitud (metros)
+        angle: z.number().optional(),    // Rumbo (grados 0-360)
+        satellites: z.number().optional(),// Satélites visibles
+        speed: z.number().optional(),    // Velocidad (km/h)
+    }).optional(),
+    io: z.record(z.any()).optional(),    // Elementos I/O (datos de sensores)
+    event_id: z.number().optional(),     // ID del evento disparador
+}));</code></pre>
+
+    <h3>5.3 Mapeo de Elementos I/O (Teltonika → Modelos de Datos Booster)</h3>
+    <p>El objeto <code>io</code> del payload contiene <b>IDs de elementos AVL I/O de Teltonika</b>. Estos se mapean a
+        los modelos internos de Booster:</p>
+
+    <table>
+        <tr>
+            <th>ID I/O Teltonika</th>
+            <th>Parámetro</th>
+            <th>Modelo Booster</th>
+            <th>Campo Booster</th>
+        </tr>
+        <tr>
+            <td><code>66</code></td>
+            <td>Voltaje Externo (mV)</td>
+            <td><code>Vehicle</code></td>
+            <td>Monitoreo de batería</td>
+        </tr>
+        <tr>
+            <td><code>67</code></td>
+            <td>Voltaje Batería (mV)</td>
+            <td><code>Vehicle</code></td>
+            <td>Salud del dispositivo</td>
+        </tr>
+        <tr>
+            <td><code>68</code></td>
+            <td>Corriente Batería (mA)</td>
+            <td><code>Vehicle</code></td>
+            <td>Salud del dispositivo</td>
+        </tr>
+        <tr>
+            <td><code>69</code></td>
+            <td>Estado GNSS</td>
+            <td><code>SensorReading</code></td>
+            <td>Calidad GPS</td>
+        </tr>
+        <tr>
+            <td><code>80</code></td>
+            <td>Modo de Datos</td>
+            <td>—</td>
+            <td>Estado de conectividad</td>
+        </tr>
+        <tr>
+            <td><code>21</code></td>
+            <td>Señal GSM</td>
+            <td>—</td>
+            <td>Calidad de red</td>
+        </tr>
+        <tr>
+            <td><code>200</code></td>
+            <td>Modo Sleep</td>
+            <td>—</td>
+            <td>Gestión de energía</td>
+        </tr>
+        <tr>
+            <td><code>239</code></td>
+            <td>Ignición</td>
+            <td><code>Shipment</code></td>
+            <td>Seguimiento de movimiento</td>
+        </tr>
+        <tr>
+            <td><code>240</code></td>
+            <td>Movimiento</td>
+            <td><code>SensorReading.LOCATION</code></td>
+            <td>Indicador en movimiento</td>
+        </tr>
+        <tr>
+            <td><code>16</code></td>
+            <td>Odómetro Total</td>
+            <td><code>CarbonRecord.distanceKm</code></td>
+            <td>Seguimiento de distancia</td>
+        </tr>
+        <tr>
+            <td><code>12</code></td>
+            <td>Combustible Usado (GPS)</td>
+            <td><code>CarbonRecord.fuelConsumed</code></td>
+            <td>Cálculo de carbono</td>
+        </tr>
+        <tr>
+            <td><b>BLE Temp</b> (vía EYE)</td>
+            <td>Temperatura</td>
+            <td><code>SensorReading.TEMPERATURE</code></td>
+            <td><code>value</code> (°C)</td>
+        </tr>
+        <tr>
+            <td><b>BLE Humedad</b> (vía EYE)</td>
+            <td>Humedad</td>
+            <td><code>SensorReading.HUMIDITY</code></td>
+            <td><code>value</code> (%)</td>
+        </tr>
+        <tr>
+            <td><b>BLE Imán</b> (vía EYE)</td>
+            <td>Estado de Puerta</td>
+            <td><code>SensorReading.DOOR_STATUS</code></td>
+            <td><code>value</code> (0/1)</td>
+        </tr>
+    </table>
+
+    <h3>5.4 Servicio IoT — Persistencia de Datos</h3>
+    <p>El <code>iotService</code> (<code>backend/src/services/iot.service.ts</code>) se encarga de:</p>
+    <ol>
+        <li><b><code>createReading()</code></b> — Persiste registros individuales de <code>SensorReading</code> en Cloud
+            SQL (PostgreSQL)</li>
+        <li><b><code>createBatchReadings()</code></b> — Inserción en lote para múltiples lecturas por payload</li>
+        <li><b><code>updateShipmentRealTimeData()</code></b> — Actualiza el campo JSON
+            <code>Shipment.realTimeData</code> con la última telemetría: Temperatura, Humedad, Posición GPS, Velocidad,
+            Nivel de vibración, Estado de puerta</li>
+        <li><b><code>getLatestReadingsByType()</code></b> — Consulta para el dashboard en tiempo real de todos los tipos
+            de sensor</li>
+    </ol>
+
+    <hr>
+
+    <h2>6. Modelos de Base de Datos (Prisma/PostgreSQL)</h2>
+
+    <h3>6.1 SensorReading (Lectura de Sensores)</h3>
+    <pre><code>model SensorReading {
+  id          String     @id @default(uuid())
+  timestamp   DateTime   @default(now())
+  shipmentId  String
+  sensorType  SensorType // TEMPERATURE | HUMIDITY | LOCATION | VIBRATION | DOOR_STATUS
+  value       Float
+  unit        String
+  latitude    Float?
+  longitude   Float?
+  deviceId    String?    // IMEI del Teltonika
+  isSimulated Boolean    @default(false) // false = datos de dispositivo real
+  
+  @@index([shipmentId])
+  @@index([sensorType])
+  @@index([timestamp])
+}</code></pre>
+
+    <h3>6.2 CarbonRecord (Registro de Carbono — GLEC Framework)</h3>
+    <pre><code>model CarbonRecord {
+  id              String  @id @default(uuid())
+  shipmentId      String
+  distanceKm      Float           // Desde odómetro Teltonika (IO #16)
+  vehicleType     VehicleType
+  fuelType        FuelType        // DIESEL, ELECTRIC, BIODIESEL, etc.
+  fuelConsumed    Float           // Desde Bus CAN vía LV-CAN200
+  cargoWeightKg   Float
+  emissionsKgCO2e Float           // Calculado: fuelConsumed × emissionFactor
+  emissionFactor  Float           // kgCO2e por ton-km (GLEC V3)
+  methodology     String @default("GLEC_V3")
+  verified        Boolean @default(false)
+}</code></pre>
+
+    <h3>6.3 Vehicle (Registro de Flota)</h3>
+    <pre><code>model Vehicle {
+  id              String @id @default(uuid())
+  type            VehicleType     // TRUCK_LTL | TRUCK_FTL | VAN | REFRIGERATED_TRUCK
+  capacityKg      Float
+  capacityM3      Float
+  currentLocation String          // Actualizado en tiempo real desde GPS
+  availability    VehicleAvailability
+  driverName      String?         // Desde lector iButton/RFID
+}</code></pre>
+
+    <hr>
+
+    <h2>7. Servicios GCP Involucrados</h2>
+
+    <table>
+        <tr>
+            <th>Servicio GCP</th>
+            <th>Rol en la Integración Teltonika</th>
+        </tr>
+        <tr>
+            <td><b>Cloud Run</b> (Backend API)</td>
+            <td>Recibe webhooks HTTP POST de los dispositivos. Stateless, auto-escala.</td>
+        </tr>
+        <tr>
+            <td><b>Cloud Run</b> (Worker)</td>
+            <td>Procesamiento asíncrono: inserción BigQuery, evaluación de alertas, cálculos de carbono.</td>
+        </tr>
+        <tr>
+            <td><b>Cloud SQL</b> (PostgreSQL)</td>
+            <td>Almacenamiento OLTP para <code>SensorReading</code>, <code>CarbonRecord</code>, <code>Vehicle</code>,
+                <code>Shipment</code>.</td>
+        </tr>
+        <tr>
+            <td><b>BigQuery</b></td>
+            <td>Almacenamiento OLAP para telemetría histórica, entrenamiento ML y auditoría ESG.</td>
+        </tr>
+        <tr>
+            <td><b>Pub/Sub</b></td>
+            <td>Broker de eventos entre la ingesta del webhook y los workers asíncronos. Tópico:
+                <code>booster-telemetry</code>.</td>
+        </tr>
+        <tr>
+            <td><b>Secret Manager</b></td>
+            <td>Almacena <code>TELTONIKA_WEBHOOK_SECRET</code> para autenticación de dispositivos.</td>
+        </tr>
+        <tr>
+            <td><b>Memorystore</b> (Redis)</td>
+            <td>Rate limiting y blacklist de tokens. Instancia: <code>booster-redis</code>
+                (<code>10.131.223.227</code>).</td>
+        </tr>
+        <tr>
+            <td><b>Cloud Armor</b></td>
+            <td>Filtrado de IPs y protección DDoS para endpoints de webhook.</td>
+        </tr>
+        <tr>
+            <td><b>Cloud Build</b></td>
+            <td>Pipeline CI/CD. Inyección de secretos definida en <code>cloudbuild.yaml</code>.</td>
+        </tr>
+        <tr>
+            <td><b>Cloud Logging</b></td>
+            <td>Logs JSON estructurados de todo el procesamiento de telemetría.</td>
+        </tr>
+        <tr>
+            <td><b>Cloud Monitoring</b></td>
+            <td>Dashboards de latencia p99, tasas de error y salud de Redis.</td>
+        </tr>
+    </table>
+
+    <hr>
+
+    <h2>8. Modelo de Seguridad</h2>
+
+    <table>
+        <tr>
+            <th>Capa</th>
+            <th>Mecanismo</th>
+        </tr>
+        <tr>
+            <td><b>Transporte</b></td>
+            <td>HTTPS (TLS 1.2+) — forzado por Cloud Run</td>
+        </tr>
+        <tr>
+            <td><b>Autenticación</b></td>
+            <td>Token por dispositivo vía parámetro query (<code>?token=&lt;secreto&gt;</code>), rotado desde Secret
+                Manager</td>
+        </tr>
+        <tr>
+            <td><b>Validación</b></td>
+            <td>Validación de esquema Zod en tiempo de ejecución — rechaza payloads malformados</td>
+        </tr>
+        <tr>
+            <td><b>Rate Limiting</b></td>
+            <td>Limitador de tasa respaldado por Redis por IP/IMEI (ADR-006)</td>
+        </tr>
+        <tr>
+            <td><b>Red</b></td>
+            <td>Reglas de Cloud Armor + VPC Connector (<code>booster-final</code>, rango <code>192.168.10.0/28</code>)
+            </td>
+        </tr>
+        <tr>
+            <td><b>Trazabilidad</b></td>
+            <td>Cada solicitud se registra con UUID, IP e IMEI para análisis forense</td>
+        </tr>
+        <tr>
+            <td><b>Hoja de Ruta</b></td>
+            <td>mTLS (TLS mutuo) para autenticación a nivel de certificado por dispositivo</td>
+        </tr>
+    </table>
+
+    <hr>
+
+    <h2>9. Flujo de Datos — De Extremo a Extremo</h2>
+
+    <div class="arch-diagram">
+        <pre>
+ CAMIÓN                    BORDE GCP              BACKEND               ALMACENAMIENTO       IA / ANALÍTICA
+ ──────                    ─────────              ───────               ──────────────       ──────────────
+
+ FMC130 recolecta:
+ • GPS (lat/lon/velocidad)
+ • CAN (combustible/RPM)    Cloud Run recibe
+ • BLE (temp/humedad)       HTTP POST JSON        Webhook Controller
+ • I/O (ignición/puerta)    ─────────────────►   valida token           Cloud SQL
+                                                 valida esquema   ────► SensorReading     BigQuery
+                                                 parsea elementos IO   CarbonRecord  ────► (histórico)
+                                                                       Actualiza Vehicle
+                                                 Publica Pub/Sub ──────────────────────►  Worker:
+                                                                                         • Motor Alertas
+                                                                                         • Cálc. Carbono
+                                                                                         • Detección Anomalías
+                                                                                         
+                                                                       Dashboard ◄───── Gemini AI:
+                                                                       (React SPA)      • Optimización Rutas
+                                                                                        • Análisis de Riesgo
+                                                                                        • Reportes ESG
+</pre>
+    </div>
+
+    <hr>
+
+    <h2>10. KPIs y SLOs</h2>
+
+    <table>
+        <tr>
+            <th>Métrica</th>
+            <th>Objetivo</th>
+            <th>Medición</th>
+        </tr>
+        <tr>
+            <td><b>Latencia extremo a extremo</b> (dispositivo → dashboard)</td>
+            <td>&lt; 800ms (P95)</td>
+            <td>Cloud Monitoring</td>
+        </tr>
+        <tr>
+            <td><b>Integridad de datos</b></td>
+            <td>0% pérdida tras ingesta en Pub/Sub</td>
+            <td>Garantías de entrega Pub/Sub</td>
+        </tr>
+        <tr>
+            <td><b>Disponibilidad del API</b></td>
+            <td>99.5% uptime</td>
+            <td>SLO de Cloud Run</td>
+        </tr>
+        <tr>
+            <td><b>Frecuencia de telemetría</b></td>
+            <td>10-30 seg en movimiento</td>
+            <td>Configuración del dispositivo</td>
+        </tr>
+        <tr>
+            <td><b>Tasa de validación de esquema</b></td>
+            <td>&gt; 99% payloads válidos</td>
+            <td>Análisis en Cloud Logging</td>
+        </tr>
+    </table>
+
+    <hr>
+
+    <h2>11. Pruebas y Simulación</h2>
+
+    <p>Existe un script de simulación en <code>backend/scripts/simulate_teltonika.sh</code> para desarrollo y pruebas:
+    </p>
+
+    <pre><code># Simular un HTTP POST del Teltonika FMC130 (coordenadas Santiago, Chile)
+curl -X POST "https://booster-backend-rzadkfstga-tl.a.run.app/api/webhooks/teltonika?token=&lt;secreto&gt;" \
+  -H "Content-Type: application/json" \
+  -d '[{
+    "imei": "358155100012345",
+    "timestamp": 1739548531,
+    "priority": 1,
+    "gps": {"lat": -33.4489, "lon": -70.6693, "alt": 570, "angle": 180, "satellites": 8, "speed": 60},
+    "io": {"239": 1, "80": 15, "21": 5},
+    "event_id": 0
+  }]'</code></pre>
+
+    <p>Adicionalmente, la función <code>iotService.simulateReadings()</code> genera datos sintéticos de sensores
+        (temperatura, humedad, GPS, vibración, estado de puerta) para pruebas de extremo a extremo sin hardware físico.
+    </p>
+
+    <hr>
+
+    <h2>12. Próximos Pasos y Puntos de Colaboración</h2>
+
+    <table>
+        <tr>
+            <th>#</th>
+            <th>Acción</th>
+            <th>Responsable</th>
+            <th>Estado</th>
+        </tr>
+        <tr>
+            <td>1</td>
+            <td>Validar versión de firmware FMC130 (soporte HTTP JSON)</td>
+            <td>Booster (Hardware)</td>
+            <td>Pendiente</td>
+        </tr>
+        <tr>
+            <td>2</td>
+            <td>Configurar dispositivo físico apuntando al endpoint Cloud Run</td>
+            <td>Booster (Campo)</td>
+            <td>Pendiente</td>
+        </tr>
+        <tr>
+            <td>3</td>
+            <td>Implementar publicación a Pub/Sub en el webhook controller</td>
+            <td>Booster (Backend)</td>
+            <td>En Código (TODO)</td>
+        </tr>
+        <tr>
+            <td>4</td>
+            <td>Crear sink de BigQuery para datos de telemetría</td>
+            <td>Google / Booster</td>
+            <td>Planificado</td>
+        </tr>
+        <tr>
+            <td>5</td>
+            <td>Implementar mTLS para autenticación de dispositivos</td>
+            <td>Booster (Seguridad)</td>
+            <td>Hoja de Ruta</td>
+        </tr>
+        <tr>
+            <td>6</td>
+            <td>Desplegar reglas de Cloud Armor para endpoint IoT</td>
+            <td>Booster (DevOps)</td>
+            <td>Planificado</td>
+        </tr>
+        <tr>
+            <td>7</td>
+            <td>Escalar a flota de producción (5 → 50 → 200+ unidades)</td>
+            <td>Conjunto</td>
+            <td>Hoja de Ruta Q3-Q4 2026</td>
+        </tr>
+    </table>
+
+    <hr>
+
+    <h2>13. Referencias</h2>
+
+    <table>
+        <tr>
+            <th>Documento</th>
+            <th>Ubicación</th>
+        </tr>
+        <tr>
+            <td>Informe de Análisis de Hardware</td>
+            <td><code>docs/Analisis_Hardware_Booster_2.0.md</code></td>
+        </tr>
+        <tr>
+            <td>Guía de Integración Teltonika FMC130</td>
+            <td><code>docs/manuals/Guia_Integracion_Teltonika_FMC130.md</code></td>
+        </tr>
+        <tr>
+            <td>Controlador de Webhook</td>
+            <td><code>backend/src/controllers/webhook.controller.ts</code></td>
+        </tr>
+        <tr>
+            <td>Rutas de Webhook</td>
+            <td><code>backend/src/routes/webhook.routes.ts</code></td>
+        </tr>
+        <tr>
+            <td>Servicio IoT</td>
+            <td><code>backend/src/services/iot.service.ts</code></td>
+        </tr>
+        <tr>
+            <td>Esquema Prisma</td>
+            <td><code>backend/prisma/schema.prisma</code></td>
+        </tr>
+        <tr>
+            <td>Script de Simulación</td>
+            <td><code>backend/scripts/simulate_teltonika.sh</code></td>
+        </tr>
+        <tr>
+            <td>Configuración Cloud Build</td>
+            <td><code>cloudbuild.yaml</code></td>
+        </tr>
+        <tr>
+            <td>Respuesta al Trusted Advisor</td>
+            <td><code>response_to_advisor.md</code></td>
+        </tr>
+        <tr>
+            <td>Log de Despliegue (13 Feb)</td>
+            <td><code>DEPLOYMENT_LOG_20260213.md</code></td>
+        </tr>
+    </table>
+
+    <div class="doc-footer">
+        <p><b>Booster 2.0</b> — Logística Sostenible, Potenciada por Google Cloud</p>
+    </div>
+
+</body>
+
+</html>

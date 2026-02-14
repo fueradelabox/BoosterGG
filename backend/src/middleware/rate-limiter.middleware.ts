@@ -33,7 +33,7 @@ export const globalRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv,
+    skip: (req) => isTestEnv || req.method === 'OPTIONS',
 });
 
 // Tier 2: Auth Rate Limiter (5 req/15min)
@@ -45,7 +45,7 @@ export const authRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv,
+    skip: (req) => isTestEnv || req.method === 'OPTIONS',
 });
 
 // Tier 3: Business Rate Limiter (20 req/min) - For Gemini & Routes
@@ -57,7 +57,7 @@ export const businessRateLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: getClientIP,
     handler: rateLimitResponse,
-    skip: () => isTestEnv,
+    skip: (req) => isTestEnv || req.method === 'OPTIONS',
 });
 
 export default {

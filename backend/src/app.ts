@@ -55,6 +55,10 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
 }));
 app.use(corsMiddleware);
+
+// Explicit preflight handler — respond immediately to OPTIONS before rate limiters
+app.options('*', corsMiddleware);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
