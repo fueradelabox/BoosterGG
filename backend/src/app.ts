@@ -169,6 +169,14 @@ app.use('/api/users', globalRateLimiter, userRoutes);
 import auditRoutes from './routes/audit.routes.js';
 app.use('/api/audit', globalRateLimiter, auditRoutes);
 
+// Strategic Initiative Routes (Phase: Ecosystem Open)
+import greenFinanceRoutes from './routes/green-finance.routes.js';
+import datalakeRoutes from './routes/datalake.routes.js';
+import aiAgentsRoutes from './routes/ai-agents.routes.js';
+app.use('/api/green-finance', businessRateLimiter, greenFinanceRoutes);
+app.use('/api/datalake', globalRateLimiter, datalakeRoutes);
+app.use('/api/ai-agents', businessRateLimiter, aiAgentsRoutes);
+
 
 // 404 handler
 app.use((_req, res) => {

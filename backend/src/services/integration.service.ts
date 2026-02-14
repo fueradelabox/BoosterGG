@@ -1,7 +1,7 @@
 /**
  * Integration Service
  * 
- * Manages external system integrations (AIM, Rubik, Starlink).
+ * Manages external system integrations (AIM, Rubik, Starlink, Webdox, Entel IoT).
  * Handles configuration, connection testing, and data synchronization.
  */
 
@@ -11,6 +11,9 @@ import { Connector, ConnectorConfig } from './connectors/connector-base.js';
 import { AimConnector } from './connectors/aim.connector.js';
 import { RubikConnector } from './connectors/rubik.connector.js';
 import { StarlinkConnector } from './connectors/starlink.connector.js';
+import { WebdoxConnector } from './connectors/webdox.connector.js';
+import { EntelIoTConnector } from './connectors/entel-iot.connector.js';
+import { FintechConnector } from './connectors/fintech.connector.js';
 
 // Factory for creating connectors
 class ConnectorFactory {
@@ -19,6 +22,9 @@ class ConnectorFactory {
             case 'AIM': return new AimConnector(config);
             case 'RUBIK': return new RubikConnector(config);
             case 'STARLINK': return new StarlinkConnector(config);
+            case 'WEBDOX' as any: return new WebdoxConnector(config);
+            case 'ENTEL_IOT' as any: return new EntelIoTConnector(config);
+            case 'FINTECH' as any: return new FintechConnector(config);
             default: throw new Error(`Unsupported integration type: ${type}`);
         }
     }

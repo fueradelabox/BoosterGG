@@ -53,6 +53,9 @@ const ESGCertifierDashboard = lazy(() => import('./pages/ESGCertifierDashboard')
 const TransportObservatoryPage = lazy(() => import('./pages/TransportObservatoryPage'));
 // Booster Operator (internal)
 const BoosterOperatorDashboard = lazy(() => import('./pages/BoosterOperatorDashboard'));
+// Strategic Initiatives
+const GreenFinancePage = lazy(() => import('./pages/GreenFinancePage'));
+const DataLakeDashboard = lazy(() => import('./pages/DataLakeDashboard'));
 
 
 const App: React.FC = () => {
@@ -113,6 +116,9 @@ const App: React.FC = () => {
                         <Route path="/observatorio" element={<TransportObservatoryPage />} />
                         {/* Booster Operator */}
                         <Route path="/operator" element={<BoosterOperatorDashboard />} />
+                        {/* Strategic Initiatives */}
+                        <Route path="/green-finance" element={<GreenFinancePage />} />
+                        <Route path="/datalake" element={<DataLakeDashboard />} />
                         <Route path="/settings" element={<SettingsPage />} />
 
                         {/* Old path redirects */}
