@@ -4,12 +4,15 @@
  * Provides offline support, caching, and background sync.
  */
 
-const CACHE_NAME = 'booster-v2-cache';
+const CACHE_NAME = 'booster-v3-cache';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
     '/manifest.json',
     '/offline.html',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
+    '/icons/apple-touch-icon.png',
 ];
 
 // Install event - cache static assets
