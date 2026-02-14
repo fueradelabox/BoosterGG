@@ -56,6 +56,9 @@ const BoosterOperatorDashboard = lazy(() => import('./pages/BoosterOperatorDashb
 // Strategic Initiatives
 const GreenFinancePage = lazy(() => import('./pages/GreenFinancePage'));
 const DataLakeDashboard = lazy(() => import('./pages/DataLakeDashboard'));
+// Phase 3: Differentiation & Scale
+const ApiMarketplacePage = lazy(() => import('./pages/ApiMarketplacePage'));
+const FleetGamificationPage = lazy(() => import('./pages/FleetGamificationPage'));
 
 
 const App: React.FC = () => {
@@ -119,6 +122,9 @@ const App: React.FC = () => {
                         {/* Strategic Initiatives */}
                         <Route path="/green-finance" element={<GreenFinancePage />} />
                         <Route path="/datalake" element={<DataLakeDashboard />} />
+                        {/* Phase 3: Differentiation & Scale */}
+                        <Route path="/api-marketplace" element={<ApiMarketplacePage />} />
+                        <Route path="/gamification" element={<FleetGamificationPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
 
                         {/* Old path redirects */}

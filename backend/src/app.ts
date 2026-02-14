@@ -177,6 +177,12 @@ app.use('/api/green-finance', businessRateLimiter, greenFinanceRoutes);
 app.use('/api/datalake', globalRateLimiter, datalakeRoutes);
 app.use('/api/ai-agents', businessRateLimiter, aiAgentsRoutes);
 
+// Strategic Initiative Routes (Phase 3: Differentiation & Scale)
+import apiMarketplaceRoutes from './routes/api-marketplace.routes.js';
+import gamificationRoutes from './routes/gamification.routes.js';
+app.use('/api/marketplace', globalRateLimiter, apiMarketplaceRoutes);
+app.use('/api/gamification', globalRateLimiter, gamificationRoutes);
+
 
 // 404 handler
 app.use((_req, res) => {
