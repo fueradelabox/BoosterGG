@@ -16,7 +16,7 @@ import { Request, Response } from 'express';
 
 // Track Redis availability
 let redisAvailable = false;
-let redisStore: Store | undefined;
+let redisClient: Redis | undefined;
 
 // Only attempt Redis connection in production or when explicitly configured
 const isProduction = process.env.NODE_ENV === 'production';
@@ -24,7 +24,7 @@ const redisHost = process.env.REDIS_HOST;
 
 if (isProduction || redisHost) {
     try {
-        const redisClient = new Redis({
+        redisClient = new Redis({
             host: redisHost || 'localhost',
             port: Number(process.env.REDIS_PORT) || 6379,
             lazyConnect: true,
@@ -45,13 +45,6 @@ if (isProduction || redisHost) {
                 console.error('[RateLimit] Redis Error:', err.message);
             }
             redisAvailable = false;
-        });
-
-        // Create Redis store
-        redisStore = new RedisStore({
-            // @ts-ignore - ioredis call signature mismatch
-            sendCommand: (...args: string[]) => redisClient.call(...args),
-            prefix: 'rl:',
         });
     } catch (err) {
         console.warn('[RateLimit] Redis initialization failed, using memory store');
@@ -81,6 +74,20 @@ const rateLimitResponse = (_req: Request, res: Response) => {
     });
 };
 
+// Factory: creates a NEW RedisStore per limiter to avoid ERR_ERL_STORE_REUSE
+const createRedisStore = (prefix: string): Store | undefined => {
+    if (!redisClient) return undefined;
+    try {
+        return new RedisStore({
+            // @ts-ignore - ioredis call signature mismatch
+            sendCommand: (...args: string[]) => redisClient!.call(...args),
+            prefix: `rl:${prefix}:`,
+        });
+    } catch {
+        return undefined;
+    }
+};
+
 // Factory function to create rate limiters with optional Redis store
 const createRateLimiter = (options: {
     windowMs: number;
@@ -108,12 +115,13 @@ const createRateLimiter = (options: {
                 retryAfter: res.getHeader('Retry-After'),
             });
         },
-        skip: () => isTestEnv,
+        skip: (req) => isTestEnv || req.method === 'OPTIONS',
     };
 
-    // Only use Redis store if available
-    if (redisStore) {
-        config.store = redisStore;
+    // Create a NEW RedisStore for each limiter (required by express-rate-limit v7)
+    const store = createRedisStore(options.prefix);
+    if (store) {
+        config.store = store;
     }
     // Otherwise, use default memory store (built into express-rate-limit)
 
