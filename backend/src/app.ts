@@ -34,6 +34,8 @@ import certificateRoutes from './routes/certificates.routes.js';
 import routesV2Routes from './routes/routes-v2.routes.js';
 import { metricsMiddleware } from './config/monitoring.js';
 import { cloudTraceMiddleware, cloudMonitoringMiddleware } from './config/gcp-operations.js';
+import { receiveTelemetry } from './controllers/telemetry.controller.js';
+import telemetryRoutes from './routes/telemetry.routes.js';
 
 const app = express();
 
@@ -59,6 +61,9 @@ app.use(corsMiddleware);
 
 // Explicit preflight handler — respond immediately to OPTIONS before rate limiters
 app.options('*', corsMiddleware);
+
+// Telemetry Endpoint (Raw Body for Codec 8) - MUST be before express.json() to handle binary
+app.use('/api/telemetry/teltonika', express.raw({ type: '*/*', limit: '1mb' }), receiveTelemetry);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -98,11 +103,13 @@ app.get('/health', async (_req, res) => {
 
 // API Routes with Rate Limiting
 app.use('/api/auth', authRateLimiter, authRoutes);
+
 app.use('/api/cargo', globalRateLimiter, cargoRoutes);
 app.use('/api/vehicles', globalRateLimiter, vehicleRoutes);
 app.use('/api/shipments', globalRateLimiter, shipmentRoutes);
 app.use('/api/alerts', globalRateLimiter, alertRoutes);
 app.use('/api/iot', globalRateLimiter, iotRoutes);
+app.use('/api/telemetry', globalRateLimiter, telemetryRoutes);
 app.use('/api/matching', globalRateLimiter, matchingRoutes);
 app.use('/api/carbon', statsRateLimiter, carbonRoutes);
 app.use('/api/certificates', statsRateLimiter, certificateRoutes);

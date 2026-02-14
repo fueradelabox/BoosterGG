@@ -1,0 +1,74 @@
+[
+    {
+        "name": "device_id",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "IMEI or Device ID"
+    },
+    {
+        "name": "timestamp",
+        "type": "TIMESTAMP",
+        "mode": "REQUIRED",
+        "description": "Event timestamp"
+    },
+    {
+        "name": "latitude",
+        "type": "FLOAT",
+        "mode": "REQUIRED",
+        "description": "GPS Latitude"
+    },
+    {
+        "name": "longitude",
+        "type": "FLOAT",
+        "mode": "REQUIRED",
+        "description": "GPS Longitude"
+    },
+    {
+        "name": "speed",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "Speed in km/h"
+    },
+    {
+        "name": "angle",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "Course angle (0-360)"
+    },
+    {
+        "name": "altitude",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "Altitude in meters"
+    },
+    {
+        "name": "satellites",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "Number of satellites"
+    },
+    {
+        "name": "event_id",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "IO Event ID"
+    },
+    {
+        "name": "priority",
+        "type": "INTEGER",
+        "mode": "NULLABLE",
+        "description": "Record priority"
+    },
+    {
+        "name": "io_elements",
+        "type": "JSON",
+        "mode": "NULLABLE",
+        "description": "Raw IO elements (fuel, ignition, etc)"
+    },
+    {
+        "name": "processed_at",
+        "type": "TIMESTAMP",
+        "mode": "REQUIRED",
+        "description": "Processing timestamp"
+    }
+]

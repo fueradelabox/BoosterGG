@@ -4,12 +4,20 @@
  * Imports the configured app and starts the HTTP server.
  */
 
+import http from 'http';
 import app from './app.js';
 import { env } from './config/env.js';
+import SocketService from './services/socket.service.js';
 
 const PORT = env.PORT || 3001;
 
-app.listen(PORT, () => {
+// Create HTTP server
+const server = http.createServer(app);
+
+// Initialize Socket.io
+SocketService.init(server);
+
+server.listen(PORT, () => {
     console.log(`🚀 Booster API server running on port ${PORT}`);
     console.log(`📝 Environment: ${env.NODE_ENV}`);
     console.log(`🌐 CORS enabled for: ${env.CORS_ORIGIN}`);

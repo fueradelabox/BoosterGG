@@ -6,6 +6,8 @@ import { geminiService } from '../services/geminiService';
 import { apiService } from '../services/apiService.config';
 import { DEFAULT_ERROR_MESSAGE, GOOGLE_MAPS_API_KEY, API_BASE_URL } from '../constants';
 import GoogleMapComponent from '../components/GoogleMapComponent';
+import LiveTrackingMap from '../components/LiveTrackingMap';
+import RouteHistoryPanel from '../components/RouteHistoryPanel';
 import IoTSensorPanel from '../components/IoTSensorPanel';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -64,6 +66,7 @@ const VisibilitySecurityPage: React.FC = () => {
   const [errorRisk, setErrorRisk] = useState<string | null>(null);
   const [iotReadings, setIotReadings] = useState<Record<string, any>>({});
   const [isSimulating, setIsSimulating] = useState(false);
+  const [mapViewMode, setMapViewMode] = useState<'live' | 'history'>('live');
   const { token } = useAuth();
 
   useEffect(() => {
@@ -229,11 +232,10 @@ const VisibilitySecurityPage: React.FC = () => {
       );
     }
     return (
-      <GoogleMapComponent
-        center={mapCenter}
+      <LiveTrackingMap
+        initialCenter={mapCenter}
         zoom={mapZoom}
-        markerPosition={markerPosition}
-        markerTitle={selectedShipment ? selectedShipment.id : undefined}
+        filterDeviceId={selectedShipment?.vehicleId}
       />
     );
   };
@@ -248,7 +250,7 @@ const VisibilitySecurityPage: React.FC = () => {
         </div>
       );
     }
-    return <GoogleMapComponent center={DEFAULT_MAP_CENTER} zoom={DEFAULT_MAP_ZOOM} />;
+    return <LiveTrackingMap initialCenter={DEFAULT_MAP_CENTER} zoom={DEFAULT_MAP_ZOOM} />;
   }
 
   return (
@@ -316,14 +318,47 @@ const VisibilitySecurityPage: React.FC = () => {
                     </div>
                   )}
                 </div>
-                <div className="flex-grow h-64 sm:h-80 md:h-96 mb-3 sm:mb-4">
-                  {renderMapOrPlaceholder()}
+
+                {/* Tab Toggle: Live vs History */}
+                <div className="flex gap-2 mb-3">
+                  <button
+                    onClick={() => setMapViewMode('live')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${mapViewMode === 'live'
+                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+                      : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#353a40]'
+                      }`}
+                  >
+                    📡 En Vivo
+                  </button>
+                  <button
+                    onClick={() => setMapViewMode('history')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${mapViewMode === 'history'
+                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
+                      : 'bg-[#2c3035] text-[#a2abb3] hover:bg-[#353a40]'
+                      }`}
+                  >
+                    📍 Historial de Ruta
+                  </button>
                 </div>
 
-                {/* IoT Sensor Panel */}
+                {mapViewMode === 'live' ? (
+                  <div className="flex-grow h-64 sm:h-80 md:h-96 mb-3 sm:mb-4">
+                    {renderMapOrPlaceholder()}
+                  </div>
+                ) : (
+                  <div className="mb-3 sm:mb-4">
+                    <RouteHistoryPanel
+                      deviceId={selectedShipment.vehicleId}
+                      deviceLabel={selectedShipment.vehicleId}
+                    />
+                  </div>
+                )}
+
+                {/* IoT Sensor Panel — Reads from GCP Memorystore (Redis) */}
                 <div className="mb-3 sm:mb-4">
                   <IoTSensorPanel
-                    readings={iotReadings}
+                    deviceId={selectedShipment.vehicleId}
+                    deviceLabel={selectedShipment.vehicleId}
                     onSimulate={handleSimulateIoT}
                     isSimulating={isSimulating}
                   />
