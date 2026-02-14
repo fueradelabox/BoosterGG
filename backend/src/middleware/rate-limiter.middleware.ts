@@ -36,11 +36,11 @@ export const globalRateLimiter = rateLimit({
     skip: (req) => isTestEnv || req.method === 'OPTIONS',
 });
 
-// Tier 2: Auth Rate Limiter (5 req/15min)
+// Tier 2: Auth Rate Limiter (30 req/5min)
 export const authRateLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 5,
-    message: 'Demasiados intentos de autenticación. Bloqueado por 15 minutos.',
+    windowMs: 5 * 60 * 1000,
+    max: 30,
+    message: 'Demasiados intentos de autenticación. Bloqueado por 5 minutos.',
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: getClientIP,
