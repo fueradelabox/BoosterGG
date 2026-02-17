@@ -172,9 +172,17 @@ export const heavyRateLimiter = createRateLimiter({
     prefix: 'heavy:',
 });
 
+// Aliases for backward compatibility with app.ts
+// globalRateLimiter = apiRateLimiter (100 req/min, general purpose)
+// businessRateLimiter = heavyRateLimiter (10 req/min, AI/optimization endpoints)
+export const globalRateLimiter = apiRateLimiter;
+export const businessRateLimiter = heavyRateLimiter;
+
 export default {
     authRateLimiter,
     apiRateLimiter,
     statsRateLimiter,
     heavyRateLimiter,
+    globalRateLimiter,
+    businessRateLimiter,
 };

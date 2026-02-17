@@ -39,7 +39,7 @@ export interface SuggestionCategory {
 
 async function queryAnalytics(question: string, companyId?: string): Promise<NLQResponse> {
     const token = getAuthToken();
-    const response = await fetch(`${API_BASE_URL}/api/analytics/query`, {
+    const response = await fetch(`${API_BASE_URL}/api/analytics/nlq/query`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -58,7 +58,7 @@ async function queryAnalytics(question: string, companyId?: string): Promise<NLQ
 
 export async function fetchSuggestions(): Promise<SuggestionCategory[]> {
     const token = getAuthToken();
-    const response = await fetch(`${API_BASE_URL}/api/analytics/query/suggestions`, {
+    const response = await fetch(`${API_BASE_URL}/api/analytics/nlq/query/suggestions`, {
         headers: {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },

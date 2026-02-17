@@ -11,7 +11,7 @@ const envSchema = z.object({
             'JWT_SECRET appears to be a weak/default value. Use a cryptographically secure secret in production.'
         ),
     JWT_EXPIRES_IN: z.string().optional().default('7d'),
-    PORT: z.string().transform(Number).default('8080'),
+    PORT: z.string().transform(Number).default('3001'),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     CORS_ORIGIN: z.string().default('http://localhost:5173,http://localhost:3000'),
     GOOGLE_CLOUD_PROJECT_ID: z.string().optional(),

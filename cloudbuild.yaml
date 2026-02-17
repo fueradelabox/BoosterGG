@@ -47,8 +47,8 @@ steps:
       - '512Mi'
       - '--vpc-connector'
       - 'booster-final'
-      - '--set-env-vars'
-      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry,REDIS_HOST=10.131.223.227,REDIS_PORT=6379'
+      - '--update-env-vars'
+      - '^||^NODE_ENV=production||PUBSUB_PROJECT_ID=$PROJECT_ID||PUBSUB_TOPIC_TELEMETRY=booster-telemetry||REDIS_HOST=10.131.223.227||REDIS_PORT=6379||CORS_ORIGIN=https://app.boosterchile.com,http://localhost:5173'
       - '--set-secrets'
       - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,TELTONIKA_WEBHOOK_SECRET=teltonika-webhook-secret:latest'
     id: 'deploy-backend'
@@ -182,22 +182,38 @@ steps:
     allowFailure: true
 
   # ===========================================================================
-  # POST-DEPLOYMENT CONFIG
+  # POST-DEPLOYMENT VERIFICATION
   # ===========================================================================
   
-  # 9. Update Backend CORS with Frontend CDN URL
+  # 9. Verify Backend Health & CORS Configuration
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: bash
     args:
       - '-c'
       - |
-        echo "Updating CORS for CDN frontend: https://app.boosterchile.com"
+        echo "🔍 Verifying backend health and CORS configuration..."
         
-        gcloud run services update booster-backend \
-          --region=${_REGION} \
-          --update-env-vars "^||^CORS_ORIGIN=https://app.boosterchile.com,http://localhost:5173"
-    id: 'update-cors'
-    waitFor: ['invalidate-cdn-cache']
+        # Verify backend health
+        HEALTH=$(curl -s https://booster-backend-448545840272.southamerica-west1.run.app/health)
+        echo "Health: $HEALTH"
+        
+        # Verify CORS is set correctly
+        CORS=$(gcloud run services describe booster-backend \
+          --region=${_REGION} --format='value(spec.template.spec.containers[0].env)' \
+          | grep -o 'CORS_ORIGIN=[^,]*' || echo 'CORS_ORIGIN=NOT_FOUND')
+        echo "CORS Config: $CORS"
+        
+        if echo "$CORS" | grep -q 'app.boosterchile.com'; then
+          echo "✅ CORS correctly configured for app.boosterchile.com"
+        else
+          echo "❌ CORS misconfigured! Applying emergency fix..."
+          gcloud run services update booster-backend \
+            --region=${_REGION} \
+            --update-env-vars "^||^CORS_ORIGIN=https://app.boosterchile.com,http://localhost:5173"
+          echo "✅ Emergency CORS fix applied"
+        fi
+    id: 'verify-deployment'
+    waitFor: ['deploy-backend']
 
 substitutions:
   # southamerica-west1 = Santiago, Chile (Low Carbon Region 🌱)

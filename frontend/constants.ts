@@ -54,9 +54,9 @@ export const NAV_ITEMS = [
 export const DEFAULT_ERROR_MESSAGE = "Ocurrió un error inesperado. Por favor, inténtelo de nuevo más tarde.";
 export const GEMINI_THINKING_BUDGET_LOW_LATENCY = 0;
 
-// Mock user credentials for development/testing only.
-// NOTE: Backend uses database for authentication. This is only used for test mocking.
-export const MOCK_USERS_CREDENTIALS: MockUserCredentials[] = [
+// Mock user credentials — ONLY available in development builds.
+// Tree-shaken from production bundle via import.meta.env.DEV guard.
+export const MOCK_USERS_CREDENTIALS: MockUserCredentials[] = import.meta.env.DEV ? [
   {
     username: "admin",
     password: "password123",
@@ -89,7 +89,7 @@ export const MOCK_USERS_CREDENTIALS: MockUserCredentials[] = [
       operatingPermitIDs: "MTT-CES-001, SEREMI-SALUD-CES-002"
     }
   },
-];
+] : [];
 
 
 // For SustainabilityPage Benchmarking
@@ -102,18 +102,33 @@ export const PLATFORM_AVERAGES = { // Simulated average of other users on platfo
   SHIPPER: { co2PerTonKm_kg: 0.13, onTimeDelivery_percent: 95 }
 };
 
-// LocalStorage Keys
+// LocalStorage Keys (renamed from smartCargoApp to booster prefix)
 export const LOCALSTORAGE_KEYS = {
-  AUTH_TOKEN: 'smartCargoApp_authToken',
+  AUTH_TOKEN: 'booster_authToken',
   // Data keys below are now managed by apiService and can be deprecated for frontend use
-  CARGO_OFFERS: 'smartCargoApp_cargoOffers',
-  VEHICLES: 'smartCargoApp_vehicles',
-  SHIPMENTS: 'smartCargoApp_shipments',
-  ALERTS: 'smartCargoApp_alerts',
-  USER_PROFILES: 'smartCargoApp_userProfiles',
-  PLATFORM_SETTINGS: 'smartCargoApp_platformSettings',
-  BLOCKCHAIN_LOG: 'smartCargoApp_blockchainLog',
-  OTHER_SUSTAINABILITY_INITIATIVES: 'smartCargoApp_otherSustainabilityInitiatives',
-  ESG_REPORTS: 'smartCargoApp_esgReports',
-  CERTIFICATIONS: 'smartCargoApp_certifications',
+  CARGO_OFFERS: 'booster_cargoOffers',
+  VEHICLES: 'booster_vehicles',
+  SHIPMENTS: 'booster_shipments',
+  ALERTS: 'booster_alerts',
+  USER_PROFILES: 'booster_userProfiles',
+  PLATFORM_SETTINGS: 'booster_platformSettings',
+  BLOCKCHAIN_LOG: 'booster_blockchainLog',
+  OTHER_SUSTAINABILITY_INITIATIVES: 'booster_otherSustainabilityInitiatives',
+  ESG_REPORTS: 'booster_esgReports',
+  CERTIFICATIONS: 'booster_certifications',
 };
+
+// One-time migration from old 'smartCargoApp' prefix to 'booster'
+(function migrateLocalStorageKeys() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    Object.values(LOCALSTORAGE_KEYS).forEach(newKey => {
+      const oldKey = newKey.replace('booster_', 'smartCargoApp_');
+      const oldValue = localStorage.getItem(oldKey);
+      if (oldValue && !localStorage.getItem(newKey)) {
+        localStorage.setItem(newKey, oldValue);
+        localStorage.removeItem(oldKey);
+      }
+    });
+  } catch { /* ignore in SSR/test environments */ }
+})();
