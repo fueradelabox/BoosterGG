@@ -21,7 +21,7 @@ COPY prisma ./prisma
 RUN npm install
 
 # Generate Prisma client
-RUN npx prisma generate
+RUN npx prisma generate --schema=prisma/schema
 
 # Copy source code
 COPY tsconfig.json ./

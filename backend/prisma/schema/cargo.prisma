@@ -1,0 +1,167 @@
+// ========================================
+// Cargo — CargoOffer, ServiceRequest, ServiceOffer, enums
+// ========================================
+
+model CargoOffer {
+  id              String   @id @default(uuid())
+  origin          String
+  destination     String
+  cargoType       String
+  weightKg        Float
+  volumeM3        Float
+  pickupDate      DateTime
+  deliveryDate    DateTime
+  status          CargoStatus
+  
+  // Relations
+  shipperId       String
+  shipper         User     @relation(fields: [shipperId], references: [id], onDelete: Cascade)
+  shipments       Shipment[]
+  emptyLegMatches EmptyLegMatch[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([shipperId])
+  @@index([status])
+  @@index([pickupDate])
+}
+
+enum CargoStatus {
+  PENDING
+  MATCHED
+  IN_TRANSIT
+  DELIVERED
+  CONSOLIDATING
+}
+
+// Requerimiento de transporte creado por el Shipper
+model ServiceRequest {
+  id                  String   @id @default(uuid())
+  
+  // Información del envío
+  origin              String
+  originLat           Float?
+  originLng           Float?
+  destination         String
+  destinationLat      Float?
+  destinationLng      Float?
+  
+  // Detalles de la carga
+  cargoType           String
+  cargoDescription    String?
+  weightKg            Float
+  volumeM3            Float
+  specialRequirements String[]
+  
+  // Fechas
+  pickupDate          DateTime
+  pickupTimeWindow    String?
+  deliveryDate        DateTime
+  deliveryTimeWindow  String?
+  
+  // Condiciones
+  paymentTerms        PaymentTerms  @default(PAYMENT_30_DAYS)
+  budgetMin           Float?
+  budgetMax           Float?
+  currency            String        @default("CLP")
+  
+  // Estado
+  status              ServiceRequestStatus @default(OPEN)
+  expiresAt           DateTime?
+  
+  // Ubicación en tiempo real
+  currentLat          Float?
+  currentLng          Float?
+  currentLocation     String?
+  lastLocationUpdate  DateTime?
+  
+  // Relaciones
+  shipperId           String
+  shipper             User     @relation("ShipperRequests", fields: [shipperId], references: [id])
+  offers              ServiceOffer[]
+  acceptedOfferId     String?  @unique
+  acceptedOffer       ServiceOffer? @relation("AcceptedOffer", fields: [acceptedOfferId], references: [id])
+  assignedDriverId    String?
+  assignedDriver      User?    @relation("AssignedDriver", fields: [assignedDriverId], references: [id])
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([shipperId])
+  @@index([status])
+  @@index([pickupDate])
+  @@index([origin])
+  @@index([destination])
+}
+
+// Oferta de servicio creada por el Carrier
+model ServiceOffer {
+  id                  String   @id @default(uuid())
+  
+  proposedPrice       Float
+  currency            String   @default("CLP")
+  deliveryConditions  String?
+  paymentConditions   String?
+  
+  vehicleId           String?
+  vehicleType         VehicleType
+  vehicleDescription  String?
+  driverId            String?
+  driverName          String?
+  
+  estimatedPickup     DateTime?
+  estimatedDelivery   DateTime?
+  notes               String?
+  
+  estimatedEmissions  Float?
+  carbonScore         Float?
+  
+  status              ServiceOfferStatus @default(PENDING)
+  
+  requestId           String
+  request             ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  carrierId           String
+  carrier             User     @relation("CarrierOffers", fields: [carrierId], references: [id])
+  acceptedRequest     ServiceRequest? @relation("AcceptedOffer")
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  expiresAt           DateTime?
+  
+  @@index([requestId])
+  @@index([carrierId])
+  @@index([status])
+}
+
+enum ServiceRequestStatus {
+  OPEN
+  PENDING_OFFERS
+  REVIEWING_OFFERS
+  OFFER_ACCEPTED
+  IN_PROGRESS
+  IN_TRANSIT
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum ServiceOfferStatus {
+  PENDING
+  VIEWED
+  SHORTLISTED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum PaymentTerms {
+  IMMEDIATE
+  PAYMENT_15_DAYS
+  PAYMENT_30_DAYS
+  PAYMENT_45_DAYS
+  PAYMENT_60_DAYS
+  ON_DELIVERY
+}

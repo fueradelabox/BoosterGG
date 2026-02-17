@@ -1,0 +1,135 @@
+// ========================================
+// Carbon — CarbonRecord, ESGCertificate, Sustainability
+// ========================================
+
+model CarbonRecord {
+  id              String      @id @default(uuid())
+  
+  shipmentId      String
+  shipment        Shipment    @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  
+  distanceKm      Float
+  vehicleType     VehicleType
+  fuelType        FuelType
+  fuelConsumed    Float
+  cargoWeightKg   Float
+  
+  emissionsKgCO2e     Float
+  emissionFactor      Float
+  wellToWheelFactor   Float   @default(1.0)
+  
+  wasEmptyLeg         Boolean @default(false)
+  emissionsSaved      Float?
+  emptyLegMatchId     String?
+  
+  verified            Boolean @default(false)
+  verifiedAt          DateTime?
+  verifiedBy          String?
+  verificationNotes   String?
+  
+  methodology         String  @default("GLEC_V3")
+  calculationVersion  String  @default("1.0")
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([shipmentId])
+  @@index([verified])
+  @@index([createdAt])
+}
+
+model ESGCertificate {
+  id              String      @id @default(uuid())
+  
+  companyId       String
+  company         User        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  periodStart     DateTime
+  periodEnd       DateTime
+  
+  totalEmissions      Float
+  emissionsSaved      Float
+  netEmissions        Float
+  
+  tripCount           Int
+  totalDistanceKm     Float
+  totalCargoTonKm     Float
+  emptyLegMatches     Int
+  
+  carbonIntensity     Float
+  sustainabilityScore Float
+  improvementVsPrevious Float?
+  
+  certificateNumber   String  @unique
+  certificateUrl      String?
+  qrCode              String?
+  blockchainTxHash    String?
+  
+  status              CertStatus @default(DRAFT)
+  issuedAt            DateTime?
+  expiresAt           DateTime?
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([companyId])
+  @@index([status])
+  @@index([periodStart, periodEnd])
+}
+
+model SustainabilityInitiative {
+  id              String   @id @default(uuid())
+  title           String
+  description     String
+  type            String   @default("INITIATIVE")
+  
+  dataForAI       Json
+  aiAnalysis      Json?
+  
+  isActive        Boolean  @default(true)
+  
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  @@index([type])
+}
+
+model ESGReport {
+  id              String   @id @default(uuid())
+  title           String
+  type            String
+  year            Int
+  publicationDate DateTime
+  
+  summaryDescription String?
+  documentUrl     String?
+  
+  aiAnalysis      Json?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([year])
+}
+
+enum FuelType {
+  DIESEL
+  GASOLINE
+  BIODIESEL_B5
+  BIODIESEL_B20
+  BIODIESEL_B100
+  ELECTRIC
+  HYBRID_DIESEL
+  HYBRID_GASOLINE
+  LNG
+  CNG
+  HYDROGEN
+}
+
+enum CertStatus {
+  DRAFT
+  PENDING_REVIEW
+  VERIFIED
+  EXPIRED
+  REVOKED
+}

@@ -1,0 +1,394 @@
+// ========================================
+// Marketplace — Orders, Documents, Quotes, Verification, Ratings, Badges,
+//               Contracts, DocuBooster, Integrations
+// ========================================
+
+// BoosterFMS Orders
+enum OrderStatus {
+  DRAFT
+  PENDING
+  CONFIRMED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  
+  shipperId       String
+  shipper         User        @relation("ShipperOrders", fields: [shipperId], references: [id])
+  carrierId       String?
+  carrier         User?       @relation("CarrierOrders", fields: [carrierId], references: [id])
+  
+  origin          String
+  destination     String
+  cargoType       String
+  weightKg        Float
+  volumeM3        Float
+  pickupDate      DateTime
+  deliveryDate    DateTime
+  specialRequirements String?
+  
+  agreedPrice     Float?
+  currency        String      @default("CLP")
+  
+  status          OrderStatus @default(DRAFT)
+  
+  documents       Document[]
+  quotes          Quote[]
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@index([shipperId])
+  @@index([carrierId])
+  @@index([status])
+  @@index([orderNumber])
+}
+
+// Documents
+enum DocumentType {
+  INVOICE
+  DISPATCH_GUIDE
+  CMR
+  POD
+  INSURANCE
+  OTHER
+}
+
+model Document {
+  id              String       @id @default(uuid())
+  orderId         String
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uploadedById    String
+  
+  type            DocumentType
+  fileName        String
+  fileUrl         String
+  fileSize        Int
+  mimeType        String
+  
+  createdAt       DateTime     @default(now())
+  
+  @@index([orderId])
+  @@index([type])
+}
+
+// Quotation System
+enum QuoteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+model Quote {
+  id              String      @id @default(uuid())
+  orderId         String
+  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrierId       String
+  
+  price           Float
+  currency        String      @default("CLP")
+  validUntil      DateTime
+  notes           String?
+  
+  status          QuoteStatus @default(PENDING)
+  
+  createdAt       DateTime    @default(now())
+  respondedAt     DateTime?
+  
+  @@index([orderId])
+  @@index([carrierId])
+  @@index([status])
+}
+
+// Verification System
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum VerificationDocType {
+  RUT
+  LICENSE
+  INSURANCE
+  VEHICLE_REG
+  DRIVER_LICENSE
+  OTHER
+}
+
+model VerificationDocument {
+  id              String             @id @default(uuid())
+  userId          String
+  
+  docType         VerificationDocType
+  docNumber       String?
+  fileUrl         String
+  expiresAt       DateTime?
+  
+  status          VerificationStatus @default(PENDING)
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([docType])
+}
+
+// Bidirectional Ratings
+model Rating {
+  id              String      @id @default(uuid())
+  
+  fromUserId      String
+  toUserId        String
+  
+  orderId         String?
+  
+  score           Float
+  comment         String?
+  
+  punctuality     Float?
+  communication   Float?
+  professionalism Float?
+  cargoCondition  Float?
+  
+  createdAt       DateTime    @default(now())
+  
+  @@unique([fromUserId, toUserId, orderId])
+  @@index([toUserId])
+  @@index([score])
+}
+
+// Trust Badges
+enum BadgeType {
+  VERIFIED
+  TOP_PERFORMER
+  ECO_FRIENDLY
+  FAST_RESPONDER
+  PREMIUM_CARRIER
+  RELIABLE
+}
+
+model UserBadge {
+  id              String      @id @default(uuid())
+  userId          String
+  
+  badgeType       BadgeType
+  earnedAt        DateTime    @default(now())
+  expiresAt       DateTime?
+  
+  metadata        Json?
+  
+  @@unique([userId, badgeType])
+  @@index([userId])
+  @@index([badgeType])
+}
+
+// Contract Management
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum ContractType {
+  TRANSPORT_SERVICE
+  FREIGHT_FORWARD
+  WAREHOUSE
+  MULTIMODAL
+}
+
+enum ClauseType {
+  SLA
+  PENALTY
+  INSURANCE
+  LIABILITY
+  TERMINATION
+  FORCE_MAJEURE
+  PAYMENT
+  CONFIDENTIALITY
+  OTHER
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Contract {
+  id              String          @id @default(uuid())
+  
+  userId          String
+  
+  title           String
+  contractType    ContractType
+  status          ContractStatus  @default(DRAFT)
+  
+  partyA          String
+  partyB          String
+  
+  startDate       DateTime?
+  endDate         DateTime?
+  
+  totalValue      Float?
+  currency        String          @default("CLP")
+  
+  rawText         String
+  summary         String?
+  
+  clauses         ContractClause[]
+  analyses        ContractAnalysis[]
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+  @@index([contractType])
+  @@index([endDate])
+}
+
+model ContractClause {
+  id              String          @id @default(uuid())
+  contractId      String
+  contract        Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  title           String
+  clauseType      ClauseType
+  content         String
+  
+  riskLevel       RiskLevel       @default(LOW)
+  riskNotes       String?
+  
+  clauseNumber    Int?
+  
+  createdAt       DateTime        @default(now())
+  
+  @@index([contractId])
+  @@index([clauseType])
+  @@index([riskLevel])
+}
+
+model ContractAnalysis {
+  id              String          @id @default(uuid())
+  contractId      String
+  contract        Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  overallRiskScore Float
+  overallRiskLevel RiskLevel
+  
+  findings        Json
+  recommendations Json
+  
+  modelUsed       String          @default("gemini-2.5-flash")
+  analysisTimeMs  Int
+  
+  createdAt       DateTime        @default(now())
+  
+  @@index([contractId])
+  @@index([overallRiskLevel])
+}
+
+// DocuBooster — Automated Document Processing
+enum DocumentProcessingStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ProcessableDocType {
+  INVOICE
+  DISPATCH_GUIDE
+  BILL_OF_LADING
+  CUSTOMS_DECLARATION
+  WAYBILL
+  OTHER
+}
+
+model ExtractedDocument {
+  id              String                   @id @default(uuid())
+  userId          String
+  
+  originalFileName String
+  fileUrl         String?
+  mimeType        String                   @default("application/pdf")
+  fileSizeBytes   Int?
+  
+  docType         ProcessableDocType
+  status          DocumentProcessingStatus @default(PENDING)
+  
+  extractedData   Json?
+  rawText         String?
+  confidence      Float?
+  
+  processingTimeMs Int?
+  modelUsed       String?                  @default("gemini-2.5-flash")
+  errorMessage    String?
+  
+  isValidated     Boolean                  @default(false)
+  validatedById   String?
+  validatedAt     DateTime?
+  corrections     Json?
+  
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  
+  @@index([userId])
+  @@index([docType])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// External Integrations
+model IntegrationConfig {
+  id          String   @id @default(uuid())
+  
+  companyId   String
+  company     User     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  type        IntegrationType
+  name        String
+  endpoint    String
+  apiKey      String?
+  apiSecret   String?
+  config      Json?
+  
+  status      IntegrationStatus @default(INACTIVE)
+  lastSyncAt  DateTime?
+  errorMessage String?
+  errorCount  Int      @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, type])
+  @@index([companyId])
+}
+
+enum IntegrationType {
+  AIM
+  RUBIK
+  STARLINK
+  OTHER
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  INACTIVE
+  ERROR
+  SYNCING
+}

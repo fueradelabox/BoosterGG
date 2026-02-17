@@ -1,0 +1,380 @@
+// ========================================
+// Routing — OptimizedRoute, RouteWaypoint, RouteHistory, RouteEmbedding,
+//           DemandPrediction, FleetPositionRecommendation, AnomalyDetection, ETAPrediction
+// ========================================
+
+model OptimizedRoute {
+  id              String      @id @default(uuid())
+  
+  origin          String
+  destination     String
+  originLat       Float?
+  originLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
+  
+  vehicleType     VehicleType
+  cargoType       String?
+  cargoWeightKg   Float?
+  
+  distanceKm          Float
+  durationMinutes     Int
+  polyline            String?
+  
+  trafficCondition    TrafficCondition @default(NORMAL)
+  departureTime       DateTime
+  predictedArrival    DateTime
+  congestionZones     Json?
+  
+  estimatedEmissions  Float
+  carbonScore         Float
+  fuelConsumption     Float
+  
+  aiRecommendations   Json?
+  alternativesCount   Int         @default(0)
+  selectedReason      String?
+  
+  waypoints           RouteWaypoint[]
+  
+  status              RouteStatus @default(PLANNED)
+  actualDuration      Int?
+  actualEmissions     Float?
+  
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  completedAt         DateTime?
+  
+  @@index([origin, destination])
+  @@index([departureTime])
+  @@index([status])
+  @@index([carbonScore])
+}
+
+model RouteWaypoint {
+  id              String      @id @default(uuid())
+  
+  routeId         String
+  route           OptimizedRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  
+  sequence        Int
+  location        String
+  latitude        Float
+  longitude       Float
+  
+  estimatedArrival DateTime
+  estimatedDeparture DateTime?
+  actualArrival   DateTime?
+  dwellTimeMinutes Int        @default(0)
+  
+  waypointType    WaypointType @default(STOP)
+  notes           String?
+  
+  createdAt       DateTime    @default(now())
+  
+  @@index([routeId])
+  @@index([sequence])
+}
+
+model RouteHistory {
+  id              String      @id @default(uuid())
+  
+  origin          String
+  destination     String
+  originLat       Float?
+  originLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
+  
+  vehicleType     VehicleType
+  cargoType       String?
+  cargoWeightKg   Float?
+  
+  departureTime   DateTime
+  arrivalTime     DateTime
+  plannedDuration Int
+  actualDuration  Int
+  delayMinutes    Int         @default(0)
+  
+  weatherCondition WeatherCondition @default(CLEAR)
+  trafficLevel    Int
+  dayOfWeek       Int
+  isHoliday       Boolean     @default(false)
+  isPeakHours     Boolean     @default(false)
+  
+  distanceKm      Float
+  fuelConsumed    Float
+  emissionsKgCO2e Float
+  incidentCount   Int         @default(0)
+  
+  driverRating    Float?
+  onTimeDelivery  Boolean     @default(true)
+  routeEfficiency Float
+  
+  features        Json?
+  
+  createdAt       DateTime    @default(now())
+  
+  @@index([origin, destination])
+  @@index([departureTime])
+  @@index([vehicleType])
+  @@index([weatherCondition])
+}
+
+model DemandPrediction {
+  id              String      @id @default(uuid())
+  
+  region          String
+  regionLat       Float?
+  regionLng       Float?
+  
+  predictionDate  DateTime
+  dayOfWeek       Int
+  hourOfDay       Int?
+  
+  predictedDemand     Float
+  predictedVolume     Float
+  predictedWeight     Float
+  confidenceScore     Float
+  
+  cargoTypeBreakdown  Json?
+  
+  modelVersion        String  @default("v1.0")
+  modelAccuracy       Float?
+  featureImportance   Json?
+  
+  actualDemand        Float?
+  actualVolume        Float?
+  actualWeight        Float?
+  predictionError     Float?
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([region, predictionDate])
+  @@index([predictionDate])
+  @@index([modelVersion])
+}
+
+model FleetPositionRecommendation {
+  id              String      @id @default(uuid())
+  
+  vehicleId       String?
+  vehicleType     VehicleType
+  
+  recommendedRegion   String
+  recommendedLat      Float
+  recommendedLng      Float
+  currentRegion       String?
+  currentLat          Float?
+  currentLng          Float?
+  
+  expectedDemandScore Float
+  expectedWaitTime    Int
+  competitorDensity   Float
+  
+  potentialRevenue    Float?
+  repositionCost      Float?
+  netBenefit          Float?
+  
+  recommendedArrival  DateTime
+  validUntil          DateTime
+  
+  status              RecommendationStatus @default(PENDING)
+  acceptedAt          DateTime?
+  executedAt          DateTime?
+  actualWaitTime      Int?
+  
+  modelVersion        String  @default("v1.0")
+  confidenceScore     Float
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([vehicleType, recommendedRegion])
+  @@index([status])
+  @@index([recommendedArrival])
+}
+
+model AnomalyDetection {
+  id              String      @id @default(uuid())
+  
+  entityType      EntityType
+  entityId        String
+  
+  anomalyType     AnomalyType
+  severity        AnomalySeverity
+  description     String
+  
+  expectedValue   Float?
+  actualValue     Float?
+  deviationScore  Float
+  
+  detectedAt      DateTime    @default(now())
+  context         Json?
+  
+  latitude        Float?
+  longitude       Float?
+  
+  status          AnomalyStatus @default(DETECTED)
+  acknowledgedAt  DateTime?
+  resolvedAt      DateTime?
+  resolution      String?
+  falsePositive   Boolean     @default(false)
+  
+  modelVersion    String      @default("v1.0")
+  confidenceScore Float
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@index([entityType, entityId])
+  @@index([anomalyType])
+  @@index([severity])
+  @@index([status])
+  @@index([detectedAt])
+}
+
+model ETAPrediction {
+  id              String      @id @default(uuid())
+  
+  shipmentId      String?
+  routeId         String?
+  
+  origin          String
+  destination     String
+  originLat       Float?
+  originLng       Float?
+  destinationLat  Float?
+  destinationLng  Float?
+  
+  departureTime       DateTime
+  vehicleType         VehicleType
+  cargoWeightKg       Float?
+  weatherCondition    WeatherCondition @default(CLEAR)
+  trafficCondition    TrafficCondition @default(NORMAL)
+  
+  predictedDuration   Int
+  predictedArrival    DateTime
+  confidenceInterval  Int
+  confidenceScore     Float
+  
+  baselineDuration    Int
+  trafficImpact       Int
+  weatherImpact       Int
+  historicalAdjust    Int
+  
+  actualDuration      Int?
+  actualArrival       DateTime?
+  predictionError     Int?
+  
+  modelVersion        String      @default("v1.0")
+  featuresUsed        Json?
+  
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  
+  @@index([shipmentId])
+  @@index([routeId])
+  @@index([departureTime])
+  @@index([origin, destination])
+}
+
+// RAG & Vector Search
+model RouteEmbedding {
+  id          String                 @id @default(uuid())
+  
+  routeId     String
+  
+  origin      String
+  destination String
+  
+  summary     String
+  embedding   Unsupported("vector(768)")
+  
+  metadata    Json?
+  
+  createdAt   DateTime               @default(now())
+  
+  @@index([origin])
+  @@index([destination])
+}
+
+// Enums for routing domain
+enum TrafficCondition {
+  CLEAR
+  NORMAL
+  MODERATE
+  HEAVY
+  BLOCKED
+}
+
+enum RouteStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  REROUTED
+}
+
+enum WaypointType {
+  ORIGIN
+  STOP
+  FUEL
+  REST
+  PICKUP
+  DELIVERY
+  DESTINATION
+}
+
+enum WeatherCondition {
+  CLEAR
+  CLOUDY
+  RAIN
+  HEAVY_RAIN
+  SNOW
+  FOG
+  EXTREME
+}
+
+enum RecommendationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXECUTED
+  EXPIRED
+}
+
+enum EntityType {
+  SHIPMENT
+  VEHICLE
+  DRIVER
+  ROUTE
+  CARGO
+  USER
+}
+
+enum AnomalyType {
+  DELAY
+  ROUTE_DEVIATION
+  SPEED
+  FUEL_CONSUMPTION
+  TEMPERATURE
+  IDLE_TIME
+  LOCATION
+  PATTERN
+}
+
+enum AnomalySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AnomalyStatus {
+  DETECTED
+  ACKNOWLEDGED
+  INVESTIGATING
+  RESOLVED
+  DISMISSED
+}

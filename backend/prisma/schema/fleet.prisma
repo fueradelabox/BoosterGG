@@ -1,0 +1,164 @@
+// ========================================
+// Fleet — Vehicle, Shipment, SensorReading, Alert, Notification
+// ========================================
+
+model Vehicle {
+  id              String   @id @default(uuid())
+  type            VehicleType
+  capacityKg      Float
+  capacityM3      Float
+  currentLocation String
+  availability    VehicleAvailability
+  driverName      String?
+  
+  carrierId       String
+  carrier         User     @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  shipments       Shipment[]
+  emptyLegMatches EmptyLegMatch[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([carrierId])
+  @@index([availability])
+}
+
+enum VehicleType {
+  TRUCK_LTL
+  TRUCK_FTL
+  VAN
+  REFRIGERATED_TRUCK
+}
+
+enum VehicleAvailability {
+  AVAILABLE
+  ON_TRIP
+  MAINTENANCE
+}
+
+model Shipment {
+  id                String   @id @default(uuid())
+  currentLocation   String
+  status            ShipmentStatus
+  estimatedDelivery DateTime
+  realTimeData      Json?
+  
+  cargoId           String
+  cargo             CargoOffer @relation(fields: [cargoId], references: [id], onDelete: Cascade)
+  vehicleId         String
+  vehicle           Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  alerts            Alert[]
+  sensorReadings    SensorReading[]
+  carbonRecords     CarbonRecord[]
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([cargoId])
+  @@index([vehicleId])
+  @@index([status])
+}
+
+enum ShipmentStatus {
+  IN_TRANSIT
+  PAUSED
+  DELAYED
+  DELIVERED
+  ISSUE_REPORTED
+}
+
+model Alert {
+  id                String   @id @default(uuid())
+  timestamp         DateTime @default(now())
+  message           String
+  severity          AlertSeverity
+  isRead            Boolean  @default(false)
+  
+  relatedShipmentId String?
+  relatedShipment   Shipment? @relation(fields: [relatedShipmentId], references: [id], onDelete: SetNull)
+  recipientId       String?
+  recipient         User?    @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  
+  createdAt         DateTime @default(now())
+  
+  @@index([recipientId])
+  @@index([severity])
+  @@index([isRead])
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  emailSent Boolean          @default(false)
+  
+  createdAt DateTime         @default(now())
+  
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+enum NotificationType {
+  MATCH_CREATED
+  CARGO_AVAILABLE
+  MATCH_ACCEPTED
+  MATCH_REJECTED
+  SHIPMENT_UPDATE
+  SYSTEM
+}
+
+// IoT Sensor Readings
+enum SensorType {
+  TEMPERATURE
+  HUMIDITY
+  LOCATION
+  VIBRATION
+  DOOR_STATUS
+}
+
+model SensorReading {
+  id          String     @id @default(uuid())
+  timestamp   DateTime   @default(now())
+  shipmentId  String
+  shipment    Shipment   @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  sensorType  SensorType
+  value       Float
+  unit        String
+  latitude    Float?
+  longitude   Float?
+  deviceId    String?
+  isSimulated Boolean    @default(false)
+  
+  @@index([shipmentId])
+  @@index([sensorType])
+  @@index([timestamp])
+}
+
+model BlockchainEvent {
+  id              String   @id @default(uuid())
+  timestamp       DateTime @default(now())
+  eventType       String
+  details         Json
+  relatedEntityId String?
+  
+  previousHash    String?
+  currentHash     String
+  
+  actorId         String?
+  actor           User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  
+  @@index([eventType])
+  @@index([timestamp])
+  @@index([currentHash])
+}
