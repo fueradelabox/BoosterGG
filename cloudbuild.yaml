@@ -194,16 +194,16 @@ steps:
         echo "🔍 Verifying backend health and CORS configuration..."
         
         # Verify backend health
-        HEALTH=$(curl -s https://booster-backend-448545840272.southamerica-west1.run.app/health)
-        echo "Health: $HEALTH"
+        HEALTH=$$(curl -s https://booster-backend-448545840272.southamerica-west1.run.app/health)
+        echo "Health: $$HEALTH"
         
         # Verify CORS is set correctly
-        CORS=$(gcloud run services describe booster-backend \
+        CORS=$$(gcloud run services describe booster-backend \
           --region=${_REGION} --format='value(spec.template.spec.containers[0].env)' \
           | grep -o 'CORS_ORIGIN=[^,]*' || echo 'CORS_ORIGIN=NOT_FOUND')
-        echo "CORS Config: $CORS"
+        echo "CORS Config: $$CORS"
         
-        if echo "$CORS" | grep -q 'app.boosterchile.com'; then
+        if echo "$$CORS" | grep -q 'app.boosterchile.com'; then
           echo "✅ CORS correctly configured for app.boosterchile.com"
         else
           echo "❌ CORS misconfigured! Applying emergency fix..."
