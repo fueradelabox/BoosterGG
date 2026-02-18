@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { fetchWithAuth } from '../services/api/base';
 
 // ============================================
-// Types
+// Types (match backend datalake.service.ts)
 // ============================================
 
 interface DatasetInfo {
@@ -12,7 +13,7 @@ interface DatasetInfo {
     recordCount: number;
     refreshInterval: string;
     status: string;
-    fieldCount: number;
+    schema: Array<{ field: string; type: string; description: string }>;
 }
 
 interface ETLPipeline {
@@ -37,33 +38,6 @@ interface CorridorAnalytics {
 }
 
 // ============================================
-// Mock Data
-// ============================================
-
-const MOCK_DATASETS: DatasetInfo[] = [
-    { id: 'ds-shipments', name: 'Envíos y Cargas', description: 'Historial completo de envíos', source: 'PostgreSQL', recordCount: 45230, refreshInterval: '1h', status: 'ACTIVE', fieldCount: 6 },
-    { id: 'ds-telemetry', name: 'Telemetría IoT', description: 'GPS, velocidad, combustible en tiempo real', source: 'IoT Stream', recordCount: 2840000, refreshInterval: '5m', status: 'ACTIVE', fieldCount: 7 },
-    { id: 'ds-carbon', name: 'Certificaciones de Carbono', description: 'Certificados ISO 14083 de CarbonVault', source: 'PostgreSQL', recordCount: 1250, refreshInterval: '24h', status: 'ACTIVE', fieldCount: 7 },
-    { id: 'ds-corridors', name: 'Corredores Logísticos', description: 'Analítica agregada por corredor', source: 'Computed', recordCount: 156, refreshInterval: '6h', status: 'ACTIVE', fieldCount: 6 },
-    { id: 'ds-contracts', name: 'Contratos de Transporte', description: 'Contratos analizados con scoring IA', source: 'PostgreSQL', recordCount: 890, refreshInterval: '24h', status: 'ACTIVE', fieldCount: 6 },
-];
-
-const MOCK_PIPELINES: ETLPipeline[] = [
-    { pipelineId: 'etl-shipments', name: 'PostgreSQL → BigQuery (Envíos)', status: 'COMPLETED', lastRunAt: new Date(Date.now() - 3600000).toISOString(), lastDurationMs: 12450, recordsProcessed: 342, nextScheduledRun: new Date(Date.now() + 3600000).toISOString() },
-    { pipelineId: 'etl-telemetry', name: 'IoT Stream → BigQuery (Telemetría)', status: 'RUNNING', lastRunAt: new Date(Date.now() - 300000).toISOString(), lastDurationMs: 2100, recordsProcessed: 15823, nextScheduledRun: new Date(Date.now() + 300000).toISOString() },
-    { pipelineId: 'etl-carbon', name: 'CarbonVault → BigQuery (Certificados)', status: 'COMPLETED', lastRunAt: new Date(Date.now() - 86400000).toISOString(), lastDurationMs: 3200, recordsProcessed: 28, nextScheduledRun: new Date(Date.now() + 86400000).toISOString() },
-    { pipelineId: 'etl-corridors', name: 'Cálculo de Corredores (Agregación)', status: 'COMPLETED', lastRunAt: new Date(Date.now() - 21600000).toISOString(), lastDurationMs: 45600, recordsProcessed: 156, nextScheduledRun: new Date(Date.now() + 21600000).toISOString() },
-];
-
-const MOCK_CORRIDORS: CorridorAnalytics[] = [
-    { corridorId: 'SCL-ANT', origin: 'Santiago', destination: 'Antofagasta', avgTransitHours: 18.5, avgCarbonKg: 245.8, sampleSize: 1250, costPerKm: 850, reliabilityScore: 87 },
-    { corridorId: 'SCL-VAL', origin: 'Santiago', destination: 'Valparaíso', avgTransitHours: 2.1, avgCarbonKg: 32.4, sampleSize: 3400, costPerKm: 720, reliabilityScore: 94 },
-    { corridorId: 'SCL-CON', origin: 'Santiago', destination: 'Concepción', avgTransitHours: 6.8, avgCarbonKg: 89.2, sampleSize: 2100, costPerKm: 780, reliabilityScore: 91 },
-    { corridorId: 'SCL-TEM', origin: 'Santiago', destination: 'Temuco', avgTransitHours: 8.2, avgCarbonKg: 108.5, sampleSize: 890, costPerKm: 810, reliabilityScore: 83 },
-    { corridorId: 'ANT-IQQ', origin: 'Antofagasta', destination: 'Iquique', avgTransitHours: 5.5, avgCarbonKg: 72.1, sampleSize: 560, costPerKm: 920, reliabilityScore: 88 },
-];
-
-// ============================================
 // Helper
 // ============================================
 
@@ -77,14 +51,58 @@ const PIPELINE_STATUS_STYLES: Record<string, { dot: string; label: string; bg: s
 };
 
 // ============================================
+// Data Hook — Fetches from real backend
+// ============================================
+
+function useDataLake() {
+    const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
+    const [pipelines, setPipelines] = useState<ETLPipeline[]>([]);
+    const [corridors, setCorridors] = useState<CorridorAnalytics[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const fetchAll = async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const [catalogRes, pipelinesRes, corridorsRes] = await Promise.all([
+                    fetchWithAuth('/api/datalake/catalog'),
+                    fetchWithAuth('/api/datalake/pipelines'),
+                    fetchWithAuth('/api/datalake/corridors'),
+                ]);
+
+                const catalogData = await catalogRes.json();
+                const pipelinesData = await pipelinesRes.json();
+                const corridorsData = await corridorsRes.json();
+
+                if (catalogData.success) setDatasets(catalogData.data);
+                if (pipelinesData.success) setPipelines(pipelinesData.data);
+                if (corridorsData.success) setCorridors(corridorsData.data);
+            } catch (err) {
+                console.error('DataLake fetch error:', err);
+                setError(err instanceof Error ? err.message : 'Error connecting to Data Lake');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchAll();
+    }, []);
+
+    return { datasets, pipelines, corridors, loading, error };
+}
+
+// ============================================
 // Main Component
 // ============================================
 
 const DataLakeDashboard: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'overview' | 'pipelines' | 'corridors' | 'catalog'>('overview');
+    const { datasets, pipelines, corridors, loading, error } = useDataLake();
 
-    const totalRecords = MOCK_DATASETS.reduce((sum, d) => sum + d.recordCount, 0);
-    const runningPipelines = MOCK_PIPELINES.filter(p => p.status === 'RUNNING').length;
+    const totalRecords = datasets.reduce((sum, d) => sum + d.recordCount, 0);
+    const runningPipelines = pipelines.filter(p => p.status === 'RUNNING').length;
 
     const tabs = [
         { id: 'overview' as const, label: 'Resumen', icon: '📊' },
@@ -92,6 +110,35 @@ const DataLakeDashboard: React.FC = () => {
         { id: 'corridors' as const, label: 'Corredores', icon: '🛣️' },
         { id: 'catalog' as const, label: 'Catálogo', icon: '📚' },
     ];
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-[#0a0b0d] text-white p-6 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-400 mx-auto mb-4" />
+                    <p className="text-gray-400">Conectando con Data Lake...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-[#0a0b0d] text-white p-6 flex items-center justify-center">
+                <div className="text-center bg-[#121416] rounded-xl p-8 border border-red-500/30 max-w-md">
+                    <span className="text-4xl mb-4 block">⚠️</span>
+                    <h2 className="text-lg font-semibold text-red-400 mb-2">Error de Conexión</h2>
+                    <p className="text-gray-400 text-sm mb-4">{error}</p>
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-medium"
+                    >
+                        Reintentar
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-[#0a0b0d] text-white p-6">
@@ -104,7 +151,7 @@ const DataLakeDashboard: React.FC = () => {
                     </h1>
                 </div>
                 <p className="text-gray-400 max-w-2xl">
-                    Infraestructura de datos interna sobre BigQuery. ETL automatizado, corredores logísticos,
+                    Infraestructura de datos en producción sobre BigQuery. ETL automatizado, corredores logísticos,
                     benchmarks sectoriales y catálogo de datasets para analítica avanzada.
                 </p>
             </div>
@@ -114,16 +161,16 @@ const DataLakeDashboard: React.FC = () => {
                 <div className="bg-[#121416] rounded-xl p-5 border border-gray-800">
                     <p className="text-sm text-gray-400 mb-1">Total Registros</p>
                     <p className="text-3xl font-bold text-cyan-400">{formatNumber(totalRecords)}</p>
-                    <p className="text-xs text-gray-500 mt-1">en {MOCK_DATASETS.length} datasets</p>
+                    <p className="text-xs text-gray-500 mt-1">en {datasets.length} datasets</p>
                 </div>
                 <div className="bg-[#121416] rounded-xl p-5 border border-gray-800">
                     <p className="text-sm text-gray-400 mb-1">Pipelines Activos</p>
-                    <p className="text-3xl font-bold text-green-400">{runningPipelines} / {MOCK_PIPELINES.length}</p>
+                    <p className="text-3xl font-bold text-green-400">{runningPipelines} / {pipelines.length}</p>
                     <p className="text-xs text-gray-500 mt-1">ejecutándose ahora</p>
                 </div>
                 <div className="bg-[#121416] rounded-xl p-5 border border-gray-800">
                     <p className="text-sm text-gray-400 mb-1">Corredores Cubiertos</p>
-                    <p className="text-3xl font-bold text-purple-400">{MOCK_CORRIDORS.length}</p>
+                    <p className="text-3xl font-bold text-purple-400">{corridors.length}</p>
                     <p className="text-xs text-gray-500 mt-1">rutas principales Chile</p>
                 </div>
                 <div className="bg-[#121416] rounded-xl p-5 border border-gray-800">
@@ -142,8 +189,8 @@ const DataLakeDashboard: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === tab.id
-                                ? 'bg-cyan-500/20 text-cyan-400'
-                                : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                            ? 'bg-cyan-500/20 text-cyan-400'
+                            : 'text-gray-400 hover:text-white hover:bg-gray-800'
                             }`}
                     >
                         <span className="mr-2">{tab.icon}</span>
@@ -159,13 +206,13 @@ const DataLakeDashboard: React.FC = () => {
                     <div className="bg-[#121416] rounded-xl p-6 border border-gray-800">
                         <h2 className="text-lg font-semibold mb-4">Datasets Activos</h2>
                         <div className="space-y-3">
-                            {MOCK_DATASETS.map(ds => (
+                            {datasets.map(ds => (
                                 <div key={ds.id} className="flex items-center justify-between p-3 bg-gray-800/30 rounded-lg hover:bg-gray-800/50 transition-colors">
                                     <div className="flex items-center gap-3">
                                         <div className={`w-2 h-2 rounded-full ${ds.status === 'ACTIVE' ? 'bg-green-400' : 'bg-gray-400'}`} />
                                         <div>
                                             <p className="font-medium text-sm">{ds.name}</p>
-                                            <p className="text-xs text-gray-500">{ds.source} • {ds.fieldCount} campos • ↻ {ds.refreshInterval}</p>
+                                            <p className="text-xs text-gray-500">{ds.source} • {ds.schema.length} campos • ↻ {ds.refreshInterval}</p>
                                         </div>
                                     </div>
                                     <span className="text-sm text-gray-400 font-mono">{formatNumber(ds.recordCount)}</span>
@@ -178,7 +225,7 @@ const DataLakeDashboard: React.FC = () => {
                     <div className="bg-[#121416] rounded-xl p-6 border border-gray-800">
                         <h2 className="text-lg font-semibold mb-4">Estado de Pipelines</h2>
                         <div className="space-y-3">
-                            {MOCK_PIPELINES.map(pl => {
+                            {pipelines.map(pl => {
                                 const style = PIPELINE_STATUS_STYLES[pl.status] || PIPELINE_STATUS_STYLES.IDLE;
                                 return (
                                     <div key={pl.pipelineId} className="p-3 bg-gray-800/30 rounded-lg">
@@ -217,7 +264,7 @@ const DataLakeDashboard: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {MOCK_PIPELINES.map(pl => {
+                                {pipelines.map(pl => {
                                     const style = PIPELINE_STATUS_STYLES[pl.status] || PIPELINE_STATUS_STYLES.IDLE;
                                     return (
                                         <tr key={pl.pipelineId} className="border-b border-gray-800/50">
@@ -248,81 +295,96 @@ const DataLakeDashboard: React.FC = () => {
             {activeTab === 'corridors' && (
                 <div className="bg-[#121416] rounded-xl p-6 border border-gray-800">
                     <h2 className="text-lg font-semibold mb-4">Corredores Logísticos de Chile</h2>
-                    <div className="grid gap-4">
-                        {MOCK_CORRIDORS.map(corridor => (
-                            <div key={corridor.corridorId} className="bg-gray-800/30 rounded-xl p-5 hover:bg-gray-800/50 transition-colors">
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className="flex items-center gap-3">
-                                        <span className="text-xl">🛣️</span>
-                                        <div>
-                                            <h3 className="font-semibold">{corridor.origin} → {corridor.destination}</h3>
-                                            <p className="text-xs text-gray-500">{formatNumber(corridor.sampleSize)} viajes analizados</p>
+                    {corridors.length === 0 ? (
+                        <div className="text-center py-12">
+                            <span className="text-4xl mb-4 block">🛣️</span>
+                            <p className="text-gray-400">No hay datos de corredores aún.</p>
+                            <p className="text-xs text-gray-500 mt-2">Los corredores se generan automáticamente con datos de envíos reales.</p>
+                        </div>
+                    ) : (
+                        <div className="grid gap-4">
+                            {corridors.map(corridor => (
+                                <div key={corridor.corridorId} className="bg-gray-800/30 rounded-xl p-5 hover:bg-gray-800/50 transition-colors">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-xl">🛣️</span>
+                                            <div>
+                                                <h3 className="font-semibold">{corridor.origin} → {corridor.destination}</h3>
+                                                <p className="text-xs text-gray-500">{formatNumber(corridor.sampleSize)} viajes analizados</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`text-sm font-semibold ${corridor.reliabilityScore >= 90 ? 'text-green-400' :
+                                                corridor.reliabilityScore >= 80 ? 'text-yellow-400' : 'text-red-400'
+                                                }`}>
+                                                {corridor.reliabilityScore}%
+                                            </span>
+                                            <span className="text-xs text-gray-500">confiabilidad</span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className={`text-sm font-semibold ${corridor.reliabilityScore >= 90 ? 'text-green-400' :
-                                                corridor.reliabilityScore >= 80 ? 'text-yellow-400' : 'text-red-400'
-                                            }`}>
-                                            {corridor.reliabilityScore}%
-                                        </span>
-                                        <span className="text-xs text-gray-500">confiabilidad</span>
+                                    <div className="grid grid-cols-4 gap-4">
+                                        <div>
+                                            <p className="text-xs text-gray-400">Tiempo Promedio</p>
+                                            <p className="text-sm font-semibold">{corridor.avgTransitHours}h</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-gray-400">CO₂ Promedio</p>
+                                            <p className="text-sm font-semibold text-green-400">{corridor.avgCarbonKg} kg</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-gray-400">Costo/km</p>
+                                            <p className="text-sm font-semibold">${corridor.costPerKm} CLP</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-gray-400">Muestra</p>
+                                            <p className="text-sm font-semibold text-cyan-400">{formatNumber(corridor.sampleSize)}</p>
+                                        </div>
                                     </div>
-                                </div>
-                                <div className="grid grid-cols-4 gap-4">
-                                    <div>
-                                        <p className="text-xs text-gray-400">Tiempo Promedio</p>
-                                        <p className="text-sm font-semibold">{corridor.avgTransitHours}h</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-gray-400">CO₂ Promedio</p>
-                                        <p className="text-sm font-semibold text-green-400">{corridor.avgCarbonKg} kg</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-gray-400">Costo/km</p>
-                                        <p className="text-sm font-semibold">${corridor.costPerKm} CLP</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-gray-400">Muestra</p>
-                                        <p className="text-sm font-semibold text-cyan-400">{formatNumber(corridor.sampleSize)}</p>
-                                    </div>
-                                </div>
-                                {/* Reliability bar */}
-                                <div className="mt-3 w-full bg-gray-700 rounded-full h-1.5">
-                                    <div
-                                        className={`h-1.5 rounded-full ${corridor.reliabilityScore >= 90 ? 'bg-green-500' :
+                                    {/* Reliability bar */}
+                                    <div className="mt-3 w-full bg-gray-700 rounded-full h-1.5">
+                                        <div
+                                            className={`h-1.5 rounded-full ${corridor.reliabilityScore >= 90 ? 'bg-green-500' :
                                                 corridor.reliabilityScore >= 80 ? 'bg-yellow-500' : 'bg-red-500'
-                                            }`}
-                                        style={{ width: `${corridor.reliabilityScore}%` }}
-                                    />
+                                                }`}
+                                            style={{ width: `${corridor.reliabilityScore}%` }}
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
 
             {activeTab === 'catalog' && (
                 <div className="bg-[#121416] rounded-xl p-6 border border-gray-800">
                     <h2 className="text-lg font-semibold mb-4">Catálogo de Datos</h2>
-                    <div className="grid gap-4">
-                        {MOCK_DATASETS.map(ds => (
-                            <div key={ds.id} className="bg-gray-800/30 rounded-xl p-5 hover:bg-gray-800/50 transition-colors border border-gray-700/30">
-                                <div className="flex items-center justify-between mb-2">
-                                    <h3 className="font-semibold flex items-center gap-2">
-                                        <span className={`w-2 h-2 rounded-full ${ds.status === 'ACTIVE' ? 'bg-green-400' : 'bg-gray-400'}`} />
-                                        {ds.name}
-                                    </h3>
-                                    <span className="text-xs bg-cyan-500/10 text-cyan-400 px-2 py-1 rounded">{ds.source}</span>
+                    {datasets.length === 0 ? (
+                        <div className="text-center py-12">
+                            <span className="text-4xl mb-4 block">📚</span>
+                            <p className="text-gray-400">No hay datasets disponibles.</p>
+                        </div>
+                    ) : (
+                        <div className="grid gap-4">
+                            {datasets.map(ds => (
+                                <div key={ds.id} className="bg-gray-800/30 rounded-xl p-5 hover:bg-gray-800/50 transition-colors border border-gray-700/30">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <h3 className="font-semibold flex items-center gap-2">
+                                            <span className={`w-2 h-2 rounded-full ${ds.status === 'ACTIVE' ? 'bg-green-400' : 'bg-gray-400'}`} />
+                                            {ds.name}
+                                        </h3>
+                                        <span className="text-xs bg-cyan-500/10 text-cyan-400 px-2 py-1 rounded">{ds.source}</span>
+                                    </div>
+                                    <p className="text-sm text-gray-400 mb-3">{ds.description}</p>
+                                    <div className="flex items-center gap-6 text-xs text-gray-500">
+                                        <span>📊 {formatNumber(ds.recordCount)} registros</span>
+                                        <span>📋 {ds.schema.length} campos</span>
+                                        <span>↻ Cada {ds.refreshInterval}</span>
+                                    </div>
                                 </div>
-                                <p className="text-sm text-gray-400 mb-3">{ds.description}</p>
-                                <div className="flex items-center gap-6 text-xs text-gray-500">
-                                    <span>📊 {formatNumber(ds.recordCount)} registros</span>
-                                    <span>📋 {ds.fieldCount} campos</span>
-                                    <span>↻ Cada {ds.refreshInterval}</span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
         </div>

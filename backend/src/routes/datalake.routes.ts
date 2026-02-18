@@ -10,9 +10,9 @@ import { datalakeService } from '../services/datalake.service.js';
 const router = Router();
 
 // GET /api/datalake/catalog - Data Catalog
-router.get('/catalog', (_req: Request, res: Response) => {
+router.get('/catalog', async (_req: Request, res: Response) => {
     try {
-        const catalog = datalakeService.getDataCatalog();
+        const catalog = await datalakeService.getDataCatalog();
         res.json({ success: true, data: catalog });
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Error fetching catalog';
@@ -21,9 +21,9 @@ router.get('/catalog', (_req: Request, res: Response) => {
 });
 
 // GET /api/datalake/pipelines - ETL Pipeline Status
-router.get('/pipelines', (_req: Request, res: Response) => {
+router.get('/pipelines', async (_req: Request, res: Response) => {
     try {
-        const pipelines = datalakeService.getETLPipelines();
+        const pipelines = await datalakeService.getETLPipelines();
         res.json({ success: true, data: pipelines });
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Error fetching pipelines';

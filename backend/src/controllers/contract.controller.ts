@@ -29,10 +29,10 @@ export const contractController = {
                 userId
             );
 
-            res.status(201).json(contract);
+            return res.status(201).json(contract);
         } catch (error: any) {
             console.error('Error creating contract:', error);
-            res.status(500).json({ error: error.message || 'Error al crear contrato' });
+            return res.status(500).json({ error: error.message || 'Error al crear contrato' });
         }
     },
 
@@ -53,10 +53,10 @@ export const contractController = {
                 type: type as any,
             });
 
-            res.json(contracts);
+            return res.json(contracts);
         } catch (error: any) {
             console.error('Error listing contracts:', error);
-            res.status(500).json({ error: error.message || 'Error al listar contratos' });
+            return res.status(500).json({ error: error.message || 'Error al listar contratos' });
         }
     },
 
@@ -70,10 +70,10 @@ export const contractController = {
             if (!userId) return res.status(401).json({ error: 'No autorizado' });
 
             const stats = await contractService.getDashboardStats(userId);
-            res.json(stats);
+            return res.json(stats);
         } catch (error: any) {
             console.error('Error getting contract stats:', error);
-            res.status(500).json({ error: error.message || 'Error al obtener estadísticas' });
+            return res.status(500).json({ error: error.message || 'Error al obtener estadísticas' });
         }
     },
 
@@ -88,10 +88,10 @@ export const contractController = {
 
             const days = parseInt(req.query.days as string) || 30;
             const contracts = await contractService.getExpiringContracts(userId, days);
-            res.json(contracts);
+            return res.json(contracts);
         } catch (error: any) {
             console.error('Error getting expiring contracts:', error);
-            res.status(500).json({ error: error.message || 'Error al obtener contratos por vencer' });
+            return res.status(500).json({ error: error.message || 'Error al obtener contratos por vencer' });
         }
     },
 
@@ -105,11 +105,11 @@ export const contractController = {
             if (!userId) return res.status(401).json({ error: 'No autorizado' });
 
             const contract = await contractService.getById(req.params.id, userId);
-            res.json(contract);
+            return res.json(contract);
         } catch (error: any) {
             console.error('Error getting contract:', error);
             const status = error.message === 'Contrato no encontrado' ? 404 : 500;
-            res.status(status).json({ error: error.message || 'Error al obtener contrato' });
+            return res.status(status).json({ error: error.message || 'Error al obtener contrato' });
         }
     },
 
@@ -123,11 +123,11 @@ export const contractController = {
             if (!userId) return res.status(401).json({ error: 'No autorizado' });
 
             const contract = await contractService.analyzeWithAI(req.params.id, userId);
-            res.json(contract);
+            return res.json(contract);
         } catch (error: any) {
             console.error('Error analyzing contract:', error);
             const status = error.message === 'Contrato no encontrado' ? 404 : 500;
-            res.status(status).json({ error: error.message || 'Error al analizar contrato' });
+            return res.status(status).json({ error: error.message || 'Error al analizar contrato' });
         }
     },
 
@@ -141,11 +141,9 @@ export const contractController = {
             if (!userId) return res.status(401).json({ error: 'No autorizado' });
 
             const result = await contractService.delete(req.params.id, userId);
-            res.json(result);
+            return res.json(result);
         } catch (error: any) {
-            console.error('Error deleting contract:', error);
-            const status = error.message === 'Contrato no encontrado' ? 404 : 500;
-            res.status(status).json({ error: error.message || 'Error al eliminar contrato' });
+            return res.status(500).json({ error: error.message });
         }
     },
 };

@@ -57,10 +57,10 @@ export const receiveTelemetry = async (req: Request, res: Response) => {
         responseBuffer.writeUInt32BE(packet.recordCount);
 
         res.set('Content-Type', 'application/octet-stream');
-        res.status(200).send(responseBuffer);
+        return res.status(200).send(responseBuffer);
 
     } catch (error) {
         console.error('Error processing telemetry:', error);
-        res.status(500).send('Internal Server Error');
+        return res.status(500).send('Internal Server Error');
     }
 };

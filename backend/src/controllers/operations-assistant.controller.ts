@@ -6,7 +6,7 @@
 
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
-import { GoogleGenAI, Content, FunctionCall, Type } from '@google/genai';
+import { GoogleGenAI, FunctionCall, Type } from '@google/genai';
 import { operationsTools, operationsToolDeclarations } from '../services/operations-assistant.service.js';
 import { sessionStore } from '../services/session-store.service.js';
 import { PrismaClient } from '@prisma/client';
@@ -207,7 +207,7 @@ export const operationsAssistantController = {
             }
 
             const userId = req.user.userId;
-            const userRole = req.user.role || 'Shipper';
+            // const userRole = req.user.role || 'Shipper';
 
             // Parallel queries for quick status
             const [orderSummary, alerts, notifCount] = await Promise.all([

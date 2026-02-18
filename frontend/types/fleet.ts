@@ -40,6 +40,7 @@ export interface ShipmentRealTimeData {
 
 export interface SensorReading {
     id?: string;
+    shipmentId?: string;
     temperature?: number;
     humidity?: number;
     latitude?: number;
@@ -47,8 +48,10 @@ export interface SensorReading {
     timestamp?: string;
     deviceId?: string;
     type?: 'Temperature' | 'Humidity' | 'GPS' | 'Door' | 'Vibration';
+    sensorType?: string; // Specific type for backend
     value?: number;
     unit?: string;
+    isSimulated?: boolean;
 }
 
 export interface EmissionData {

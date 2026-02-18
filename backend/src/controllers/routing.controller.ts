@@ -56,7 +56,7 @@ export async function optimizeRoute(req: Request, res: Response) {
             priorities,
         });
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 selectedRoute: result.selectedRoute,
@@ -70,7 +70,7 @@ export async function optimizeRoute(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Route optimization error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to optimize route',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -97,14 +97,14 @@ export async function saveRoute(req: Request, res: Response) {
 
         const routeId = await routingService.saveOptimizedRoute(request, result);
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             data: { routeId },
             message: 'Route saved successfully',
         });
     } catch (error) {
         console.error('Save route error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to save route',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -127,13 +127,13 @@ export async function getRoute(req: Request, res: Response) {
             });
         }
 
-        res.json({
+        return res.json({
             success: true,
             data: route,
         });
     } catch (error) {
         console.error('Get route error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to get route',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -149,14 +149,14 @@ export async function getRecentRoutes(req: Request, res: Response) {
         const limit = parseInt(req.query.limit as string) || 10;
         const routes = await routingService.getRecentRoutes(limit);
 
-        res.json({
+        return res.json({
             success: true,
             data: routes,
             count: routes.length,
         });
     } catch (error) {
         console.error('Get recent routes error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to get routes',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -184,14 +184,14 @@ export async function updateRouteStatus(req: Request, res: Response) {
             emissions: actualEmissions,
         });
 
-        res.json({
+        return res.json({
             success: true,
             data: route,
             message: `Route status updated to ${status}`,
         });
     } catch (error) {
         console.error('Update route status error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to update route status',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -227,7 +227,7 @@ export async function completeRoute(req: Request, res: Response) {
             driverRating,
         });
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 routeCompleted: true,
@@ -239,7 +239,7 @@ export async function completeRoute(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Complete route error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to complete route',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -250,17 +250,17 @@ export async function completeRoute(req: Request, res: Response) {
  * GET /api/routes/stats
  * Get route optimization statistics
  */
-export async function getStatistics(req: Request, res: Response) {
+export async function getStatistics(_req: Request, res: Response) {
     try {
         const stats = await routingService.getRouteStatistics();
 
-        res.json({
+        return res.json({
             success: true,
             data: stats,
         });
     } catch (error) {
         console.error('Get statistics error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to get statistics',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -276,7 +276,7 @@ export async function getMLData(req: Request, res: Response) {
         const limit = parseInt(req.query.limit as string) || 1000;
         const data = await routingService.getMLTrainingData(limit);
 
-        res.json({
+        return res.json({
             success: true,
             data,
             count: data.length,
@@ -284,7 +284,7 @@ export async function getMLData(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Get ML data error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to get ML training data',
             details: error instanceof Error ? error.message : 'Unknown error',
         });

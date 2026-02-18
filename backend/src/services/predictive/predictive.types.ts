@@ -1,7 +1,7 @@
 /**
  * Predictive Service Types
  */
-import { VehicleType, WeatherCondition, TrafficCondition, EntityType, AnomalySeverity, AnomalyType } from '@prisma/client';
+import { VehicleType, WeatherCondition, TrafficCondition, EntityType } from '@prisma/client';
 
 export interface DemandPredictionInput {
     region: string;

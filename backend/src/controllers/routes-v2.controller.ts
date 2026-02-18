@@ -80,7 +80,7 @@ export const computeRoutes = asyncHandler(async (req: Request, res: Response) =>
 
     const result = await routesService.computeRoutes(request);
 
-    res.json({
+    return res.json({
         success: true,
         data: result
     });
@@ -130,7 +130,7 @@ export const getEcoFriendlyRoute = asyncHandler(async (req: Request, res: Respon
         });
     }
 
-    res.json({
+    return res.json({
         success: true,
         data: route
     });

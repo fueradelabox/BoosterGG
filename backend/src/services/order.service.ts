@@ -144,7 +144,7 @@ export const orderService = {
     /**
      * Update order status
      */
-    async updateStatus(id: string, status: OrderStatus, userId: string, role: string) {
+    async updateStatus(id: string, status: OrderStatus, _userId: string, _role: string) {
         const order = await prisma.order.findUnique({ where: { id } });
 
         if (!order) {

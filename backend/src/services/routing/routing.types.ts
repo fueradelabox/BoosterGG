@@ -1,7 +1,7 @@
 /**
  * Routing Types — Interfaces for route optimization
  */
-import { VehicleType, TrafficCondition, WeatherCondition } from '@prisma/client';
+import { VehicleType, TrafficCondition } from '@prisma/client';
 
 export interface FleetSpec {
     maxLoad: number;

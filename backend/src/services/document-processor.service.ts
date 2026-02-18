@@ -7,7 +7,7 @@
  */
 
 import { PrismaClient, ProcessableDocType, DocumentProcessingStatus } from '@prisma/client';
-import { enqueueDocumentJob, DOCUBOOSTER_TOPIC } from './document-worker.service.js';
+import { enqueueDocumentJob } from './document-worker.service.js';
 import { GoogleGenAI } from '@google/genai';
 
 const prisma = new PrismaClient();
@@ -24,54 +24,6 @@ interface ProcessDocumentInput {
     fileBase64: string;
     mimeType: string;
     fileSizeBytes?: number;
-}
-
-interface InvoiceData {
-    invoiceNumber: string;
-    issueDate: string;
-    dueDate?: string;
-    issuerRUT: string;
-    issuerName: string;
-    receiverRUT: string;
-    receiverName: string;
-    netAmount: number;
-    taxAmount: number;
-    totalAmount: number;
-    currency: string;
-    items: Array<{
-        description: string;
-        quantity: number;
-        unitPrice: number;
-        total: number;
-    }>;
-}
-
-interface DispatchGuideData {
-    guideNumber: string;
-    issueDate: string;
-    senderName: string;
-    senderRUT: string;
-    receiverName: string;
-    receiverRUT: string;
-    destinationAddress: string;
-    packages: number;
-    totalWeight: number;
-    weightUnit: string;
-    items: Array<{
-        description: string;
-        quantity: number;
-        unitWeight?: number;
-    }>;
-    transporterName?: string;
-    vehiclePlate?: string;
-}
-
-interface GenericDocData {
-    documentNumber?: string;
-    issueDate?: string;
-    parties: Array<{ name: string; role: string; identifier?: string }>;
-    keyValues: Array<{ field: string; value: string }>;
-    summary: string;
 }
 
 // ============================================

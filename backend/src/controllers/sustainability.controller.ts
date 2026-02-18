@@ -8,7 +8,7 @@ export const sustainabilityController = {
     /**
      * Get all sustainability initiatives
      */
-    async getInitiatives(req: Request, res: Response) {
+    async getInitiatives(_req: Request, res: Response) {
         try {
             const initiatives = await prisma.sustainabilityInitiative.findMany({
                 orderBy: { createdAt: 'desc' }

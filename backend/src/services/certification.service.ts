@@ -55,25 +55,26 @@ export const certificationService = {
                 .text('Sustainable Logistics Platform', 50, 75);
 
             // Title
-            doc.moveDown(3);
-            doc.fontSize(36).fillColor('#111827').font('Helvetica-Bold').align('center')
-                .text('CERTIFICADO VÁLIDO DE IMPACTO AMBIENTAL');
+            (doc as any).moveDown(2);
+            (doc as any).fontSize(16).fillColor('#374151').font('Helvetica').align('center')
+                .text('Este documento certifica que', { align: 'center' });
+
+            (doc as any).moveDown(0.5);
+            (doc as any).fontSize(28).fillColor('#10B981').font('Helvetica-Bold').align('center')
+                .text(data.companyName || data.recipientName, { align: 'center' });
 
             doc.moveDown(0.5);
-            doc.fontSize(14).fillColor('#6B7280').font('Helvetica').align('center')
-                .text(`Certificado Nº: ${data.certificateId}`);
+            (doc as any).fontSize(36).fillColor('#111827').font('Helvetica-Bold')
+                .text('CERTIFICADO VÁLIDO DE IMPACTO AMBIENTAL', { align: 'center' });
+
+            doc.moveDown(0.5);
+            (doc as any).fontSize(14).fillColor('#6B7280').font('Helvetica')
+                .text(`Certificado Nº: ${data.certificateId}`, { align: 'center' });
 
             // Recipient
             doc.moveDown(2);
-            doc.fontSize(16).fillColor('#374151').font('Helvetica').align('center')
-                .text('Este documento certifica que');
-
             doc.moveDown(0.5);
-            doc.fontSize(28).fillColor('#10B981').font('Helvetica-Bold').align('center')
-                .text(data.companyName || data.recipientName);
-
-            doc.moveDown(0.5);
-            doc.fontSize(16).fillColor('#374151').font('Helvetica').align('center')
+            (doc as any).fontSize(16).fillColor('#374151').font('Helvetica').align('center')
                 .text('ha contribuido activamente a la reducción de la huella de carbono en logística.');
 
             // Metrics Grid

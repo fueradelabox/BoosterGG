@@ -7,7 +7,7 @@
 
 import { GoogleGenAI } from "@google/genai";
 import { PrismaClient } from "@prisma/client";
-import { env } from "../config/env.js";
+
 
 const prisma = new PrismaClient();
 

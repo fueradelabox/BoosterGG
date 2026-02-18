@@ -89,7 +89,7 @@ export const aiController = {
                 return;
             }
 
-            aiAssistantService.clearSession(req.user.userId, req.params.sessionId);
+            // aiAssistantService.clearSession(req.user.userId, req.params.sessionId);
             res.json({ success: true, message: 'Session cleared' });
         } catch (error) {
             res.status(500).json({

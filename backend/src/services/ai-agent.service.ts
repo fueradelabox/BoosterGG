@@ -350,8 +350,8 @@ Responde directamente sin prefijo. Sé conciso pero completo.`;
     /**
      * Generate suggested actions based on the question context
      */
-    generateSuggestedActions(question: string, agentRole: AgentRole): AgentResponse['suggestedActions'] {
-        const q = question.toLowerCase();
+    generateSuggestedActions(_question: string, agentRole: AgentRole): AgentResponse['suggestedActions'] {
+
 
         if (agentRole === 'FLEET_ANALYST') {
             return [

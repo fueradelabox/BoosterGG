@@ -37,10 +37,10 @@ router.post('/chat', async (req: Request, res: Response) => {
             agentRole: agentRole as AgentRole,
         });
 
-        res.json({ success: true, data: response });
+        return res.json({ success: true, data: response });
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Error processing chat';
-        res.status(500).json({ success: false, error: message });
+        return res.status(500).json({ success: false, error: message });
     }
 });
 
@@ -51,10 +51,10 @@ router.get('/session/:sessionId', (req: Request, res: Response) => {
         if (!session) {
             return res.status(404).json({ success: false, error: 'Session not found' });
         }
-        res.json({ success: true, data: session });
+        return res.json({ success: true, data: session });
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Error fetching session';
-        res.status(500).json({ success: false, error: message });
+        return res.status(500).json({ success: false, error: message });
     }
 });
 

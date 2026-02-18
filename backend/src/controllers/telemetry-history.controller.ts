@@ -27,14 +27,14 @@ interface CacheEntry {
 const queryCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 30_000; // 30 seconds
 
-function getCached(key: string): any | null {
+function getCached<T>(key: string): T | null {
     const entry = queryCache.get(key);
-    if (entry && Date.now() < entry.expiresAt) return entry.data;
+    if (entry && Date.now() < entry.expiresAt) return entry.data as T;
     if (entry) queryCache.delete(key);
     return null;
 }
 
-function setCache(key: string, data: any): void {
+function setCache<T>(key: string, data: T): void {
     queryCache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
     // Evict old entries periodically
     if (queryCache.size > 500) {
@@ -51,31 +51,28 @@ function handleBigQueryError(error: any, res: Response, fallback: any) {
 
     // Table/dataset not found — return empty data (not an error)
     if (msg.includes('Not found: Table') || msg.includes('Not found: Dataset')) {
-        res.json(fallback);
-        return;
+        return res.json(fallback);
     }
 
     // Rate limited — tell client to retry
     if (msg.includes('rateLimitExceeded') || msg.includes('Exceeded rate limits')) {
         console.warn('[BigQuery] Rate limited:', msg);
         res.set('Retry-After', '5');
-        res.status(503).json({
+        return res.status(503).json({
             error: 'BigQuery rate limit — retry in 5s',
             retryAfter: 5,
         });
-        return;
     }
 
     // Timeout
     if (msg.includes('timeout') || msg.includes('DEADLINE_EXCEEDED')) {
         console.warn('[BigQuery] Timeout:', msg);
-        res.status(504).json({ error: 'BigQuery query timeout' });
-        return;
+        return res.status(504).json({ error: 'BigQuery query timeout' });
     }
 
     // Generic BQ error — return structured error with fallback data
     console.error('[BigQuery] Error:', msg);
-    res.status(502).json({
+    return res.status(502).json({
         error: 'BigQuery temporarily unavailable',
         ...fallback,
     });
@@ -171,10 +168,10 @@ export const getRouteHistory = async (req: Request, res: Response) => {
         };
 
         setCache(cacheKey, result);
-        res.json(result);
+        return res.json(result);
 
     } catch (error: any) {
-        handleBigQueryError(error, res, {
+        return handleBigQueryError(error, res, {
             deviceId: req.params.deviceId,
             pointCount: 0,
             points: [],
@@ -256,10 +253,10 @@ export const getActiveDevices = async (_req: Request, res: Response) => {
         };
 
         setCache(cacheKey, result);
-        res.json(result);
+        return res.json(result);
 
     } catch (error: any) {
-        handleBigQueryError(error, res, {
+        return handleBigQueryError(error, res, {
             devices: [],
             count: 0,
             message: 'Device list temporarily unavailable.',
@@ -312,7 +309,7 @@ export const getDeviceSensors = async (req: Request, res: Response) => {
             longitude: parseNum(sensorData.longitude) ?? 0,
         };
 
-        res.json({
+        return res.json({
             deviceId,
             online: true,
             lastSeen: sensorData.last_seen || sensorData.timestamp,
@@ -321,6 +318,6 @@ export const getDeviceSensors = async (req: Request, res: Response) => {
 
     } catch (error: any) {
         console.error('Error fetching device sensors:', error.message);
-        res.status(500).json({ error: 'Failed to fetch sensor data' });
+        return res.status(500).json({ error: 'Failed to fetch sensor data' });
     }
 };

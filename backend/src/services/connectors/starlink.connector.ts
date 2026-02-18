@@ -42,7 +42,7 @@ export class StarlinkConnector extends Connector {
         };
     }
 
-    async pushData(data: any): Promise<{ success: boolean; externalId?: string; error?: string }> {
+    async pushData(_data: any): Promise<{ success: boolean; externalId?: string; error?: string }> {
         return { success: false, error: 'Starlink is read-only' };
     }
 }

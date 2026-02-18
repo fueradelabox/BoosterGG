@@ -1,7 +1,7 @@
 /**
  * Routing AI — Multi-objective route analysis with Gemini-style scoring
  */
-import { WeatherCondition, TrafficCondition } from '@prisma/client';
+import { WeatherCondition } from '@prisma/client';
 import type { RouteAlternative, RouteRequest, AIRecommendation, TrafficPrediction } from './routing.types.js';
 import { PEAK_HOURS } from './routing.constants.js';
 

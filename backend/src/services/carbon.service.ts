@@ -355,7 +355,7 @@ export async function getCertificatesForCompany(companyId: string) {
 /**
  * Verify and issue a certificate
  */
-export async function verifyCertificate(certificateId: string, verifiedBy: string) {
+export async function verifyCertificate(certificateId: string, _verifiedBy: string) {
     return prisma.eSGCertificate.update({
         where: { id: certificateId },
         data: {

@@ -24,9 +24,9 @@ const asyncHandler = (fn: Function) => (req: Request, res: Response, next: NextF
  *       200:
  *         description: BigQuery connection status
  */
-router.get('/status', asyncHandler(async (req: Request, res: Response) => {
+router.get('/status', asyncHandler(async (_req: Request, res: Response) => {
     const status = await bigqueryService.checkBigQueryConnection();
-    res.json({
+    return res.json({
         service: 'BigQuery ESG Analytics',
         ...status,
     });
@@ -77,7 +77,7 @@ router.get('/emissions/timeseries', asyncHandler(async (req: Request, res: Respo
         granularity as 'day' | 'week' | 'month'
     );
 
-    res.json({
+    return res.json({
         granularity,
         startDate,
         endDate,
@@ -139,7 +139,7 @@ router.get('/summary/annual', asyncHandler(async (req: Request, res: Response) =
 
     const summary = await bigqueryService.getAnnualESGSummary(parseInt(year as string));
 
-    res.json(summary);
+    return res.json(summary);
 }));
 
 /**
@@ -179,7 +179,7 @@ router.get('/fuel-distribution', asyncHandler(async (req: Request, res: Response
         companyId as string | undefined
     );
 
-    res.json({
+    return res.json({
         startDate,
         endDate,
         companyId: companyId || 'all',
@@ -235,7 +235,7 @@ router.post('/export/trigger', asyncHandler(async (req: Request, res: Response) 
         results.certificates = await bigqueryService.exportESGCertificates(start, end);
     }
 
-    res.json({
+    return res.json({
         message: 'Export completed',
         exportType: type,
         dateRange: { startDate, endDate },
@@ -280,7 +280,7 @@ router.post('/backfill', asyncHandler(async (req: Request, res: Response) => {
         new Date(endDate)
     );
 
-    res.json({
+    return res.json({
         message: 'Backfill completed',
         dateRange: { startDate, endDate },
         ...result,

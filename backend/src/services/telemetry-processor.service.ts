@@ -4,7 +4,7 @@ import { BigQuery } from '@google-cloud/bigquery';
 import RedisService from './redis.service.js';
 import { Codec8Packet } from '../utils/codec8.js';
 
-const TOPIC_NAME = 'device-telemetry';
+
 const SUBSCRIPTION_NAME = 'booster-telemetry-processor';
 const DATASET_ID = 'booster_iot';
 const TABLE_ID = 'iot_telemetry';

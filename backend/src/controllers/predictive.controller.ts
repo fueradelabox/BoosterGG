@@ -28,13 +28,13 @@ export async function predictDemand(req: Request, res: Response) {
             hourOfDay,
         });
 
-        res.json({
+        return res.json({
             success: true,
             data: prediction,
         });
     } catch (error) {
         console.error('Demand prediction error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to predict demand',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -108,13 +108,13 @@ export async function predictETA(req: Request, res: Response) {
             distanceKm,
         });
 
-        res.json({
+        return res.json({
             success: true,
             data: prediction,
         });
     } catch (error) {
         console.error('ETA prediction error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to predict ETA',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -147,13 +147,13 @@ export async function recommendFleetPositions(req: Request, res: Response) {
 
         const recommendations = await predictiveService.recommendFleetPositions(vehicles);
 
-        res.json({
+        return res.json({
             success: true,
             data: recommendations,
         });
     } catch (error) {
         console.error('Fleet positioning error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to generate fleet position recommendations',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -215,13 +215,13 @@ export async function detectAnomaly(req: Request, res: Response) {
             longitude,
         });
 
-        res.json({
+        return res.json({
             success: true,
             data: result,
         });
     } catch (error) {
         console.error('Anomaly detection error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to detect anomaly',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -292,14 +292,14 @@ export async function resolveAnomaly(req: Request, res: Response) {
 
         const anomaly = await predictiveService.resolveAnomaly(id, resolution, falsePositive);
 
-        res.json({
+        return res.json({
             success: true,
             data: anomaly,
             message: falsePositive ? 'Anomaly dismissed as false positive' : 'Anomaly resolved',
         });
     } catch (error) {
         console.error('Resolve anomaly error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             error: 'Failed to resolve anomaly',
             details: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -310,7 +310,7 @@ export async function resolveAnomaly(req: Request, res: Response) {
  * GET /api/predictions/stats
  * Get ML service statistics
  */
-export async function getMLStatistics(req: Request, res: Response) {
+export async function getMLStatistics(_req: Request, res: Response) {
     try {
         const stats = await predictiveService.getMLStatistics();
 

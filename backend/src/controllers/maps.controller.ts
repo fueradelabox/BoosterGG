@@ -114,7 +114,7 @@ export async function calculateDistanceMatrix(req: Request, res: Response) {
             });
         }
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 originAddresses: response.origin_addresses,
@@ -134,7 +134,7 @@ export async function calculateDistanceMatrix(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Distance Matrix API error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: 'Internal server error calculating distance matrix',
         });
@@ -176,7 +176,7 @@ export async function getRouteDirections(req: Request, res: Response) {
             });
         }
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 routes: response.routes.map(route => ({
@@ -202,7 +202,7 @@ export async function getRouteDirections(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Directions API error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: 'Internal server error getting directions',
         });
@@ -235,7 +235,7 @@ export async function geocode(req: Request, res: Response) {
             });
         }
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 results: response.results.map(result => ({
@@ -251,7 +251,7 @@ export async function geocode(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Geocoding API error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: 'Internal server error geocoding address',
         });
@@ -284,7 +284,7 @@ export async function reverseGeocodeCoords(req: Request, res: Response) {
             });
         }
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 results: response.results.map(result => ({
@@ -299,7 +299,7 @@ export async function reverseGeocodeCoords(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Reverse Geocoding API error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: 'Internal server error reverse geocoding',
         });
@@ -336,7 +336,7 @@ export async function getSimpleDistance(req: Request, res: Response) {
             });
         }
 
-        res.json({
+        return res.json({
             success: true,
             data: {
                 distanceKm: result.distanceKm,
@@ -349,7 +349,7 @@ export async function getSimpleDistance(req: Request, res: Response) {
         });
     } catch (error) {
         console.error('Simple distance calculation error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: 'Internal server error calculating distance',
         });

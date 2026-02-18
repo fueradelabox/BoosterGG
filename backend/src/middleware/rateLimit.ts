@@ -56,24 +56,6 @@ if (isProduction || redisHost) {
 // Skip rate limiting in test environment
 const isTestEnv = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
 
-// Helper to get client IP
-const getClientIP = (req: Request): string => {
-    return (
-        (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        req.socket.remoteAddress ||
-        'unknown'
-    );
-};
-
-// Custom response for rate limit exceeded
-const rateLimitResponse = (_req: Request, res: Response) => {
-    res.status(429).json({
-        success: false,
-        error: 'Demasiadas solicitudes. Por favor, intente más tarde.',
-        retryAfter: res.getHeader('Retry-After'),
-    });
-};
-
 // Factory: creates a NEW RedisStore per limiter to avoid ERR_ERL_STORE_REUSE
 const createRedisStore = (prefix: string): Store | undefined => {
     if (!redisClient) return undefined;

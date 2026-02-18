@@ -29,10 +29,10 @@ import {
     calculateEmissions,
     calculateEmissionsSaved,
     createCarbonRecord,
-    getCarbonRecordsForCompany,
+    // getCarbonRecordsForCompany,
     calculateCertificateSummary,
     generateCertificate,
-    getCertificatesForCompany,
+    // getCertificatesForCompany,
     verifyCertificate,
     getGlobalCarbonStats,
 } from '../services/carbon.service.js';

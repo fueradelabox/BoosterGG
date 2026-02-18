@@ -9,6 +9,9 @@
         "outDir": "./dist",
         "rootDir": "./src",
         "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noImplicitReturns": true,
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
@@ -17,9 +20,6 @@
         "declaration": true,
         "declarationMap": true,
         "sourceMap": true,
-        "noUnusedLocals": false,
-        "noUnusedParameters": false,
-        "noImplicitReturns": false,
         "noFallthroughCasesInSwitch": true
     },
     "include": [

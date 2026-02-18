@@ -86,7 +86,7 @@ export const operationsTools = {
     /**
      * Track a shipment — current status, location, alerts
      */
-    async track_shipment(shipmentId: string, userId: string): Promise<any> {
+    async track_shipment(shipmentId: string, _userId: string): Promise<any> {
         try {
             const shipment = await prisma.shipment.findFirst({
                 where: { id: shipmentId },
@@ -212,7 +212,7 @@ export const operationsTools = {
     /**
      * Check documents for an order — what's uploaded and what's missing
      */
-    async check_documents(orderNumber: string, userId: string): Promise<any> {
+    async check_documents(orderNumber: string, _userId: string): Promise<any> {
         try {
             const order = await prisma.order.findFirst({
                 where: {
@@ -336,17 +336,6 @@ export const operationsTools = {
      */
     async resolve_alerts(userId: string): Promise<any> {
         try {
-            // Get user's shipments first
-            const userOrders = await prisma.order.findMany({
-                where: {
-                    OR: [
-                        { shipperId: userId },
-                        { carrierId: userId },
-                    ],
-                },
-                select: { id: true },
-            });
-
             // Find alerts associated with user's shipments
             const alerts = await prisma.alert.findMany({
                 where: {
@@ -379,7 +368,7 @@ export const operationsTools = {
 };
 
 // Helper: suggest action based on alert severity
-function getSuggestedAction(severity: string, message: string): string {
+function getSuggestedAction(severity: string, _message: string): string {
     switch (severity) {
         case 'CRITICAL':
             return 'Contactar inmediatamente al transportista y verificar la situación. Considere activar plan de contingencia.';

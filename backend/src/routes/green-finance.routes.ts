@@ -39,10 +39,9 @@ router.post('/simulate', async (req: Request, res: Response) => {
             return res.status(400).json({ success: false, error: 'companyId and invoiceAmount are required' });
         }
         const simulation = await greenFinanceService.simulateFactoring(companyId, invoiceAmount, standardRate);
-        res.json({ success: true, data: simulation });
-    } catch (error) {
-        const message = error instanceof Error ? error.message : 'Error simulating factoring';
-        res.status(500).json({ success: false, error: message });
+        return res.json({ success: true, data: simulation });
+    } catch (error: any) {
+        return res.status(500).json({ success: false, error: error.message });
     }
 });
 

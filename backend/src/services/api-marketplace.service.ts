@@ -10,7 +10,6 @@
  * - Developer portal data (docs, examples, SDKs)
  */
 
-import { prisma } from '../lib/prisma.js';
 import crypto from 'crypto';
 
 // ============================================

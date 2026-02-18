@@ -9,7 +9,7 @@
 
 import { createHash } from 'crypto';
 import prisma from '../config/database.js';
-import { CertStatus } from '@prisma/client';
+
 import * as carbonService from './carbon.service.js';
 
 // ============================================
@@ -90,7 +90,7 @@ export const carbonVaultService = {
     /**
      * Issue a certificate with hash chain seal
      */
-    async issueCertificate(certificateId: string, issuedBy: string): Promise<VaultEntry> {
+    async issueCertificate(certificateId: string, _issuedBy: string): Promise<VaultEntry> {
         // Fetch the certificate
         const certificate = await prisma.eSGCertificate.findUnique({
             where: { id: certificateId },

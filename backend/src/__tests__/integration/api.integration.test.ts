@@ -3,13 +3,13 @@
  * Tests for REST API endpoints without requiring an external server
  */
 
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import app from '../../app.js';
 
 describe('API Integration Tests', () => {
     let testToken: string;
-    let testUserId: string;
+    // testUserId removed (unused)
     const testUser = {
         username: `testuser_${Date.now()}`,
         email: `test_${Date.now()}@example.com`,
@@ -45,7 +45,7 @@ describe('API Integration Tests', () => {
                     expect(response.body.success).toBe(true);
                     expect(response.body.data.token).toBeDefined();
                     testToken = response.body.data.token;
-                    testUserId = response.body.data.user.id;
+                    // _testUserId = response.body.data.user.id;
                 }
             } catch (error) {
                 // Timeout is acceptable when DB is not available
@@ -65,7 +65,7 @@ describe('API Integration Tests', () => {
                 expect(response.body.success).toBe(true);
                 expect(response.body.data.token).toBeDefined();
                 testToken = response.body.data.token;
-                testUserId = response.body.data.user.id;
+                // _testUserId = response.body.data.user.id;
             }
         });
 

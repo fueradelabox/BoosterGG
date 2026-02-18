@@ -6,7 +6,7 @@
  */
 
 import prisma from '../config/database.js';
-import { IntegrationType, IntegrationStatus } from '@prisma/client';
+import { IntegrationType } from '@prisma/client';
 import { Connector, ConnectorConfig } from './connectors/connector-base.js';
 import { AimConnector } from './connectors/aim.connector.js';
 import { RubikConnector } from './connectors/rubik.connector.js';

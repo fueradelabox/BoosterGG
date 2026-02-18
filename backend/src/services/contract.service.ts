@@ -289,7 +289,7 @@ Responde con el siguiente JSON exacto:
         }
 
         // Save the analysis
-        const analysis = await prisma.contractAnalysis.create({
+        await prisma.contractAnalysis.create({
             data: {
                 contractId,
                 overallRiskScore: Math.min(100, Math.max(0, analysisResult.overallRiskScore || 50)),

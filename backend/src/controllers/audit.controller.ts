@@ -47,13 +47,13 @@ export const auditController = {
         try {
             const { id } = req.params;
             const event = await auditLogService.getEventById(id);
-            res.json(event);
+            return res.json(event);
         } catch (error) {
             console.error('Error fetching audit event:', error);
             if (error instanceof Error && error.message === 'Audit event not found') {
                 return res.status(404).json({ error: 'Audit event not found' });
             }
-            res.status(500).json({
+            return res.status(500).json({
                 error: 'Failed to fetch audit event',
                 message: error instanceof Error ? error.message : 'Unknown error',
             });
@@ -64,19 +64,19 @@ export const auditController = {
      * GET /api/audit/verify
      * Verifies the integrity of the entire audit chain
      */
-    async verifyChain(req: Request, res: Response) {
+    async verifyChain(_req: Request, res: Response) {
         try {
             const result = await auditLogService.verifyChainIntegrity();
 
             // Return appropriate status code based on verification result
             if (result.valid) {
-                res.json({
+                return res.json({
                     valid: true,
                     checkedEvents: result.checkedEvents,
                     message: 'Audit chain integrity verified successfully',
                 });
             } else {
-                res.status(422).json({
+                return res.status(422).json({
                     valid: false,
                     checkedEvents: result.checkedEvents,
                     brokenAtEventId: result.brokenAtEventId,
@@ -87,7 +87,7 @@ export const auditController = {
             }
         } catch (error) {
             console.error('Error verifying audit chain:', error);
-            res.status(500).json({
+            return res.status(500).json({
                 error: 'Failed to verify audit chain',
                 message: error instanceof Error ? error.message : 'Unknown error',
             });
@@ -98,15 +98,19 @@ export const auditController = {
      * GET /api/audit/stats
      * Gets statistics about the audit chain
      */
-    async getStats(req: Request, res: Response) {
+    async getStats(_req: Request, res: Response) {
         try {
-            const stats = await auditLogService.getChainStats();
-            res.json(stats);
+            const stats = await auditLogService.getChainStats(); // Assuming auditLogService is the correct service
+            return res.json({
+                success: true,
+                data: stats
+            });
         } catch (error) {
-            console.error('Error fetching audit stats:', error);
-            res.status(500).json({
-                error: 'Failed to fetch audit statistics',
-                message: error instanceof Error ? error.message : 'Unknown error',
+            console.error('Error fetching audit stats:', error); // Keep existing console.error
+            return res.status(500).json({
+                success: false,
+                error: 'Failed to fetch audit stats',
+                message: error instanceof Error ? error.message : 'Unknown error', // Keep existing message
             });
         }
     },

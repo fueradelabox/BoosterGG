@@ -6,7 +6,7 @@ import { env } from '../config/env.js';
 
 export class SocketService {
     private static instance: SocketService;
-    private io: Server;
+    private io!: Server;
     private redisSubscriber: Redis;
 
     private constructor() {

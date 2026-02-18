@@ -5,7 +5,7 @@
  */
 
 import { PrismaClient, OrderStatus, QuoteStatus } from '@prisma/client';
-import { quoteService } from './quote.service.js';
+
 import { notificationService } from './notification.service.js';
 import { googleMapsService } from './googlemaps.service.js';
 
@@ -22,7 +22,7 @@ export const aiAutomationService = {
     /**
      * Generate auto-quote based on historical data
      */
-    async generateAutoQuote(orderId: string, carrierId: string): Promise<{
+    async generateAutoQuote(orderId: string, _carrierId: string): Promise<{
         suggestedPrice: number;
         confidence: number;
         basedOn: string;
@@ -83,7 +83,7 @@ export const aiAutomationService = {
         origin: string,
         destination: string,
         cargoType: string,
-        weightKg: number
+        _weightKg: number
     ): Promise<PriceHistoryData & { avgWeight: number }> {
         // Find similar accepted orders
         const similarOrders = await prisma.order.findMany({
@@ -115,6 +115,18 @@ export const aiAutomationService = {
             avgWeight: weights.reduce((a, b) => a + b, 0) / weights.length,
             count: similarOrders.length,
         };
+    },
+
+    /**
+     * Predict carrier pricing for a given route and carrier
+     */
+    async predictCarrierPricing(_route: any, _carrierId: string): Promise<{
+        carrierId: string;
+        score: number;
+        reasons: string[];
+    } | null> {
+        // Placeholder for implementation
+        return null;
     },
 
     /**

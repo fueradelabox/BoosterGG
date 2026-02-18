@@ -8,8 +8,8 @@
  */
 
 import prisma from '../config/database.js';
-import { carbonVaultService } from './carbon-vault.service.js';
-import { FintechConnector, FintechProvider, GreenScoreEligibility } from './connectors/fintech.connector.js';
+
+import { FintechConnector, GreenScoreEligibility } from './connectors/fintech.connector.js';
 
 // ============================================
 // Types

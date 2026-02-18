@@ -9,7 +9,7 @@
  * This positions Booster as "the intelligence layer" on top of Entel's infrastructure.
  */
 
-import { Connector, ConnectorConfig, SyncResult } from './connector-base.js';
+import { Connector, SyncResult } from './connector-base.js';
 
 // ============================================
 // Types

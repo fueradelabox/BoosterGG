@@ -11,7 +11,7 @@
  * 3. Demand Surge — stress test fleet capacity
  */
 
-import { VehicleType, FuelType, WeatherCondition, TrafficCondition } from '@prisma/client';
+import { VehicleType, WeatherCondition, TrafficCondition } from '@prisma/client';
 
 // ============================================
 // Constants

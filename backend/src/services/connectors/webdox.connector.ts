@@ -7,7 +7,7 @@
  * API Reference: https://developers.webdox.cl/
  */
 
-import { Connector, ConnectorConfig, SyncResult } from './connector-base.js';
+import { Connector, SyncResult } from './connector-base.js';
 
 // ============================================
 // Types

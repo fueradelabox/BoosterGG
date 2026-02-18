@@ -4,7 +4,7 @@ export const certificateController = {
     /**
      * Generate ESG Certificate (Mock Implementation for Demo Stability)
      */
-    generateCertificate: async (req: Request, res: Response) => {
+    generateCertificate: async (_req: Request, res: Response) => {
         try {
             // Simulate delay
             await new Promise(resolve => setTimeout(resolve, 1500));

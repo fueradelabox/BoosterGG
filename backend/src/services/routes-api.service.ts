@@ -245,7 +245,7 @@ export async function getEcoFriendlyRoute(
 // SIMULATION (for dev/fallback)
 // =============================================================================
 
-function simulateRoutesResponse(request: ComputeRoutesRequest): ComputeRoutesResponse {
+function simulateRoutesResponse(_request: ComputeRoutesRequest): ComputeRoutesResponse {
     // Basic simulation logic
     const distanceMeters = 15000 + Math.floor(Math.random() * 50000); // 15-65 km
     const durationSeconds = Math.floor(distanceMeters / 15); // Avg ~54 km/h

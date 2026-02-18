@@ -283,7 +283,7 @@ class FleetGamificationService {
     /**
      * Get gamification summary for a company
      */
-    async getCompanySummary(companyId: string): Promise<{
+    async getCompanySummary(_companyId: string): Promise<{
         totalDrivers: number;
         avgEcoScore: number;
         avgSafetyScore: number;
