@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { z } from 'zod';
+import { PubSub } from '@google-cloud/pubsub';
 
 // Schema for Teltonika HTTP JSON Data
 // Based on standard Teltonika Webhook JSON format
@@ -59,7 +60,22 @@ export const webhookController = {
 
             console.info(`[${requestId}] Teltonika Payload Processed. Records: ${recordCount}. IMEI: ${Array.isArray(data) ? data[0].imei : data.imei}`);
 
-            // TODO: Ingest into 'iot.service.ts' or Pub/Sub here
+            // Ingest into 'device-telemetry' Pub/Sub topic
+            const pubsub = new PubSub();
+            const TOPIC_NAME = 'device-telemetry';
+            const deviceId = Array.isArray(data) ? data[0].imei : data.imei;
+
+            const messageId = await pubsub.topic(TOPIC_NAME).publishMessage({
+                data: Buffer.from(JSON.stringify(data)),
+                attributes: {
+                    codec: 'json',
+                    source: 'webhook',
+                    deviceId: deviceId,
+                    timestamp: new Date().toISOString(),
+                },
+            });
+
+            console.log(`[${requestId}] Published to ${TOPIC_NAME}: ${messageId}`);
 
             res.status(200).send('OK');
         } catch (error) {

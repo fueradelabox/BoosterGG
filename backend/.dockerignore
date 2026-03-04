@@ -1,21 +1,8 @@
-# Dockerignore for backend
-# Only ignore what's not needed in the image
-
 node_modules
-npm-debug.log*
-.env*
-.git
-.gitignore
-README.md
-*.md
+dist
+.env
 coverage
-.nyc_output
+.git
 .vscode
-.idea
 *.log
-
-# Explicitly DO NOT ignore these (they're needed):
-# - dist (build output)
-# - prisma (Prisma schema and migrations)
-# - package.json, package-lock.json
-# - Dockerfile (used by docker build)
+docker-compose*.yml

@@ -1,0 +1,102 @@
+{
+    "tech_stack": [
+        "TypeScript",
+        "Node.js",
+        "Express",
+        "Prisma",
+        "PostgreSQL",
+        "Google Cloud",
+        "Redis"
+    ],
+    "features": [
+        {
+            "name": "Auth API",
+            "description": "User authentication and registration",
+            "files": [
+                "src/routes/auth.routes.ts",
+                "src/controllers/auth.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Cargo API",
+            "description": "Manage cargo items",
+            "files": [
+                "src/routes/cargo.routes.ts",
+                "src/controllers/cargo.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Vehicle API",
+            "description": "Manage vehicles",
+            "files": [
+                "src/routes/vehicle.routes.ts",
+                "src/controllers/vehicle.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Shipment API",
+            "description": "Manage shipments",
+            "files": [
+                "src/routes/shipment.routes.ts",
+                "src/controllers/shipment.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Alerts API",
+            "description": "System alerts",
+            "files": [
+                "src/routes/alert.routes.ts",
+                "src/controllers/alert.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Matching API",
+            "description": "Freight matching and empty legs",
+            "files": [
+                "src/routes/matching.routes.ts",
+                "src/controllers/matching.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Routing API",
+            "description": "Route optimization and stats",
+            "files": [
+                "src/routes/routing.routes.ts",
+                "src/controllers/routing.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Gemini AI API",
+            "description": "Generative AI features",
+            "files": [
+                "src/routes/gemini.routes.ts",
+                "src/controllers/gemini.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Maps API",
+            "description": "Google Maps integration (Distance Matrix, Directions, Geocoding)",
+            "files": [
+                "src/routes/maps.routes.ts",
+                "src/controllers/maps.controller.ts"
+            ],
+            "api_doc": {}
+        },
+        {
+            "name": "Analytics API",
+            "description": "Analytics and status",
+            "files": [
+                "src/routes/analytics.routes.ts"
+            ],
+            "api_doc": {}
+        }
+    ]
+}

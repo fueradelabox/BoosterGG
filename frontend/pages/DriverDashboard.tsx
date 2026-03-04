@@ -5,11 +5,12 @@
  * Enfocado en: viajes asignados, navegación, documentos, y comunicación.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { useShipments } from '../hooks/queries/useShipments';
-import { useOrders } from '../hooks/queries/useOrders';
+import { useShipments, SHIPMENTS_KEY } from '../hooks/queries/useShipments';
+import { useOrders, ORDERS_KEY } from '../hooks/queries/useOrders';
 import { useDriverLocation } from '../hooks/useDriverLocation';
 import { useTripControl } from '../hooks/useTripControl';
 import {
@@ -29,9 +30,11 @@ const DriverDashboard: React.FC = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
 
+    const queryClient = useQueryClient();
+
     // Real data from backend
     const { data: shipments = [], isLoading: shipmentsLoading } = useShipments();
-    const { data: orders = [], isLoading: ordersLoading } = useOrders('ACCEPTED');
+    const { data: orders = [], isLoading: ordersLoading } = useOrders('CONFIRMED');
 
     const [driverStatus, setDriverStatus] = useState<'available' | 'on_trip' | 'break' | 'off'>('on_trip');
 
@@ -50,11 +53,17 @@ const DriverDashboard: React.FC = () => {
         enabled: driverStatus === 'on_trip' && !!activeTrip
     });
 
+    const handleTripStatusChange = useCallback(() => {
+        queryClient.invalidateQueries({ queryKey: [...SHIPMENTS_KEY] });
+        queryClient.invalidateQueries({ queryKey: [...ORDERS_KEY] });
+    }, [queryClient]);
+
     // Trip lifecycle control with auto-pause
     const tripControl = useTripControl({
         shipmentId: activeTrip?.id,
         initialStatus: activeTrip?.status,
         currentLocation: driverLocation,
+        onStatusChange: handleTripStatusChange,
     });
 
     const upcomingTrips = orders.slice(0, 3);

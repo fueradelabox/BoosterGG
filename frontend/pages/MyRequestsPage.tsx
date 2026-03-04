@@ -63,7 +63,7 @@ const MyRequestsPage: React.FC = () => {
         open: orders.filter(o => ['PENDING', 'QUOTED', 'REVIEWING_OFFERS'].includes(o.status)).length,
         active: orders.filter(o => ['ACCEPTED', 'IN_PROGRESS', 'IN_TRANSIT'].includes(o.status)).length,
         completed: orders.filter(o => ['DELIVERED', 'COMPLETED'].includes(o.status)).length,
-        totalOffers: orders.reduce((acc, o) => acc + (o.quotes?.length || 0), 0),
+        totalOffers: orders.reduce((acc, o) => acc + ((o as any)._count?.quotes || o.quotes?.length || 0), 0),
     };
 
     const handleAcceptOffer = async (orderId: string, quoteId: string) => {
@@ -192,10 +192,10 @@ const MyRequestsPage: React.FC = () => {
                                             {order.origin} → {order.destination}
                                         </p>
                                     </div>
-                                    {(order.quotes?.length || 0) > 0 && (
+                                    {((order as any)._count?.quotes || order.quotes?.length || 0) > 0 && (
                                         <div className="flex items-center gap-1 px-2 py-1 bg-purple-500/20 rounded-full">
                                             <UsersIcon className="w-4 h-4 text-purple-400" />
-                                            <span className="text-purple-400 text-sm font-medium">{order.quotes?.length}</span>
+                                            <span className="text-purple-400 text-sm font-medium">{(order as any)._count?.quotes || order.quotes?.length || 0}</span>
                                         </div>
                                     )}
                                 </div>

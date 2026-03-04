@@ -53,9 +53,37 @@ export const getData = async <T>(dataType: 'cargo' | 'vehicles' | 'shipments' | 
 };
 
 export const updateData = async <T>(dataType: string, updatedData: T): Promise<ApiResponse<T>> => {
-    // For now, this bulk update isn't used in v4 (we use specific update endpoints)
-    // Keep for compatibility
-    return { success: true, data: updatedData };
+    try {
+        let endpoint = '';
+        const method = 'PUT';
+
+        switch (dataType) {
+            case 'vehicles':
+                endpoint = '/api/vehicles';
+                break;
+            case 'shipments':
+                endpoint = '/api/shipments';
+                break;
+            default:
+                console.warn(`updateData: no backend endpoint mapped for "${dataType}", returning local`);
+                return { success: true, data: updatedData };
+        }
+
+        const response = await fetchWithAuth(endpoint, {
+            method,
+            body: JSON.stringify(updatedData),
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            return { success: false, message: data.message || `Failed to update ${dataType}` };
+        }
+
+        return data;
+    } catch (error) {
+        console.error(`Update ${dataType} error:`, error);
+        return { success: false, message: `Network error updating ${dataType}` };
+    }
 };
 
 export const initializeData = async (dataType: string, data: any[]) => {
@@ -122,6 +150,9 @@ export const createServiceRequest = async (requestData: {
             method: 'POST',
             body: JSON.stringify({
                 ...requestData,
+                specialRequirements: requestData.specialRequirements?.length
+                    ? requestData.specialRequirements.join(', ')
+                    : undefined,
                 pickupDate: new Date(requestData.pickupDate).toISOString(),
                 deliveryDate: new Date(requestData.deliveryDate).toISOString(),
             }),

@@ -138,7 +138,7 @@ const ESGCertifierDashboard: React.FC = () => {
                 </div>
                 <div className="bg-[#1a1d21] rounded-xl p-4 border border-green-500/30">
                     <p className="text-green-400 text-xs flex items-center gap-1"><LeafIcon className="w-3 h-3" /> Ton CO₂ Cert.</p>
-                    <p className="text-xl font-bold text-green-400">{displayStats.totalEmissionsCertified.toLocaleString()}</p>
+                    <p className="text-xl font-bold text-green-400">{(displayStats.totalEmissionsCertified ?? 0).toLocaleString()}</p>
                 </div>
             </div>
 

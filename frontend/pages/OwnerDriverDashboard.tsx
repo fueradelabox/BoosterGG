@@ -8,10 +8,12 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useVehicles, useUpdateVehicles } from '../hooks/queries/useVehicles';
-import { useOrders } from '../hooks/queries/useOrders';
-import { useShipments } from '../hooks/queries/useShipments';
+import { useOrders, ORDERS_KEY } from '../hooks/queries/useOrders';
+import { useShipments, SHIPMENTS_KEY } from '../hooks/queries/useShipments';
+import { apiService } from '../services/apiService.config';
 import {
     TruckIconPhosphor,
     PackageIconPhosphor,
@@ -29,6 +31,7 @@ import RoleBadge from '../components/RoleBadge';
 const OwnerDriverDashboard: React.FC = () => {
     const navigate = useNavigate();
     const { currentUser } = useAuth();
+    const queryClient = useQueryClient();
 
     // Real data from backend
     const { data: vehicles = [], isLoading: vehiclesLoading } = useVehicles();
@@ -38,6 +41,7 @@ const OwnerDriverDashboard: React.FC = () => {
     const updateVehiclesMutation = useUpdateVehicles();
 
     const [viewMode, setViewMode] = useState<'business' | 'driving'>('business');
+    const [startingTrip, setStartingTrip] = useState(false);
     const [vehicleStatus, setVehicleStatus] = useState<'Available' | 'On Trip' | 'Maintenance'>(
         (vehicles[0]?.availability as 'Available' | 'On Trip' | 'Maintenance') || 'Available'
     );
@@ -75,6 +79,20 @@ const OwnerDriverDashboard: React.FC = () => {
         if (hour < 12) return 'Buenos días';
         if (hour < 19) return 'Buenas tardes';
         return 'Buenas noches';
+    };
+
+    const handleStartTrip = async (orderId: string) => {
+        setStartingTrip(true);
+        try {
+            const result = await apiService.startTrip(orderId);
+            if (result.success) {
+                queryClient.invalidateQueries({ queryKey: [...SHIPMENTS_KEY] });
+                queryClient.invalidateQueries({ queryKey: [...ORDERS_KEY] });
+            }
+        } catch (error) {
+            console.error('Error starting trip:', error);
+        }
+        setStartingTrip(false);
     };
 
     if (isLoading) {
@@ -296,9 +314,13 @@ const OwnerDriverDashboard: React.FC = () => {
                                     <RouteIcon className="w-4 h-4" />
                                     Navegación
                                 </button>
-                                <button className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
+                                <button
+                                    onClick={() => activeOffer && handleStartTrip(activeOffer.id)}
+                                    disabled={startingTrip}
+                                    className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium"
+                                >
                                     <CheckCircleIcon className="w-4 h-4" />
-                                    Iniciar Viaje
+                                    {startingTrip ? 'Iniciando...' : 'Iniciar Viaje'}
                                 </button>
                                 <button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#2c3035] hover:bg-[#40474f] text-white rounded-lg text-sm font-medium">
                                     Contactar Cliente

@@ -34,6 +34,7 @@ app.get('/health', (_req, res) => {
 
 // Pub/Sub Push endpoint
 // Receives Codec 8 parsed packets from the telemetry ingestion
+// Pub/Sub Push endpoint
 app.post('/pubsub/push', async (req, res) => {
     try {
         // Validate Pub/Sub message format
@@ -45,34 +46,98 @@ app.post('/pubsub/push', async (req, res) => {
 
         const message = req.body.message;
         const attributes = message.attributes || {};
+        const deviceId = attributes.deviceId || 'unknown';
+        const codec = attributes.codec || '8'; // Default to Codec 8 for backward compatibility
 
         // Decode base64 data
         const dataStr = Buffer.from(message.data, 'base64').toString('utf-8');
-        const packet: Codec8Packet = JSON.parse(dataStr);
-        const deviceId = attributes.deviceId || 'unknown';
 
-        console.log(`⚡ Processing ${packet.recordCount} records from device: ${deviceId} (msg: ${message.messageId})`);
+        // Define a Unified Record Interface
+        interface UnifiedTelemetryRecord {
+            timestamp: Date;
+            priority: number;
+            gps: {
+                latitude: number;
+                longitude: number;
+                altitude: number;
+                angle: number;
+                satellites: number;
+                speed: number;
+            };
+            io: Record<string | number, any>; // ID -> Value
+            eventId: number;
+        }
 
+        let records: UnifiedTelemetryRecord[] = [];
+
+        // --- ADAPTER CHECK ---
+        if (codec === 'json') {
+            // JSON format (Webhook Controller)
+            const rawData = JSON.parse(dataStr);
+            const jsonRecords = Array.isArray(rawData) ? rawData : [rawData];
+
+            records = jsonRecords.map((r: any) => ({
+                timestamp: new Date(typeof r.timestamp === 'number' ? r.timestamp * 1000 : r.timestamp),
+                priority: r.priority || 0,
+                gps: {
+                    latitude: r.gps?.lat || 0,
+                    longitude: r.gps?.lon || 0,
+                    altitude: r.gps?.alt || 0,
+                    angle: r.gps?.angle || 0,
+                    satellites: r.gps?.satellites || 0,
+                    speed: r.gps?.speed || 0,
+                },
+                io: r.io || {},
+                eventId: r.event_id || 0,
+            }));
+
+            console.log(`⚡ Processing ${records.length} JSON records from device: ${deviceId}`);
+
+        } else {
+            // Codec 8 format (Legacy / TCP)
+            const packet: Codec8Packet = JSON.parse(dataStr);
+            console.log(`⚡ Processing ${packet.recordCount} Codec 8 records from device: ${deviceId}`);
+
+            records = packet.records.map(r => ({
+                timestamp: new Date(r.timestamp),
+                priority: r.priority,
+                gps: {
+                    latitude: r.gps.latitude,
+                    longitude: r.gps.longitude,
+                    altitude: r.gps.altitude,
+                    angle: r.gps.angle,
+                    satellites: r.gps.satellites,
+                    speed: r.gps.speed,
+                },
+                io: r.io.elements,
+                eventId: r.io.eventId,
+            }));
+        }
+
+        // --- UNIFIED PROCESSING ---
         const rowsToInsert = [];
 
-        for (const record of packet.records) {
-            const timestamp = new Date(record.timestamp);
-            const { gps, io } = record;
+        for (const record of records) {
+            const { gps, io, timestamp } = record;
 
             // Extract IO Elements (Teltonika FMC130 standard IDs)
+            // Note: In JSON, keys might be strings, in Codec8 they are numbers.
+            // We use loose helper to get value by ID.
+            const getIO = (id: number) => io[id] ?? io[String(id)] ?? null;
+
             const sensorData: Record<string, any> = {
                 speed: gps.speed,
                 satellites: gps.satellites,
                 altitude: gps.altitude,
                 angle: gps.angle,
-                ignition: io.elements[1] ?? 0,
-                temperature: io.elements[72] ?? null,
-                fuel_level: io.elements[9] ?? null,
-                door_status: io.elements[200] ?? null,
-                battery_voltage: io.elements[67] ?? null,
-                ext_voltage: io.elements[66] ?? null,
-                gsm_signal: io.elements[21] ?? null,
-                movement: io.elements[240] ?? null,
+                ignition: getIO(1) ?? 0,
+                temperature: getIO(72) ?? null,
+                fuel_level: getIO(9) ?? null,
+                door_status: getIO(200) ?? null,
+                battery_voltage: getIO(67) ?? null,
+                ext_voltage: getIO(66) ?? null,
+                gsm_signal: getIO(21) ?? null,
+                movement: getIO(240) ?? null,
             };
 
             // 1. Hot Path: Redis Real-time
@@ -108,9 +173,9 @@ app.post('/pubsub/push', async (req, res) => {
                 angle: gps.angle,
                 altitude: gps.altitude,
                 satellites: gps.satellites,
-                event_id: io.eventId,
+                event_id: record.eventId,
                 priority: record.priority,
-                io_elements: JSON.stringify(io.elements),
+                io_elements: JSON.stringify(io),
                 processed_at: new Date().toISOString(),
             });
         }
@@ -129,7 +194,7 @@ app.post('/pubsub/push', async (req, res) => {
             }
         }
 
-        console.log(`✅ Processed: ${message.messageId} (${packet.recordCount} records)`);
+        console.log(`✅ Processed: ${message.messageId} (${records.length} records)`);
 
         // 204 = Ack the message
         res.status(204).send();

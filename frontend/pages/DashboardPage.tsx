@@ -47,50 +47,55 @@ const DashboardPage: React.FC = () => {
       if (!currentUser) return;
       setIsLoading(true);
 
-      let userCount = 0;
-      if (currentUser.role === 'Admin') {
-        const userRes = await apiService.getUsers();
-        userCount = userRes.success ? userRes.data!.length : 0;
+      try {
+        let userCount = 0;
+        if (currentUser.role === 'Admin') {
+          const userRes = await apiService.getUsers();
+          userCount = userRes.success ? (userRes.data ?? []).length : 0;
+        }
+
+        const cargoRes = await apiService.getData<CargoOffer[]>('cargo');
+        const allCargo = cargoRes.success ? (cargoRes.data ?? []) : [];
+
+        let keyMetrics: KeyMetricCardProps[] = [];
+
+        // Generic metrics for all roles
+        keyMetrics.push({ title: "Salud del Sistema", value: "Óptima", change: "99.9% Uptime", changeType: "positive" });
+
+        if (currentUser.role === 'Admin') {
+          const activeCount = allCargo.filter(o => ['Pending', 'Matched', 'In Transit'].includes(o.status ?? '')).length;
+          keyMetrics.unshift(
+            { title: "Total Usuarios", value: `${userCount}`, change: "+2 hoy", changeType: "positive" },
+            { title: "Cargas Activas", value: `${activeCount}`, description: "Ofertas y envíos en curso" },
+            { title: "Rutas Optimizadas", value: "27", description: "Mediante IA hoy" }
+          );
+        }
+
+        if (currentUser.role === 'Shipper') {
+          const myOffers = allCargo.filter(o => o.shipperId === currentUser.id);
+          const myPending = myOffers.filter(o => o.status === 'Pending').length;
+          const myInTransit = myOffers.filter(o => o.status === 'In Transit').length;
+          keyMetrics.unshift(
+            { title: "Mis Cargas Pendientes", value: `${myPending}` },
+            { title: "Mis Envíos en Tránsito", value: `${myInTransit}` }
+          );
+        }
+
+        if (currentUser.role === 'Carrier') {
+          const pendingOffers = allCargo.filter(o => o.status === 'Pending').length;
+          keyMetrics.unshift(
+            { title: "Ofertas Disponibles", value: `${pendingOffers}`, description: "Cargas esperando transporte" },
+            { title: "Mi Reputación", value: `${currentUser.rating ?? 'N/A'} ★`, change: `${currentUser.completedTrips ?? 0} viajes`, changeType: 'positive' }
+          );
+        }
+
+        setMetrics(keyMetrics);
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+        setMetrics([{ title: "Salud del Sistema", value: "Error", description: "No se pudieron cargar las métricas" }]);
+      } finally {
+        setIsLoading(false);
       }
-
-      const cargoRes = await apiService.getData<CargoOffer[]>('cargo');
-
-      const allCargo = cargoRes.success ? cargoRes.data! : [];
-
-      let keyMetrics: KeyMetricCardProps[] = [];
-
-      // Generic metrics for all roles
-      keyMetrics.push({ title: "Salud del Sistema", value: "Óptima", change: "99.9% Uptime", changeType: "positive" });
-
-      if (currentUser.role === 'Admin') {
-        const activeCargoCount = allCargo.filter(c => ['Pending', 'Matched', 'In Transit'].includes(c.status)).length;
-        keyMetrics.unshift(
-          { title: "Total Usuarios", value: `${userCount}`, change: "+2 hoy", changeType: "positive" },
-          { title: "Cargas Activas", value: `${activeCargoCount}`, description: "Ofertas y envíos en curso" },
-          { title: "Rutas Optimizadas", value: "27", description: "Mediante IA hoy" }
-        );
-      }
-
-      if (currentUser.role === 'Shipper') {
-        const myOffers = allCargo.filter(c => c.shipperId === currentUser.id);
-        const myPending = myOffers.filter(c => c.status === 'Pending').length;
-        const myInTransit = myOffers.filter(c => c.status === 'In Transit').length;
-        keyMetrics.unshift(
-          { title: "Mis Cargas Pendientes", value: `${myPending}` },
-          { title: "Mis Envíos en Tránsito", value: `${myInTransit}` }
-        );
-      }
-
-      if (currentUser.role === 'Carrier') {
-        const pendingOffers = allCargo.filter(c => c.status === 'Pending').length;
-        keyMetrics.unshift(
-          { title: "Ofertas Disponibles", value: `${pendingOffers}`, description: "Cargas esperando transporte" },
-          { title: "Mi Reputación", value: `${currentUser.rating} ★`, change: `${currentUser.completedTrips} viajes`, changeType: 'positive' }
-        );
-      }
-
-      setMetrics(keyMetrics);
-      setIsLoading(false);
     };
 
     fetchDashboardData();

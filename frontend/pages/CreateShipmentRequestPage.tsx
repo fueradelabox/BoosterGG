@@ -7,11 +7,13 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { apiService } from '../services/apiService.config';
 import { PackageIconPhosphor, RouteIcon, CalendarIcon, TruckIconPhosphor, CheckCircleIcon } from '../components/icons';
 import RoleBadge from '../components/RoleBadge';
 import { PaymentTerms, CreateServiceRequestInput } from '../types';
+import { ORDERS_KEY } from '../hooks/queries/useOrders';
 import { Map } from '@vis.gl/react-google-maps';
 import PlaceAutocomplete from '../components/PlaceAutocomplete';
 import Directions from '../components/Directions';
@@ -49,6 +51,7 @@ const PAYMENT_TERMS_OPTIONS: { value: PaymentTerms; label: string }[] = [
 
 const CreateShipmentRequestPage: React.FC = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { currentUser } = useAuth();
     const [step, setStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -117,8 +120,9 @@ const CreateShipmentRequestPage: React.FC = () => {
                 return;
             }
 
-            // Success: Move to Step 5
+            // Success: Invalidate orders cache and move to Step 5
             setCreatedOrderId(response.data.id);
+            queryClient.invalidateQueries({ queryKey: [...ORDERS_KEY] });
             setStep(5);
             setIsSubmitting(false);
         } catch (err) {

@@ -15,6 +15,7 @@ interface UseTripControlProps {
     shipmentId?: string;
     initialStatus?: string;
     currentLocation?: { lat: number; lng: number } | null;
+    onStatusChange?: () => void;
 }
 
 interface TripControlState {
@@ -43,7 +44,7 @@ function haversineDistance(
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export const useTripControl = ({ shipmentId, initialStatus, currentLocation }: UseTripControlProps) => {
+export const useTripControl = ({ shipmentId, initialStatus, currentLocation, onStatusChange }: UseTripControlProps) => {
     const mapStatusToPhase = (status?: string): TripPhase => {
         switch (status) {
             case 'In Transit':
@@ -155,6 +156,7 @@ export const useTripControl = ({ shipmentId, initialStatus, currentLocation }: U
                 pauseReason: reason,
                 isLoading: false,
             }));
+            onStatusChange?.();
         } else {
             setState(prev => ({ ...prev, isLoading: false, error: result.message }));
         }
@@ -175,6 +177,7 @@ export const useTripControl = ({ shipmentId, initialStatus, currentLocation }: U
                 pausedSeconds: 0,
                 isLoading: false,
             }));
+            onStatusChange?.();
         } else {
             setState(prev => ({ ...prev, isLoading: false, error: result.message }));
         }
@@ -191,6 +194,7 @@ export const useTripControl = ({ shipmentId, initialStatus, currentLocation }: U
                 pauseReason: reason,
                 isLoading: false,
             }));
+            onStatusChange?.();
         } else {
             setState(prev => ({ ...prev, isLoading: false, error: result.message }));
         }
@@ -208,6 +212,7 @@ export const useTripControl = ({ shipmentId, initialStatus, currentLocation }: U
                 pauseReason: null,
                 isLoading: false,
             }));
+            onStatusChange?.();
         } else {
             setState(prev => ({ ...prev, isLoading: false, error: result.message }));
         }
@@ -225,6 +230,7 @@ export const useTripControl = ({ shipmentId, initialStatus, currentLocation }: U
                 pauseReason: null,
                 isLoading: false,
             }));
+            onStatusChange?.();
         } else {
             setState(prev => ({ ...prev, isLoading: false, error: result.message }));
         }

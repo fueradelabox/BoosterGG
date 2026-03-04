@@ -30,6 +30,12 @@ model Order {
   pickupDate      DateTime
   deliveryDate    DateTime
   specialRequirements String?
+  pickupTimeWindow    String?
+  deliveryTimeWindow  String?
+  paymentTerms        String?
+  budgetMin           Float?
+  budgetMax           Float?
+  cargoDescription    String?
   
   agreedPrice     Float?
   currency        String      @default("CLP")

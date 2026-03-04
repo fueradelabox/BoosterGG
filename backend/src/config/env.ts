@@ -24,7 +24,7 @@ const envSchema = z.object({
     PUBSUB_TOPIC_TELEMETRY: z.string().default('booster-telemetry'),
     PUBSUB_EMULATOR_HOST: z.string().optional(), // For local/CI if needed
     // IoT
-    TELTONIKA_WEBHOOK_SECRET: z.string().optional().default('booster-teltonika-secret-2026'),
+    TELTONIKA_WEBHOOK_SECRET: z.string().optional(),
 
     // BigQuery ESG Analytics
     BIGQUERY_PROJECT_ID: z.string().optional(),

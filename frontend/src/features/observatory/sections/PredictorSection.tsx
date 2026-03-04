@@ -1,12 +1,25 @@
 import React from 'react';
-import { CongestionPrediction } from '../data/mockData';
 import { statusColors, statusLabels } from '../data/constants';
+import { useGetPredictionsQuery } from '../api/observatoryApi';
 
 interface PredictorSectionProps {
-    congestionPredictions: CongestionPrediction[];
+    // keeping prop optional so we don't break existing parent components that pass it
+    congestionPredictions?: any[];
 }
 
-export const PredictorSection: React.FC<PredictorSectionProps> = ({ congestionPredictions }) => {
+export const PredictorSection: React.FC<PredictorSectionProps> = () => {
+    const { data: predictions, isLoading, error } = useGetPredictionsQuery();
+
+    if (isLoading) {
+        return <div className="p-5 text-white animate-pulse">Analizando telemetría y modelos de congestión...</div>;
+    }
+
+    if (error) {
+        return <div className="p-5 text-red-400">Error al cargar predicciones temporales. Despachando con datos estáticos.</div>;
+    }
+
+    const dataToRender = predictions || [];
+
     return (
         <div className="space-y-6">
             <div className="bg-gradient-to-r from-purple-900/20 to-[#1a1d21] rounded-xl p-5 border border-purple-500/30">
@@ -14,7 +27,7 @@ export const PredictorSection: React.FC<PredictorSectionProps> = ({ congestionPr
                 <p className="text-[#a2abb3] text-sm">Modelo ML entrenado con datos históricos de MOP, clima, y telemetría IoT propia.</p>
             </div>
             <div className="space-y-4">
-                {congestionPredictions.map((pred, idx) => (
+                {dataToRender.map((pred, idx) => (
                     <div key={idx} className="bg-[#1a1d21] rounded-xl p-5 border border-[#40474f]">
                         <div className="flex items-start justify-between mb-3">
                             <div>

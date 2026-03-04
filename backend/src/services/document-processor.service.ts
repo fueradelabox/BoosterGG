@@ -168,7 +168,7 @@ REGLAS:
 5. Los RUT deben incluir dígito verificador (formato XX.XXX.XXX-X o sin puntos).`;
 
             const response = await ai.models.generateContent({
-                model: 'gemini-2.5-flash',
+                model: 'gemini-1.5-flash',
                 contents: [{
                     role: 'user',
                     parts: [
@@ -217,7 +217,7 @@ REGLAS:
                     rawText: responseText,
                     confidence,
                     processingTimeMs,
-                    modelUsed: 'gemini-2.5-flash',
+                    modelUsed: 'gemini-1.5-flash',
                 },
             });
 

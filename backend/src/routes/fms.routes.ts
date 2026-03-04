@@ -2,12 +2,16 @@
  * FMS Routes
  * 
  * BoosterFMS - All FMS API routes
+ * 
+ * NOTE: Order CRUD and Smart Matching routes have been
+ * migrated to the Python/FastAPI backend (python_api/).
+ * See: POST/GET/PUT/PATCH/DELETE /api/fms/orders
+ *      POST /api/fms/orders/:id/smart-matches
  */
 
 import { Router } from 'express';
 import multer from 'multer';
 import { authenticate } from '../middleware/auth.js';
-import { orderController } from '../controllers/order.controller.js';
 import { documentController } from '../controllers/document.controller.js';
 import { quoteController } from '../controllers/quote.controller.js';
 
@@ -39,14 +43,16 @@ const upload = multer({
 router.use(authenticate);
 
 // ============================================
-// Order Routes
+// Order Routes — DEPRECATED (Migrated to FastAPI python_api/)
 // ============================================
-router.get('/orders', orderController.getAll);
-router.post('/orders', orderController.create);
-router.get('/orders/:id', orderController.getById);
-router.put('/orders/:id', orderController.update);
-router.patch('/orders/:id/status', orderController.updateStatus);
-router.delete('/orders/:id', orderController.cancel);
+// The following routes are now served by the Python FastAPI backend:
+// POST   /api/fms/orders
+// GET    /api/fms/orders
+// GET    /api/fms/orders/:id
+// PUT    /api/fms/orders/:id
+// PATCH  /api/fms/orders/:id/status
+// DELETE /api/fms/orders/:id
+// POST   /api/fms/orders/:id/smart-matches
 
 // ============================================
 // Document Routes

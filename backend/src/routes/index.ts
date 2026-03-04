@@ -57,6 +57,7 @@ import simulationRoutes from './simulation.routes.js';
 import trustRoutes from './trust.routes.js';
 import userRoutes from './user.routes.js';
 import auditRoutes from './audit.routes.js';
+import observatoryRoutes from './observatory.routes.js';
 
 // ============================================
 // Route Imports — Strategic Initiatives
@@ -112,6 +113,7 @@ const routes: RouteConfig[] = [
     { path: '/api/maps', router: mapsRoutes, rateLimiter: businessRateLimiter, description: 'Google Maps' },
 
     // --- Platform Modules ---
+    { path: '/api/observatory', router: observatoryRoutes, rateLimiter: globalRateLimiter, description: 'Observatory' },
     { path: '/api/notifications', router: notificationRoutes, rateLimiter: globalRateLimiter, description: 'Notifications' },
     { path: '/api/preferences', router: preferencesRoutes, rateLimiter: globalRateLimiter, description: 'Preferences' },
     { path: '/api/fms', router: fmsRoutes, rateLimiter: globalRateLimiter, description: 'Fleet Management' },

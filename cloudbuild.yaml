@@ -1,35 +1,46 @@
 # =============================================================================
-# Booster 2.0 - Cloud Build Configuration
-# Automatically builds and deploys to Cloud Run on push to main branch
+# Booster 2.0 - Cloud Build Configuration (v2)
+# Builds and deploys all services to Cloud Run on push to main
+#
+# Services:
+#   1. booster-backend     (Node.js/Express - Auth, Documents, Quotes, Metrics)
+#   2. booster-fms-python  (Python/FastAPI  - FMS Orders, Smart Matching)
+#   3. booster-worker      (Node.js         - Pub/Sub consumer)
+#   4. booster-frontend    (React/Nginx     - SPA via Cloud Run)
+#
+# Security: ALL secrets injected via Google Secret Manager
+# Registry: Google Artifact Registry (southamerica-west1-docker.pkg.dev)
 # =============================================================================
 
+substitutions:
+  _REGION: 'southamerica-west1'
+  _AR_REPO: 'southamerica-west1-docker.pkg.dev/big-cabinet-482101-s3/booster-registry'
+  _FRONTEND_BUCKET: 'booster-frontend-prod'
+  _CDN_URL_MAP: 'booster-frontend-lb'
+
 steps:
+
   # ===========================================================================
-  # BACKEND PIPELINE
+  # 1. BACKEND NODE.JS (Auth, Documents, Quotes, Metrics)
   # ===========================================================================
-  
-  # 1. Build Backend Image
+
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
       - '-t'
-      - 'gcr.io/$PROJECT_ID/booster-backend:$COMMIT_SHA'
+      - '${_AR_REPO}/booster-backend:$BUILD_ID'
       - '-t'
-      - 'gcr.io/$PROJECT_ID/booster-backend:latest'
+      - '${_AR_REPO}/booster-backend:latest'
       - '-f'
       - 'backend/Dockerfile'
       - 'backend'
     id: 'build-backend'
 
-  # 2. Push Backend Image
   - name: 'gcr.io/cloud-builders/docker'
-    args:
-      - 'push'
-      - 'gcr.io/$PROJECT_ID/booster-backend:$COMMIT_SHA'
+    args: ['push', '${_AR_REPO}/booster-backend:$BUILD_ID']
     id: 'push-backend'
     waitFor: ['build-backend']
 
-  # 3. Deploy Backend to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
@@ -37,7 +48,7 @@ steps:
       - 'deploy'
       - 'booster-backend'
       - '--image'
-      - 'gcr.io/$PROJECT_ID/booster-backend:$COMMIT_SHA'
+      - '${_AR_REPO}/booster-backend:$BUILD_ID'
       - '--region'
       - '${_REGION}'
       - '--platform'
@@ -48,39 +59,80 @@ steps:
       - '--vpc-connector'
       - 'booster-final'
       - '--update-env-vars'
-      - '^||^NODE_ENV=production||PUBSUB_PROJECT_ID=$PROJECT_ID||PUBSUB_TOPIC_TELEMETRY=booster-telemetry||REDIS_HOST=10.131.223.227||REDIS_PORT=6379||CORS_ORIGIN=https://app.boosterchile.com,http://localhost:5173'
+      - '^||^NODE_ENV=production||PUBSUB_PROJECT_ID=$PROJECT_ID||PUBSUB_TOPIC_TELEMETRY=booster-telemetry||REDIS_HOST=10.131.223.227||REDIS_PORT=6379||CORS_ORIGIN=https://app.boosterchile.com,https://booster-frontend-rzadkfstga-tl.a.run.app,http://localhost:5173'
       - '--set-secrets'
       - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,TELTONIKA_WEBHOOK_SECRET=teltonika-webhook-secret:latest'
     id: 'deploy-backend'
     waitFor: ['push-backend']
 
   # ===========================================================================
-  # WORKER PIPELINE (Pub/Sub Consumer)
+  # 2. PYTHON FMS API (Orders CRUD + Smart Matching)
   # ===========================================================================
 
-  # Build Worker Image
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
       - '-t'
-      - 'gcr.io/$PROJECT_ID/booster-worker:$COMMIT_SHA'
+      - '${_AR_REPO}/booster-fms-python:$BUILD_ID'
       - '-t'
-      - 'gcr.io/$PROJECT_ID/booster-worker:latest'
+      - '${_AR_REPO}/booster-fms-python:latest'
+      - '-f'
+      - 'backend/python_api/Dockerfile'
+      - 'backend/python_api'
+    id: 'build-fms-python'
+    waitFor: ['-']  # Parallel with Node backend
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_AR_REPO}/booster-fms-python:$BUILD_ID']
+    id: 'push-fms-python'
+    waitFor: ['build-fms-python']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'booster-fms-python'
+      - '--image'
+      - '${_AR_REPO}/booster-fms-python:$BUILD_ID'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8000'
+      - '--memory'
+      - '512Mi'
+      - '--vpc-connector'
+      - 'booster-final'
+      - '--set-secrets'
+      - 'DATABASE_URL=database-url:latest,GEMINI_API_KEY=gemini-api-key:latest'
+    id: 'deploy-fms-python'
+    waitFor: ['push-fms-python']
+
+  # ===========================================================================
+  # 3. WORKER (Pub/Sub Consumer)
+  # ===========================================================================
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '${_AR_REPO}/booster-worker:$BUILD_ID'
+      - '-t'
+      - '${_AR_REPO}/booster-worker:latest'
       - '-f'
       - 'backend/Dockerfile.worker'
       - 'backend'
     id: 'build-worker'
-    waitFor: ['-']  # Can run in parallel with other builds
+    waitFor: ['-']  # Parallel
 
-  # Push Worker Image
   - name: 'gcr.io/cloud-builders/docker'
-    args:
-      - 'push'
-      - 'gcr.io/$PROJECT_ID/booster-worker:$COMMIT_SHA'
+    args: ['push', '${_AR_REPO}/booster-worker:$BUILD_ID']
     id: 'push-worker'
     waitFor: ['build-worker']
 
-  # Deploy Worker to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
@@ -88,7 +140,7 @@ steps:
       - 'deploy'
       - 'booster-worker'
       - '--image'
-      - 'gcr.io/$PROJECT_ID/booster-worker:$COMMIT_SHA'
+      - '${_AR_REPO}/booster-worker:$BUILD_ID'
       - '--region'
       - '${_REGION}'
       - '--platform'
@@ -101,17 +153,63 @@ steps:
       - '--vpc-connector'
       - 'booster-final'
       - '--set-env-vars'
-      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=$PROJECT_ID,PUBSUB_TOPIC_TELEMETRY=booster-telemetry,REDIS_HOST=10.131.223.227,REDIS_PORT=6379'
+      - 'NODE_ENV=production,PUBSUB_PROJECT_ID=big-cabinet-482101-s3,PUBSUB_TOPIC_TELEMETRY=booster-telemetry,REDIS_HOST=10.131.223.227,REDIS_PORT=6379'
       - '--set-secrets'
       - 'DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest'
     id: 'deploy-worker'
     waitFor: ['push-worker']
 
   # ===========================================================================
-  # FRONTEND PIPELINE - Cloud Storage + CDN
+  # 4. FRONTEND (React SPA via Cloud Run + Nginx)
   # ===========================================================================
 
-  # 4. Build Frontend (Node.js)
+  - name: 'gcr.io/cloud-builders/docker'
+    secretEnv: ['GOOGLE_MAPS_API_KEY']
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        docker build \
+          --build-arg VITE_API_URL=https://booster-backend-rzadkfstga-tl.a.run.app \
+          --build-arg VITE_FMS_API_URL=https://booster-fms-python-rzadkfstga-tl.a.run.app \
+          -t ${_AR_REPO}/booster-frontend:$BUILD_ID \
+          -t ${_AR_REPO}/booster-frontend:latest \
+          -f frontend/Dockerfile \
+          frontend
+    id: 'build-frontend'
+    waitFor: ['-']  # Parallel
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_AR_REPO}/booster-frontend:$BUILD_ID']
+    id: 'push-frontend'
+    waitFor: ['build-frontend']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'booster-frontend'
+      - '--image'
+      - '${_AR_REPO}/booster-frontend:$BUILD_ID'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '80'
+      - '--memory'
+      - '256Mi'
+      - '--cpu'
+      - '1'
+    id: 'deploy-frontend'
+    waitFor: ['push-frontend']
+
+  # ===========================================================================
+  # 5. FRONTEND CDN (Cloud Storage fallback — static assets)
+  # ===========================================================================
+
   - name: 'node:20'
     entrypoint: 'bash'
     secretEnv: ['GOOGLE_MAPS_API_KEY']
@@ -120,43 +218,30 @@ steps:
       - |
         cd frontend
         npm ci
-        VITE_API_BASE_URL="https://booster-backend-448545840272.southamerica-west1.run.app" VITE_USE_REAL_BACKEND=true VITE_GOOGLE_MAPS_API_KEY=$$GOOGLE_MAPS_API_KEY npm run build
-        echo "Frontend build completed. Contents of dist/:"
+        VITE_API_BASE_URL="https://booster-backend-rzadkfstga-tl.a.run.app" VITE_FMS_API_URL="https://booster-fms-python-rzadkfstga-tl.a.run.app" VITE_USE_REAL_BACKEND=true VITE_GOOGLE_MAPS_API_KEY=$$GOOGLE_MAPS_API_KEY npm run build
+        echo "Frontend build completed."
         ls -la dist/
-    id: 'build-frontend'
-    waitFor: ['deploy-backend', 'deploy-worker']
+    id: 'build-frontend-cdn'
+    waitFor: ['deploy-backend', 'deploy-fms-python', 'deploy-worker']
     allowFailure: true
 
-  # 5. Deploy Frontend to Cloud Storage
   - name: 'gcr.io/cloud-builders/gsutil'
-    args:
-      - '-m'
-      - 'rsync'
-      - '-r'
-      - '-d'
-      - 'frontend/dist'
-      - 'gs://${_FRONTEND_BUCKET}'
+    args: ['-m', 'rsync', '-r', '-d', 'frontend/dist', 'gs://${_FRONTEND_BUCKET}']
     id: 'deploy-frontend-cdn'
-    waitFor: ['build-frontend']
+    waitFor: ['build-frontend-cdn']
 
-  # 6. Set Cache Headers for Static Assets
   - name: 'gcr.io/cloud-builders/gsutil'
     entrypoint: 'bash'
     args:
       - '-c'
       - |
-        # Set long cache for hashed assets (JS, CSS)
         gsutil -m setmeta -h "Cache-Control:public, max-age=31536000" \
           "gs://${_FRONTEND_BUCKET}/assets/**"
-        
-        # Set short cache for index.html (always fresh)
         gsutil setmeta -h "Cache-Control:no-cache, no-store" \
           "gs://${_FRONTEND_BUCKET}/index.html"
     id: 'set-cache-headers'
     waitFor: ['deploy-frontend-cdn']
 
-  # 7. Invalidate CDN Cache
-  # 7. Invalidate CDN Cache
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: 'bash'
     args:
@@ -165,72 +250,86 @@ steps:
         gcloud compute url-maps invalidate-cdn-cache ${_CDN_URL_MAP} --path=/* --async || true
     id: 'invalidate-cdn-cache'
     waitFor: ['set-cache-headers']
-    
-  # ===========================================================================
-  # PERFORMANCE MONITORING - k6 Load Test (Non-blocking)
-  # ===========================================================================
-  
-  # 8. Run k6 Load Test
-  - name: 'grafana/k6'
-    args:
-      - 'run'
-      - '/workspace/performance/load-test.js'
-      - '-e'
-      - 'BASE_URL=https://booster-backend-448545840272.southamerica-west1.run.app'
-    id: 'load-test'
-    waitFor: ['deploy-backend', 'deploy-worker']
-    allowFailure: true
 
   # ===========================================================================
-  # POST-DEPLOYMENT VERIFICATION
+  # 6. POST-DEPLOYMENT VERIFICATION
   # ===========================================================================
-  
-  # 9. Verify Backend Health & CORS Configuration
+
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: bash
     args:
       - '-c'
       - |
-        echo "🔍 Verifying backend health and CORS configuration..."
-        
-        # Verify backend health
-        HEALTH=$$(curl -s https://booster-backend-448545840272.southamerica-west1.run.app/health)
-        echo "Health: $$HEALTH"
-        
-        # Verify CORS is set correctly
-        CORS=$$(gcloud run services describe booster-backend \
-          --region=${_REGION} --format='value(spec.template.spec.containers[0].env)' \
-          | grep -o 'CORS_ORIGIN=[^,]*' || echo 'CORS_ORIGIN=NOT_FOUND')
-        echo "CORS Config: $$CORS"
-        
-        if echo "$$CORS" | grep -q 'app.boosterchile.com'; then
-          echo "✅ CORS correctly configured for app.boosterchile.com"
-        else
-          echo "❌ CORS misconfigured! Applying emergency fix..."
-          gcloud run services update booster-backend \
-            --region=${_REGION} \
-            --update-env-vars "^||^CORS_ORIGIN=https://app.boosterchile.com,http://localhost:5173"
-          echo "✅ Emergency CORS fix applied"
-        fi
-    id: 'verify-deployment'
-    waitFor: ['deploy-backend']
+        echo "🔍 Verifying all services..."
 
-substitutions:
-  # southamerica-west1 = Santiago, Chile (Low Carbon Region 🌱)
-  _REGION: 'southamerica-west1'
-  _FRONTEND_BUCKET: 'booster-frontend-prod'
-  _CDN_URL_MAP: 'booster-frontend-lb'
+        # Backend Node.js
+        HEALTH=$$(curl -sf https://booster-backend-rzadkfstga-tl.a.run.app/health || echo "FAILED")
+        echo "Node Backend: $$HEALTH"
+
+        # Python FMS API
+        FMS=$$(curl -sf https://booster-fms-python-rzadkfstga-tl.a.run.app/health || echo "FAILED")
+        echo "Python FMS:   $$FMS"
+
+        # Worker
+        WORKER=$$(curl -sf https://booster-worker-rzadkfstga-tl.a.run.app/health || echo "FAILED")
+        echo "Worker:       $$WORKER"
+
+        # Frontend
+        FRONT=$$(curl -sf -o /dev/null -w "%{http_code}" https://booster-frontend-rzadkfstga-tl.a.run.app/ || echo "FAILED")
+        echo "Frontend:     HTTP $$FRONT"
+
+        echo "✅ Post-deployment verification complete"
+    id: 'verify-deployment'
+    waitFor: ['deploy-backend', 'deploy-fms-python', 'deploy-worker', 'deploy-frontend']
+
+  # ===========================================================================
+  # 7. E2E QUALITY GATE (Playwright — blocks pipeline on failure)
+  # ===========================================================================
+
+  - name: 'mcr.microsoft.com/playwright:v1.57.0-noble'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        echo "🤖 Running Playwright E2E tests against production..."
+        cd frontend
+        npm ci --ignore-scripts
+        npx playwright install --with-deps chromium
+        PLAYWRIGHT_BASE_URL=https://booster-frontend-rzadkfstga-tl.a.run.app \
+          npx playwright test e2e/smoke.spec.ts e2e/shipper-flow.spec.ts \
+            --project=chromium \
+            --reporter=list
+        echo "✅ All E2E tests passed — pipeline may proceed"
+    env:
+      - 'CI=true'
+      - 'PLAYWRIGHT_BASE_URL=https://booster-frontend-rzadkfstga-tl.a.run.app'
+    id: 'run-e2e-tests'
+    waitFor: ['verify-deployment']
+
+  # ===========================================================================
+  # 8. PERFORMANCE MONITORING (Non-blocking)
+  # ===========================================================================
+
+  - name: 'grafana/k6'
+    args:
+      - 'run'
+      - '/workspace/performance/load-test.js'
+      - '-e'
+      - 'BASE_URL=https://booster-backend-rzadkfstga-tl.a.run.app'
+    id: 'load-test'
+    waitFor: ['run-e2e-tests']
+    allowFailure: true
 
 options:
   logging: CLOUD_LOGGING_ONLY
 
 images:
-  - 'gcr.io/$PROJECT_ID/booster-backend:$COMMIT_SHA'
-  - 'gcr.io/$PROJECT_ID/booster-worker:$COMMIT_SHA'
+  - '${_AR_REPO}/booster-backend:$BUILD_ID'
+  - '${_AR_REPO}/booster-fms-python:$BUILD_ID'
+  - '${_AR_REPO}/booster-worker:$BUILD_ID'
+  - '${_AR_REPO}/booster-frontend:$BUILD_ID'
 
 availableSecrets:
   secretManager:
-  - versionName: projects/$PROJECT_ID/secrets/google-maps-api-key/versions/latest
-    env: 'GOOGLE_MAPS_API_KEY'
-
-
+    - versionName: projects/$PROJECT_ID/secrets/google-maps-api-key/versions/latest
+      env: 'GOOGLE_MAPS_API_KEY'

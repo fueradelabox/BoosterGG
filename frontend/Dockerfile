@@ -18,11 +18,11 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Build for production
-# Ensure VITE_API_URL is set appropriately or determined at runtime
-# For build time, we can use a placeholder or public env var
+# Build for production — API URLs injected via build args
 ARG VITE_API_URL
+ARG VITE_FMS_API_URL
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_FMS_API_URL=$VITE_FMS_API_URL
 
 RUN npm run build
 
@@ -40,8 +40,8 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # Copy custom Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port
-EXPOSE 8080
+# Expose port (Cloud Run expects 80 for HTTP containers)
+EXPOSE 80
 
 # Start Nginx
 CMD ["nginx", "-g", "daemon off;"]

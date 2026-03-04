@@ -4,6 +4,7 @@
 import { LOCALSTORAGE_KEYS } from '../../constants';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+export const FMS_API_URL = import.meta.env.VITE_FMS_API_URL || API_BASE_URL;
 
 /** Read the auth token from localStorage */
 export const getAuthToken = (): string | null => {

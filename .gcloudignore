@@ -1,33 +1,5 @@
-
-# Cloud Build Ignore File
-.git
-.github
-.vscode
-.idea
-.DS_Store
-
-# Node modules (installed during build)
+.git/
 node_modules/
-backend/node_modules/
-frontend/node_modules/
-
-# Build artifacts
-dist/
-build/
-backend/dist/
-frontend/dist/
-frontend/coverage/
-
-# Logs and local envs
-*.log
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-backend/.env
-frontend/.env
-
-# Tests
-coverage/
-__tests__/
+.venv/
+__pycache__/
+*.tgz

@@ -50,7 +50,7 @@ app.options('*', corsMiddleware);
 // Telemetry Endpoint (Raw Body for Codec 8) - MUST be before express.json() to handle binary
 app.use('/api/telemetry/teltonika', express.raw({ type: '*/*', limit: '1mb' }), receiveTelemetry);
 
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ============================================

@@ -29,6 +29,12 @@ export interface CreateOrderData {
     pickupDate: string;
     deliveryDate: string;
     specialRequirements?: string;
+    pickupTimeWindow?: string;
+    deliveryTimeWindow?: string;
+    paymentTerms?: string;
+    budgetMin?: number;
+    budgetMax?: number;
+    cargoDescription?: string;
 }
 
 export const orderService = {
@@ -50,6 +56,12 @@ export const orderService = {
                 pickupDate: new Date(data.pickupDate),
                 deliveryDate: new Date(data.deliveryDate),
                 specialRequirements: data.specialRequirements,
+                pickupTimeWindow: data.pickupTimeWindow,
+                deliveryTimeWindow: data.deliveryTimeWindow,
+                paymentTerms: data.paymentTerms,
+                budgetMin: data.budgetMin,
+                budgetMax: data.budgetMax,
+                cargoDescription: data.cargoDescription,
                 status: OrderStatus.DRAFT,
             },
             include: {

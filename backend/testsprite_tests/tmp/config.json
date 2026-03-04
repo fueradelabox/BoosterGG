@@ -1,0 +1,28 @@
+{
+  "status": "commited",
+  "type": "backend",
+  "scope": "codebase",
+  "localEndpoint": "http://localhost:3001",
+  "backendAuthType": "public",
+  "executionArgs": {
+    "projectName": "backend",
+    "projectPath": "/Users/felipevicencio/Desktop/Booster-2.0/backend",
+    "testIds": [
+      "TC001",
+      "TC002",
+      "TC003",
+      "TC004",
+      "TC005",
+      "TC006",
+      "TC007",
+      "TC008",
+      "TC009",
+      "TC010"
+    ],
+    "additionalInstruction": "IMPORTANT: Use PRE-GENERATED TOKENS. Do NOT register/login.\n\n1. **Tokens**:\n   - **SHIPPER Token** (for Cargo creation): `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJtYW51YWwtc2hpcHBlci1pZCIsInVzZXJuYW1lIjoibWFudWFsX3NoaXBwZXIiLCJyb2xlIjoiU2hpcHBlciIsImlhdCI6MTc2OTcyMjE3MCwiZXhwIjoxNzcwMzI2OTcwfQ.9e2SjVkZbDlechBY2ydjGrmnag90Obq0Q3StKWMt5kE`\n   - **CARRIER Token** (for Vehicle/Shipment): `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI3NDBjMjdhNS0yODA0LTQwM2QtYTE4NC0wMDJjZjg2MWQ5YjciLCJ1c2VybmFtZSI6InRlc3RfYWdlbnRfMTc2OTcyMTQyMTEyMSIsInJvbGUiOiJDYXJyaWVyIiwianRpIjoiNGUyN2Q2NDUtMGFiNS00ZDI4LTk0YzMtOGJkMjNmMTFlYzk4IiwiaWF0IjoxNzY5NzIxNDIxLCJleHAiOjE3NzAzMjYyMjF9.3mwgvhneQhxANb_TiM0qRftIuQ16sZIWAkjog5bPT14`\n\n2. **Test Assignments**:\n   - TC001: Check `GET /api/auth/me` with Shipper Token.\n   - TC002 (Cargo): Use **SHIPPER Token**.\n   - TC006 (Matching): Use **SHIPPER Token**.\n   - TC003 (Vehicle), TC004 (Shipment): Use **CARRIER Token**.\n   - TC008 (Gemini): Expect response keys `{ \"alert\": ... }` for risk-alert, or `{ \"success\": true, \"data\": ... }` for generate.\n   - TC009 (Maps): Use valid simulated coordinates (if using distance matrix).\n   - TC010 (Analytics): Expect `{ \"service\": \"BigQuery ESG Analytics\", ... }` from `/api/analytics/status`.\n\n3. **Settings**:\n   - **TIMEOUT**: Set timeout to **60 seconds** for all requests.\n   - Base URL: `http://localhost:3001`",
+    "envs": {
+      "API_KEY": "sk-user-mMt_6o6KqEiz9EkmHZ7Z3SF553g2gKeTx5vjdNu8t-HDITBbmbI9CLlWtYYWevuo0YTGFJ5G3EaDg9Jg07OWIsRKEAvWitd7JzhQ0kfgxu6WyQOMBxyi1lkwmyTkEk7cYWM"
+    }
+  },
+  "proxy": "http://f89ee777-470c-4946-b948-52ed4c583d99:pPmbqjNQzmTgMimcNgR5fLUnlLCdOb02@tun.testsprite.com:8080"
+}

@@ -8,6 +8,7 @@ export const APP_SUBTITLE = "Transporta más, impacta menos";
 // Note: GEMINI_API_KEY has been moved to backend for security
 export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+export const FMS_API_URL = import.meta.env.VITE_FMS_API_URL || API_BASE_URL;
 
 if (!GOOGLE_MAPS_API_KEY) {
   console.warn("⚠️ WARNING: VITE_GOOGLE_MAPS_API_KEY is not configured. Map functionalities will not work correctly.");

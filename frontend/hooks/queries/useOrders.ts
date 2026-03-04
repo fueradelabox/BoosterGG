@@ -1,18 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../../services/apiService.config';
-import { API_BASE_URL } from '../../constants';
-
-// Helper to get auth token from localStorage
-const getAuthToken = (): string | null => {
-    const stored = localStorage.getItem('smartCargoApp_authToken');
-    if (!stored) return null;
-    try {
-        const parsed = JSON.parse(stored);
-        return parsed.token || stored;
-    } catch {
-        return stored;
-    }
-};
+import { FMS_API_URL, getAuthToken } from '../../services/api/base';
 
 // Types for FMS Orders
 export interface Order {
@@ -67,7 +55,7 @@ export const useOrders = (status?: string) => {
             if (!token) {
                 throw new Error('No authentication token found');
             }
-            const url = status ? `${API_BASE_URL}/api/fms/orders?status=${status}` : `${API_BASE_URL}/api/fms/orders`;
+            const url = status ? `${FMS_API_URL}/api/fms/orders?status=${status}` : `${FMS_API_URL}/api/fms/orders`;
             const response = await fetch(url, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -91,7 +79,7 @@ export const useOrderQuotes = (orderId: string | null) => {
         queryKey: [...QUOTES_KEY, orderId],
         queryFn: async () => {
             if (!orderId) return [];
-            const response = await fetch(`${API_BASE_URL}/api/fms/orders/${orderId}/quotes`, {
+            const response = await fetch(`${FMS_API_URL}/api/fms/orders/${orderId}/quotes`, {
                 headers: {
                     'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
@@ -115,7 +103,7 @@ export const useCreateOrder = () => {
 
     return useMutation({
         mutationFn: async (orderData: Omit<Order, 'id' | 'createdAt' | 'updatedAt' | 'quotes'>) => {
-            const response = await fetch(`${API_BASE_URL}/api/fms/orders`, {
+            const response = await fetch(`${FMS_API_URL}/api/fms/orders`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${getAuthToken()}`,
@@ -143,15 +131,16 @@ export const useAcceptQuote = () => {
 
     return useMutation({
         mutationFn: async ({ orderId, quoteId }: { orderId: string; quoteId: string }) => {
-            const response = await fetch(`${API_BASE_URL}/api/fms/orders/${orderId}/quotes/${quoteId}/accept`, {
-                method: 'POST',
+            const response = await fetch(`${FMS_API_URL}/api/fms/quotes/${quoteId}/accept`, {
+                method: 'PUT',
                 headers: {
                     'Authorization': `Bearer ${getAuthToken()}`,
                     'Content-Type': 'application/json',
                 },
             });
             if (!response.ok) {
-                throw new Error('Failed to accept quote');
+                const errorJson = await response.json().catch(() => ({}));
+                throw new Error(errorJson.message || 'Failed to accept quote');
             }
             const json = await response.json();
             return json.data;
@@ -171,7 +160,7 @@ export const useSubmitQuote = () => {
 
     return useMutation({
         mutationFn: async ({ orderId, price, notes }: { orderId: string; price: number; notes?: string }) => {
-            const response = await fetch(`${API_BASE_URL}/api/fms/orders/${orderId}/quotes`, {
+            const response = await fetch(`${FMS_API_URL}/api/fms/orders/${orderId}/quotes`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${getAuthToken()}`,
