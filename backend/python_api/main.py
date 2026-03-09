@@ -349,6 +349,144 @@ def analytics_heatmap(quadrant: str = Query("Puerto de Coquimbo")):
 
 
 # ============================================
+# DASHBOARD Routes — /api/dashboard/*
+# ============================================
+
+@app.get("/api/dashboard/shipper")
+def get_shipper_dashboard(
+    shipperId: str = Query(..., description="ID of the shipper"),
+    db: Session = Depends(get_db)
+):
+    """
+    Get shipper dashboard data. (Fix 500/404 errors by implementing this in Python API)
+    """
+    from models import Order, OrderStatus
+    from datetime import datetime
+
+    # 1. Active Shipments
+    active_orders_count = db.query(Order).filter(
+        Order.shipperId == shipperId,
+        Order.status.in_([OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.IN_TRANSIT])
+    ).count()
+
+    # Calculate CO2 saved (Mocked since CarbonRecord is not in SQLAlchemy yet)
+    co2_saved_str = "1.2t" 
+    
+    # 3. Month Expense
+    current_month = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month_orders = db.query(Order).filter(
+        Order.shipperId == shipperId,
+        Order.createdAt >= current_month
+    ).all()
+    
+    total_expense = sum(o.agreedPrice or 0 for o in month_orders)
+    if total_expense >= 1000000:
+        expense_str = f"${total_expense / 1000000:.1f}M"
+    else:
+        expense_str = f"${total_expense:,.0f}".replace(",", ".")
+
+    # 4. ESG Rating (Mocked A+)
+    esg_rating = "A+"
+
+    stat_cards = [
+        {"label": "Cargas Activas", "value": str(active_orders_count), "icon": "📦", "color": "#ffffff"},
+        {"label": "CO₂ Ahorrado", "value": co2_saved_str, "icon": "🌿", "color": "#00CC6A"},
+        {"label": "Gasto del Mes", "value": expense_str, "icon": "💳", "color": "#ffffff"},
+        {"label": "Rating ESG", "value": esg_rating, "icon": "🏅", "color": "#00CC6A"}
+    ]
+
+    # Carbon data (Mocked)
+    carbon_data = [
+        {"month": "Ene", "co2": 1500, "saved": 200},
+        {"month": "Feb", "co2": 1300, "saved": 250},
+        {"month": "Mar", "co2": 1600, "saved": 400},
+    ]
+
+    # Cargo Mix
+    cargo_type_counts = {}
+    shipper_orders = db.query(Order).filter(Order.shipperId == shipperId).all()
+    for o in shipper_orders:
+        ctype = o.cargoType or "Sin Clasificar"
+        cargo_type_counts[ctype] = cargo_type_counts.get(ctype, 0) + 1
+
+    colors = ['#3f7fbf', '#00CC6A', '#FFB800', '#FF4D4D', '#9D4EDD']
+    cargo_mix = []
+    
+    # Bug Fix: If there's NO cargo type, cargo_mix will be empty. Handle division by zero or empty data gracefully!
+    color_idx = 0
+    for ctype, count in cargo_type_counts.items():
+        cargo_mix.append({
+            "name": ctype,
+            "value": count,
+            "color": colors[color_idx % len(colors)]
+        })
+        color_idx += 1
+        
+    if not cargo_mix:
+        cargo_mix.append({"name": "Sin Datos", "value": 100, "color": "#40474f"})
+
+    # Payments
+    recent_orders = db.query(Order).filter(Order.shipperId == shipperId).order_by(Order.createdAt.desc()).limit(3).all()
+    payments = []
+    for o in recent_orders:
+        status_label = "Pendiente"
+        color = "#FFB800"
+        if o.status == OrderStatus.DELIVERED:
+            status_label = "Pagado"
+            color = "#00CC6A"
+        elif o.status == OrderStatus.CANCELLED:
+            status_label = "Cancelado"
+            color = "#FF4D4D"
+            
+        payments.append({
+            "ref": o.orderNumber,
+            "amount": f"${(o.agreedPrice or 0):,.0f}".replace(",", "."),
+            "status": status_label,
+            "color": color
+        })
+
+    return {
+        "statCards": stat_cards,
+        "carbonData": carbon_data,
+        "cargoMix": cargo_mix,
+        "payments": payments
+    }
+
+
+@app.get("/api/dashboard/fleet")
+def get_fleet_dashboard(
+    carrierId: str = Query(None, description="ID of the carrier")
+):
+    """
+    Mocked fleet dashboard data to prevent UX crashes.
+    """
+    return {
+        "success": True, 
+        "data": {
+            "statCards": [],
+            "recentAlerts": [],
+            "maintenance": []
+        }
+    }
+
+
+@app.get("/api/dashboard/driver")
+def get_driver_dashboard(
+    driverName: str = Query(None, description="Name of the driver")
+):
+    """
+    Mocked driver dashboard data to prevent UX crashes.
+    """
+    return {
+        "success": True, 
+        "data": {
+            "activeTrip": None,
+            "pendingTasks": []
+        }
+    }
+
+
+# ============================================
 # FMS Order Routes (existing) — /api/fms/orders
 # ============================================
 

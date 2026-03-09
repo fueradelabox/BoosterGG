@@ -29,6 +29,17 @@ const LoginPage: React.FC = () => {
   const onSubmit = async (data: LoginFormData) => {
     try {
       await login(data.username, data.password);
+
+      // Fetch the role immediately after successful login
+      const { fetchWithAuth } = await import('../services/api/base');
+      const response = await fetchWithAuth('/api/auth/me');
+      let role = 'Shipper'; // default fallback
+
+      if (response.ok) {
+        const result = await response.json();
+        role = result.data?.role || role;
+      }
+
       // Role-based redirect to dedicated portal
       const roleRoutes: Record<string, string> = {
         Driver: '/portal/driver',
@@ -39,15 +50,7 @@ const LoginPage: React.FC = () => {
         ESGCertifier: '/portal/admin',
         BoosterOperator: '/portal/admin',
       };
-      // Get role from stored auth data after login
-      const stored = localStorage.getItem('booster_auth');
-      let role = 'Shipper';
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          role = parsed.user?.role || role;
-        } catch { /* ignore */ }
-      }
+
       navigate(roleRoutes[role] || '/dashboard');
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error desconocido al iniciar sesión.';
