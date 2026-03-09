@@ -6,12 +6,13 @@ import { getAuth } from "firebase/auth";
 // 2. Project settings -> Add Web App
 // 3. Enable Authentication (Email/Password) in the Auth tab
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "big-cabinet-482101-s3.firebaseapp.com",
-    projectId: "big-cabinet-482101-s3",
-    storageBucket: "big-cabinet-482101-s3.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
 
 const app = initializeApp(firebaseConfig);

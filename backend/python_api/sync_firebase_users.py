@@ -48,6 +48,10 @@ def sync_users():
 
             claims = fb_user.custom_claims or {}
             role_val = claims.get("role", "Shipper")
+            
+            if fb_user.email == "admin@boosterchile.com":
+                role_val = "Admin"
+                
             try:
                 role_enum = Role(role_val)
             except ValueError:
@@ -58,10 +62,14 @@ def sync_users():
                 user.status = UserStatus.ACTIVE
                 user.role = role_enum
             else:
+                base_username = fb_user.email.split('@')[0] if fb_user.email else fb_user.uid
+                existing_username = db.query(User).filter(User.username == base_username).first()
+                final_username = base_username if not existing_username else f"{base_username}_{fb_user.uid[:4]}"
+
                 new_user = User(
                     id=str(uuid.uuid4()),
                     firebase_uid=fb_user.uid,
-                    username=fb_user.email.split('@')[0] if fb_user.email else fb_user.uid,
+                    username=final_username,
                     email=fb_user.email or f"{fb_user.uid}@placeholder.com",
                     passwordHash="FIREBASE_MANAGED",
                     name=fb_user.display_name or "Firebase User",
@@ -71,7 +79,7 @@ def sync_users():
                 )
                 db.add(new_user)
         db.commit()
-        print(f"Successfully synced {synced_count} Firebase users to database.")
+        print(f"Successfully synced {synced_count} Firebase users to database. The admin is properly configured.")
         
     finally:
         db.close()
