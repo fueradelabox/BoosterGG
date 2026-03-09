@@ -59,6 +59,11 @@ const DataLakeDashboard = lazy(() => import('./pages/DataLakeDashboard'));
 // Phase 3: Differentiation & Scale
 const ApiMarketplacePage = lazy(() => import('./pages/ApiMarketplacePage'));
 const FleetGamificationPage = lazy(() => import('./pages/FleetGamificationPage'));
+// SaaS Transport Portals
+const DriverPortal = lazy(() => import('./pages/portals/DriverPortal'));
+const ShipperPortal = lazy(() => import('./pages/portals/ShipperPortal'));
+const FleetCommandPortal = lazy(() => import('./pages/portals/FleetCommandPortal'));
+const AdminPortal = lazy(() => import('./pages/portals/AdminPortal'));
 
 
 const App: React.FC = () => {
@@ -125,6 +130,11 @@ const App: React.FC = () => {
                         {/* Phase 3: Differentiation & Scale */}
                         <Route path="/api-marketplace" element={<ApiMarketplacePage />} />
                         <Route path="/gamification" element={<FleetGamificationPage />} />
+                        {/* SaaS Transport Portals */}
+                        <Route path="/portal/driver" element={<DriverPortal />} />
+                        <Route path="/portal/shipper" element={<ShipperPortal />} />
+                        <Route path="/portal/fleet" element={<FleetCommandPortal />} />
+                        <Route path="/portal/admin" element={<AdminPortal />} />
                         <Route path="/settings" element={<SettingsPage />} />
 
                         {/* Old path redirects */}

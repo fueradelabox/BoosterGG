@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { API_BASE_URL } from '../constants';
 import {
     FiActivity,
     FiTrendingUp,
@@ -94,7 +95,7 @@ export default function PredictiveAnalyticsPage() {
     const { data: stats, isLoading: statsLoading } = useQuery<MLStats>({
         queryKey: ['mlStats'],
         queryFn: async () => {
-            const response = await fetch('http://localhost:3001/api/predictions/stats');
+            const response = await fetch(`${API_BASE_URL}/api/predictions/stats`);
             const result = await response.json();
             return result.data;
         },
@@ -105,7 +106,7 @@ export default function PredictiveAnalyticsPage() {
     const { data: anomalies, isLoading: anomaliesLoading } = useQuery<Anomaly[]>({
         queryKey: ['activeAnomalies'],
         queryFn: async () => {
-            const response = await fetch('http://localhost:3001/api/predictions/anomalies', {
+            const response = await fetch(`${API_BASE_URL}/api/predictions/anomalies`, {
                 headers: {
                     'Authorization': `Bearer ${getAuthToken()}`,
                 },
@@ -119,7 +120,7 @@ export default function PredictiveAnalyticsPage() {
     // Fetch demand predictions
     const demandMutation = useMutation({
         mutationFn: async () => {
-            const response = await fetch('http://localhost:3001/api/predictions/demand/multi-region', {
+            const response = await fetch(`${API_BASE_URL}/api/predictions/demand/multi-region`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -135,7 +136,7 @@ export default function PredictiveAnalyticsPage() {
     // Acknowledge anomaly mutation
     const acknowledgeMutation = useMutation({
         mutationFn: async (anomalyId: string) => {
-            const response = await fetch(`http://localhost:3001/api/predictions/anomalies/${anomalyId}/acknowledge`, {
+            const response = await fetch(`${API_BASE_URL}/api/predictions/anomalies/${anomalyId}/acknowledge`, {
                 method: 'PATCH',
                 headers: {
                     'Authorization': `Bearer ${getAuthToken()}`,

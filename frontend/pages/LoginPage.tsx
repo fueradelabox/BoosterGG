@@ -29,7 +29,26 @@ const LoginPage: React.FC = () => {
   const onSubmit = async (data: LoginFormData) => {
     try {
       await login(data.username, data.password);
-      navigate('/dashboard');
+      // Role-based redirect to dedicated portal
+      const roleRoutes: Record<string, string> = {
+        Driver: '/portal/driver',
+        Shipper: '/portal/shipper',
+        Carrier: '/portal/fleet',
+        Admin: '/portal/admin',
+        Stakeholder: '/portal/admin',
+        ESGCertifier: '/portal/admin',
+        BoosterOperator: '/portal/admin',
+      };
+      // Get role from stored auth data after login
+      const stored = localStorage.getItem('booster_auth');
+      let role = 'Shipper';
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          role = parsed.user?.role || role;
+        } catch { /* ignore */ }
+      }
+      navigate(roleRoutes[role] || '/dashboard');
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error desconocido al iniciar sesión.';
       setError('root', {

@@ -1,0 +1,64 @@
+{
+    "hosting": [
+        {
+            "site": "booster-admin-482101",
+            "rewrites": [
+                {
+                    "source": "**",
+                    "run": {
+                        "serviceId": "booster-frontend-admin",
+                        "region": "southamerica-west1"
+                    }
+                }
+            ]
+        },
+        {
+            "site": "booster-driver-482101",
+            "rewrites": [
+                {
+                    "source": "**",
+                    "run": {
+                        "serviceId": "booster-frontend-driver",
+                        "region": "southamerica-west1"
+                    }
+                }
+            ]
+        },
+        {
+            "site": "booster-shipper-482101",
+            "rewrites": [
+                {
+                    "source": "**",
+                    "run": {
+                        "serviceId": "booster-frontend-shipper",
+                        "region": "southamerica-west1"
+                    }
+                }
+            ]
+        },
+        {
+            "site": "booster-fleet-482101",
+            "rewrites": [
+                {
+                    "source": "**",
+                    "run": {
+                        "serviceId": "booster-frontend-fleet",
+                        "region": "southamerica-west1"
+                    }
+                }
+            ]
+        },
+        {
+            "site": "booster-api-482101",
+            "rewrites": [
+                {
+                    "source": "**",
+                    "run": {
+                        "serviceId": "booster-fms-python",
+                        "region": "southamerica-west1"
+                    }
+                }
+            ]
+        }
+    ]
+}

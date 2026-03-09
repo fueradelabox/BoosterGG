@@ -23,6 +23,24 @@ async function main() {
     console.log('🌱 Booster 2.0 — Seed Comprehensivo');
     console.log('   Empresa: TransAustral Logística SpA\n');
 
+    console.log('🧹 Limpiando base de datos (Entidades transaccionales)...');
+    const tablesToClean = [
+        'RouteWaypoint', 'OptimizedRoute', 'SensorReading', 'BlockchainEvent', 'Rating',
+        'UserBadge', 'VerificationDocument', 'IntegrationConfig', 'ExtractedDocument',
+        'ContractAnalysis', 'ContractClause', 'Contract', 'Quote', 'Order', 'ServiceOffer',
+        'ServiceRequest', 'ETAPrediction', 'FleetPositionRecommendation', 'DemandPrediction',
+        'RouteHistory', 'ESGCertificate', 'CarbonRecord', 'EmptyLegMatch', 'Notification',
+        'Alert', 'Shipment', 'CargoOffer', 'Vehicle'
+    ];
+    for (const tableName of tablesToClean) {
+        try {
+            await prisma.$executeRawUnsafe(`TRUNCATE TABLE "${tableName}" CASCADE;`);
+        } catch (e) {
+            console.warn(`Aviso: No se pudo truncar ${tableName} (puede que no exista o esté vacía)`);
+        }
+    }
+    console.log('✅ Base de datos limpiada. Iniciando inyección de datos...\n');
+
     const password = await hashPassword('Booster2026!');
 
     // =============================================
@@ -277,8 +295,10 @@ async function main() {
     // =============================================
     // 10. ESG CERTIFICATES
     // =============================================
-    await prisma.eSGCertificate.create({
-        data: {
+    await prisma.eSGCertificate.upsert({
+        where: { certificateNumber: 'CERT-BOOSTER-2025-Q4-001' },
+        update: {},
+        create: {
             companyId: carrier1.id, periodStart: new Date('2025-10-01'), periodEnd: new Date('2025-12-31'),
             totalEmissions: 12450, emissionsSaved: 890, netEmissions: 11560,
             tripCount: 48, totalDistanceKm: 28500, totalCargoTonKm: 342000, emptyLegMatches: 12,
@@ -287,8 +307,10 @@ async function main() {
             issuedAt: new Date('2026-01-10'), expiresAt: new Date('2027-01-10'),
         },
     });
-    await prisma.eSGCertificate.create({
-        data: {
+    await prisma.eSGCertificate.upsert({
+        where: { certificateNumber: 'CERT-BOOSTER-2026-Q1-001' },
+        update: {},
+        create: {
             companyId: carrier1.id, periodStart: new Date('2026-01-01'), periodEnd: new Date('2026-03-31'),
             totalEmissions: 8200, emissionsSaved: 620, netEmissions: 7580,
             tripCount: 35, totalDistanceKm: 19200, totalCargoTonKm: 230400, emptyLegMatches: 8,
@@ -459,16 +481,20 @@ async function main() {
     // =============================================
     // 15. ORDERS + QUOTES
     // =============================================
-    const order1 = await prisma.order.create({
-        data: {
+    const order1 = await prisma.order.upsert({
+        where: { orderNumber: 'ORD-2026-0001' },
+        update: {},
+        create: {
             orderNumber: 'ORD-2026-0001', shipperId: shipper.id, carrierId: carrier1.id,
             origin: 'Santiago', destination: 'Concepción', cargoType: 'Madera Procesada',
             weightKg: 20000, volumeM3: 75, pickupDate: addDays(now, -8), deliveryDate: addDays(now, -5),
             agreedPrice: 950000, currency: 'CLP', status: 'DELIVERED',
         },
     });
-    const order2 = await prisma.order.create({
-        data: {
+    const order2 = await prisma.order.upsert({
+        where: { orderNumber: 'ORD-2026-0002' },
+        update: {},
+        create: {
             orderNumber: 'ORD-2026-0002', shipperId: shipper.id,
             origin: 'Santiago', destination: 'Antofagasta', cargoType: 'Insumos Mineros',
             weightKg: 22000, volumeM3: 60, pickupDate: addDays(now, 3), deliveryDate: addDays(now, 5),
@@ -476,50 +502,66 @@ async function main() {
             currency: 'CLP', status: 'PENDING',
         },
     });
-    // Quote for order2
-    await prisma.quote.create({
-        data: { orderId: order2.id, carrierId: carrier1.id, price: 2100000, currency: 'CLP', validUntil: addDays(now, 5), notes: 'Precio incluye seguro y GPS', status: 'PENDING' },
-    });
+    // Quote for order2 — skip if already exists
+    const existingQuotes = await prisma.quote.findMany({ where: { orderId: order2.id, carrierId: carrier1.id } });
+    if (existingQuotes.length === 0) {
+        await prisma.quote.create({
+            data: { orderId: order2.id, carrierId: carrier1.id, price: 2100000, currency: 'CLP', validUntil: addDays(now, 5), notes: 'Precio incluye seguro y GPS', status: 'PENDING' },
+        });
+    }
     console.log('✅ 2 órdenes + 1 cotización');
 
     // =============================================
     // 16. CONTRACTS + CLAUSES + ANALYSIS
     // =============================================
-    const contract1 = await prisma.contract.create({
-        data: {
-            userId: shipper.id, title: 'Contrato de Transporte TransAustral - González Ltda.',
-            contractType: 'TRANSPORT_SERVICE', status: 'ACTIVE',
-            partyA: 'TransAustral Logística SpA', partyB: 'Transportes González Ltda.',
-            startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31'),
-            totalValue: 24000000, currency: 'CLP',
-            rawText: 'CONTRATO DE TRANSPORTE DE CARGA\n\nEntre TransAustral Logística SpA (RUT 76.543.210-K) y Transportes González Ltda. se acuerda:\n\n1. OBJETO: Servicio exclusivo de transporte de carga en rutas Santiago-Valparaíso y Santiago-Concepción.\n2. VIGENCIA: 01 Enero 2026 al 31 Diciembre 2026.\n3. PRECIO: $2.000.000 CLP mensuales + variable por km recorrido.\n4. PENALIDAD: Atraso mayor a 4 horas genera multa del 5% del valor del viaje.\n5. SEGURO: El transportista debe mantener seguro de carga vigente por $500.000.000 CLP.\n6. RESCISIÓN: Cualquier parte puede rescindir con 30 días de aviso.',
-            summary: 'Contrato anual de transporte en rutas Santiago-Valpo y Santiago-Conce. Valor $24M CLP/año.',
-        },
-    });
-    // Clauses
-    await prisma.contractClause.createMany({
-        data: [
-            { contractId: contract1.id, title: 'SLA de Entrega', clauseType: 'SLA', content: 'Compromiso de entrega en máximo 24 horas para rutas Santiago-Valparaíso y 48 horas para Santiago-Concepción.', riskLevel: 'LOW', clauseNumber: 1 },
-            { contractId: contract1.id, title: 'Penalidad por Atraso', clauseType: 'PENALTY', content: 'Atraso mayor a 4 horas genera multa del 5% del valor del viaje. Acumulable hasta 20% mensual.', riskLevel: 'MEDIUM', riskNotes: 'Penalidad acumulable puede resultar significativa', clauseNumber: 2 },
-            { contractId: contract1.id, title: 'Seguro de Carga', clauseType: 'INSURANCE', content: 'El transportista debe mantener seguro de carga vigente por mínimo $500.000.000 CLP.', riskLevel: 'LOW', clauseNumber: 3 },
-            { contractId: contract1.id, title: 'Cláusula de Rescisión', clauseType: 'TERMINATION', content: 'Cualquier parte puede rescindir con 30 días de aviso previo por escrito.', riskLevel: 'MEDIUM', riskNotes: '30 días puede ser insuficiente para encontrar reemplazo', clauseNumber: 4 },
-        ],
-    });
-    // AI Analysis
-    await prisma.contractAnalysis.create({
-        data: {
-            contractId: contract1.id, overallRiskScore: 35, overallRiskLevel: 'MEDIUM',
-            findings: [
-                { clause: 'Penalidad por Atraso', risk: 'MEDIUM', description: 'Penalidad acumulable hasta 20% mensual puede generar costos significativos.', recommendation: 'Negociar tope máximo de penalidad mensual.' },
-                { clause: 'Rescisión', risk: 'MEDIUM', description: 'Plazo de 30 días puede ser insuficiente.', recommendation: 'Extender a 60 días para ambas partes.' },
+    // Contracts — skip if already exists (no unique field to upsert on)
+    let contract1;
+    const existingContract = await prisma.contract.findFirst({ where: { userId: shipper.id, title: 'Contrato de Transporte TransAustral - González Ltda.' } });
+    if (existingContract) {
+        contract1 = existingContract;
+    } else {
+        contract1 = await prisma.contract.create({
+            data: {
+                userId: shipper.id, title: 'Contrato de Transporte TransAustral - González Ltda.',
+                contractType: 'TRANSPORT_SERVICE', status: 'ACTIVE',
+                partyA: 'TransAustral Logística SpA', partyB: 'Transportes González Ltda.',
+                startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31'),
+                totalValue: 24000000, currency: 'CLP',
+                rawText: 'CONTRATO DE TRANSPORTE DE CARGA\n\nEntre TransAustral Logística SpA (RUT 76.543.210-K) y Transportes González Ltda. se acuerda:\n\n1. OBJETO: Servicio exclusivo de transporte de carga en rutas Santiago-Valparaíso y Santiago-Concepción.\n2. VIGENCIA: 01 Enero 2026 al 31 Diciembre 2026.\n3. PRECIO: $2.000.000 CLP mensuales + variable por km recorrido.\n4. PENALIDAD: Atraso mayor a 4 horas genera multa del 5% del valor del viaje.\n5. SEGURO: El transportista debe mantener seguro de carga vigente por $500.000.000 CLP.\n6. RESCISIÓN: Cualquier parte puede rescindir con 30 días de aviso.',
+                summary: 'Contrato anual de transporte en rutas Santiago-Valpo y Santiago-Conce. Valor $24M CLP/año.',
+            },
+        });
+    }
+    // Clauses — skip if already exists
+    const existingClauses = await prisma.contractClause.count({ where: { contractId: contract1.id } });
+    if (existingClauses === 0) {
+        await prisma.contractClause.createMany({
+            data: [
+                { contractId: contract1.id, title: 'SLA de Entrega', clauseType: 'SLA', content: 'Compromiso de entrega en máximo 24 horas para rutas Santiago-Valparaíso y 48 horas para Santiago-Concepción.', riskLevel: 'LOW', clauseNumber: 1 },
+                { contractId: contract1.id, title: 'Penalidad por Atraso', clauseType: 'PENALTY', content: 'Atraso mayor a 4 horas genera multa del 5% del valor del viaje. Acumulable hasta 20% mensual.', riskLevel: 'MEDIUM', riskNotes: 'Penalidad acumulable puede resultar significativa', clauseNumber: 2 },
+                { contractId: contract1.id, title: 'Seguro de Carga', clauseType: 'INSURANCE', content: 'El transportista debe mantener seguro de carga vigente por mínimo $500.000.000 CLP.', riskLevel: 'LOW', clauseNumber: 3 },
+                { contractId: contract1.id, title: 'Cláusula de Rescisión', clauseType: 'TERMINATION', content: 'Cualquier parte puede rescindir con 30 días de aviso previo por escrito.', riskLevel: 'MEDIUM', riskNotes: '30 días puede ser insuficiente para encontrar reemplazo', clauseNumber: 4 },
             ],
-            recommendations: [
-                { priority: 'HIGH', action: 'Agregar cláusula de fuerza mayor', rationale: 'Protección ante eventos climáticos o sociales.' },
-                { priority: 'MEDIUM', action: 'Definir indicadores de cumplimiento', rationale: 'Facilitar evaluación objetiva del servicio.' },
-            ],
-            modelUsed: 'gemini-2.5-flash', analysisTimeMs: 3200,
-        },
-    });
+        });
+    }
+    // AI Analysis — skip if already exists
+    const existingAnalysis = await prisma.contractAnalysis.count({ where: { contractId: contract1.id } });
+    if (existingAnalysis === 0) {
+        await prisma.contractAnalysis.create({
+            data: {
+                contractId: contract1.id, overallRiskScore: 35, overallRiskLevel: 'MEDIUM',
+                findings: [
+                    { clause: 'Penalidad por Atraso', risk: 'MEDIUM', description: 'Penalidad acumulable hasta 20% mensual puede generar costos significativos.', recommendation: 'Negociar tope máximo de penalidad mensual.' },
+                    { clause: 'Rescisión', risk: 'MEDIUM', description: 'Plazo de 30 días puede ser insuficiente.', recommendation: 'Extender a 60 días para ambas partes.' },
+                ],
+                recommendations: [
+                    { priority: 'HIGH', action: 'Agregar cláusula de fuerza mayor', rationale: 'Protección ante eventos climáticos o sociales.' },
+                    { priority: 'MEDIUM', action: 'Definir indicadores de cumplimiento', rationale: 'Facilitar evaluación objetiva del servicio.' },
+                ],
+                modelUsed: 'gemini-2.5-flash', analysisTimeMs: 3200,
+            },
+        });
+    }
     console.log('✅ 1 contrato + 4 cláusulas + análisis IA');
 
     // =============================================
@@ -555,11 +597,15 @@ async function main() {
     // =============================================
     // 18. INTEGRATIONS CONFIG
     // =============================================
-    await prisma.integrationConfig.create({
-        data: { companyId: shipper.id, type: 'AIM', name: 'AIM Terminal Valparaíso', endpoint: 'https://api.aim-terminal.cl/v2', status: 'ACTIVE', lastSyncAt: addHours(now, -2), config: { fieldMappings: { containerId: 'booking_ref' }, webhookUrl: 'https://booster-backend-448545840272.southamerica-west1.run.app/api/webhooks/aim' } },
+    await prisma.integrationConfig.upsert({
+        where: { companyId_type: { companyId: shipper.id, type: 'AIM' } },
+        update: {},
+        create: { companyId: shipper.id, type: 'AIM', name: 'AIM Terminal Valparaíso', endpoint: 'https://api.aim-terminal.cl/v2', status: 'ACTIVE', lastSyncAt: addHours(now, -2), config: { fieldMappings: { containerId: 'booking_ref' }, webhookUrl: 'https://booster-backend-448545840272.southamerica-west1.run.app/api/webhooks/aim' } },
     });
-    await prisma.integrationConfig.create({
-        data: { companyId: shipper.id, type: 'RUBIK', name: 'Rubik WMS Quilicura', endpoint: 'https://rubik.warehouse.cl/api', status: 'INACTIVE', config: { warehouseId: 'WH-QUILICURA-01' } },
+    await prisma.integrationConfig.upsert({
+        where: { companyId_type: { companyId: shipper.id, type: 'RUBIK' } },
+        update: {},
+        create: { companyId: shipper.id, type: 'RUBIK', name: 'Rubik WMS Quilicura', endpoint: 'https://rubik.warehouse.cl/api', status: 'INACTIVE', config: { warehouseId: 'WH-QUILICURA-01' } },
     });
     console.log('✅ 2 integraciones configuradas');
 
@@ -570,14 +616,14 @@ async function main() {
     await prisma.verificationDocument.create({ data: { userId: carrier1.id, docType: 'INSURANCE', docNumber: 'POL-2026-0045', fileUrl: 'gs://booster-docs/verifications/seguro_gonzalez.pdf', expiresAt: addDays(now, 300), status: 'APPROVED', reviewedBy: admin.id, reviewedAt: addDays(now, -28) } });
     await prisma.verificationDocument.create({ data: { userId: carrier2.id, docType: 'RUT', docNumber: '12.XXX.XXX-X', fileUrl: 'gs://booster-docs/verifications/rut_herrera.pdf', status: 'APPROVED', reviewedBy: admin.id, reviewedAt: addDays(now, -20) } });
 
-    // Ratings
-    await prisma.rating.create({ data: { fromUserId: shipper.id, toUserId: carrier1.id, orderId: order1.id, score: 4.8, comment: 'Excelente servicio, puntual y cuidadoso con la carga.', punctuality: 5, communication: 4.5, professionalism: 5, cargoCondition: 5 } });
-    await prisma.rating.create({ data: { fromUserId: carrier1.id, toUserId: shipper.id, orderId: order1.id, score: 4.5, comment: 'Buen cliente, carga lista a tiempo y documentación en orden.', punctuality: 4.5, communication: 4, professionalism: 5 } });
+    // Ratings — upsert using composite unique
+    await prisma.rating.upsert({ where: { fromUserId_toUserId_orderId: { fromUserId: shipper.id, toUserId: carrier1.id, orderId: order1.id } }, update: {}, create: { fromUserId: shipper.id, toUserId: carrier1.id, orderId: order1.id, score: 4.8, comment: 'Excelente servicio, puntual y cuidadoso con la carga.', punctuality: 5, communication: 4.5, professionalism: 5, cargoCondition: 5 } });
+    await prisma.rating.upsert({ where: { fromUserId_toUserId_orderId: { fromUserId: carrier1.id, toUserId: shipper.id, orderId: order1.id } }, update: {}, create: { fromUserId: carrier1.id, toUserId: shipper.id, orderId: order1.id, score: 4.5, comment: 'Buen cliente, carga lista a tiempo y documentación en orden.', punctuality: 4.5, communication: 4, professionalism: 5 } });
 
-    // Badges
-    await prisma.userBadge.create({ data: { userId: carrier1.id, badgeType: 'VERIFIED', metadata: { verifiedAt: addDays(now, -30).toISOString() } } });
-    await prisma.userBadge.create({ data: { userId: carrier1.id, badgeType: 'RELIABLE', metadata: { onTimeRate: 0.95, trips: 156 } } });
-    await prisma.userBadge.create({ data: { userId: carrier1.id, badgeType: 'ECO_FRIENDLY', metadata: { carbonIntensity: 0.034, sustainabilityScore: 78 } } });
+    // Badges — upsert using composite unique
+    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: carrier1.id, badgeType: 'VERIFIED' } }, update: {}, create: { userId: carrier1.id, badgeType: 'VERIFIED', metadata: { verifiedAt: addDays(now, -30).toISOString() } } });
+    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: carrier1.id, badgeType: 'RELIABLE' } }, update: {}, create: { userId: carrier1.id, badgeType: 'RELIABLE', metadata: { onTimeRate: 0.95, trips: 156 } } });
+    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: carrier1.id, badgeType: 'ECO_FRIENDLY' } }, update: {}, create: { userId: carrier1.id, badgeType: 'ECO_FRIENDLY', metadata: { carbonIntensity: 0.034, sustainabilityScore: 78 } } });
     console.log('✅ Trust: 3 verificaciones, 2 ratings, 3 badges');
 
     // =============================================

@@ -58,6 +58,7 @@ import trustRoutes from './trust.routes.js';
 import userRoutes from './user.routes.js';
 import auditRoutes from './audit.routes.js';
 import observatoryRoutes from './observatory.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
 
 // ============================================
 // Route Imports — Strategic Initiatives
@@ -127,6 +128,7 @@ const routes: RouteConfig[] = [
     { path: '/api/trust', router: trustRoutes, rateLimiter: globalRateLimiter, description: 'BoosterTrust' },
     { path: '/api/users', router: userRoutes, rateLimiter: globalRateLimiter, description: 'Users' },
     { path: '/api/audit', router: auditRoutes, rateLimiter: globalRateLimiter, description: 'Audit Logs' },
+    { path: '/api/dashboard', router: dashboardRoutes, rateLimiter: businessRateLimiter, description: 'User Dashboards' },
 
     // --- Strategic Initiatives ---
     { path: '/api/green-finance', router: greenFinanceRoutes, rateLimiter: businessRateLimiter, description: 'Green Finance' },

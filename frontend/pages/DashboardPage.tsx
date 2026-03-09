@@ -33,7 +33,7 @@ interface QuickAction {
   path: string;
   icon: React.FC<React.SVGProps<SVGSVGElement>>;
   style: string;
-  roles: Array<'Admin' | 'Shipper' | 'Carrier'>;
+  roles: Array<string>;
 }
 
 const DashboardPage: React.FC = () => {

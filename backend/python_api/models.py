@@ -10,7 +10,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     Column, String, Float, Integer, DateTime, Enum as SAEnum,
-    ForeignKey, Text, ARRAY
+    ForeignKey, Text, ARRAY, JSON
 )
 from sqlalchemy.orm import relationship
 
@@ -37,6 +37,7 @@ class Role(str, enum.Enum):
     Driver = "Driver"
     ESGCertifier = "ESGCertifier"
     BoosterOperator = "BoosterOperator"
+    Stakeholder = "Stakeholder"
 
 
 class UserStatus(str, enum.Enum):
@@ -76,6 +77,7 @@ class User(Base):
     rating = Column(Float, default=3.5)
     completedTrips = Column(Integer, default=0)
     status = Column(SAEnum(UserStatus, name="UserStatus", create_type=False), default=UserStatus.ACTIVE)
+    preferences = Column(JSON, nullable=False, default={})
 
     createdAt = Column(DateTime, default=datetime.utcnow)
     updatedAt = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

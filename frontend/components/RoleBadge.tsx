@@ -6,7 +6,7 @@
 
 import React from 'react';
 
-type RoleType = 'Admin' | 'Shipper' | 'Carrier' | 'Driver' | 'ESGCertifier' | 'BoosterOperator';
+type RoleType = 'Admin' | 'Shipper' | 'Carrier' | 'Driver' | 'ESGCertifier' | 'BoosterOperator' | 'Stakeholder';
 
 interface RoleBadgeProps {
     role: RoleType;
@@ -69,6 +69,14 @@ const roleConfig: Record<RoleType, {
         borderColor: 'border-cyan-500/30',
         icon: '🎯',
         description: 'Equipo comercial Booster',
+    },
+    Stakeholder: {
+        label: 'Stakeholder',
+        bgColor: 'bg-yellow-500/20',
+        textColor: 'text-yellow-400',
+        borderColor: 'border-yellow-500/30',
+        icon: '🌍',
+        description: 'Visión estratégica y métricas globales',
     },
 };
 

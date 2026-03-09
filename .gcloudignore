@@ -1,5 +1,19 @@
+.gcloudignore
 .git/
-node_modules/
+.gitignore
+
+# Entornos virtuales y caché de Python
+venv/
+env/
 .venv/
 __pycache__/
-*.tgz
+*.pyc
+
+# Dependencias y compilaciones de Node/React
+node_modules/
+dist/
+build/
+
+# Entornos locales y logs
+.env
+*.log

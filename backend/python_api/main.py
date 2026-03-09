@@ -1,14 +1,19 @@
 """
-Booster 2.0 — FMS FastAPI Application
+Booster 2.0 — SaaS Transport Platform API
 
-Python port of the FMS Order CRUD and Smart Matching endpoints
-from the Node.js/Express/Prisma backend.
+Full-stack Python/FastAPI backend serving 4 role-based UX portals:
+  - Driver (Conductor): Voice-to-text, routes, milestones
+  - Shipper (Generador de Carga): PDF processing, carbon, ESG certs
+  - Fleet Command (Empresa de Transporte): Fleet map, alerts, maintenance
+  - Stakeholders: Analytics, emissions, heatmaps
+
+All AI integrations use google-genai → Gemini Flash (default).
 """
 
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends, HTTPException, Query, Request
+from fastapi import FastAPI, Depends, HTTPException, Query, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
@@ -18,8 +23,12 @@ from logging_config import setup_logging, get_logger
 from schemas import (
     OrderCreate, OrderUpdate, OrderStatusUpdate,
     OrderResponse, SmartMatchResponse,
+    AuthLoginRequest, AuthRegisterRequest,
+    CarbonCalculateRequest, ESGCertificateRequest,
 )
 from services import order_service, matching_service
+from services import auth_service, document_service, carbon_service
+from services import fleet_service, voice_service, analytics_service
 
 
 # ============================================
@@ -36,14 +45,14 @@ logger = get_logger("booster-api")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Booster FMS Python API starting...")
+    logger.info("Booster 2.0 SaaS Platform starting...")
     yield
-    logger.info("Booster FMS Python API shutting down...")
+    logger.info("Booster 2.0 SaaS Platform shutting down...")
 
 
 app = FastAPI(
-    title="Booster 2.0 — FMS API (Python)",
-    description="Fleet Management System — Orders & Smart Matching",
+    title="Booster 2.0 — SaaS Transport Platform",
+    description="Mueve más, impacta menos. Sustainable freight transport platform with AI-powered operations.",
     version="2.0.0",
     lifespan=lifespan,
 )
@@ -51,10 +60,24 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://booster-frontend-rzadkfstga-tl.a.run.app",
+        # ── Production: Custom Domains ──
         "https://app.boosterchile.com",
+        "https://admin.boosterchile.com",
+        "https://driver.boosterchile.com",
+        "https://shipper.boosterchile.com",
+        "https://fleet.boosterchile.com",
+        "https://api.boosterchile.com",
+        # ── Production: Firebase Hosting ──
+        "https://booster-admin-482101.web.app",
+        "https://booster-driver-482101.web.app",
+        "https://booster-shipper-482101.web.app",
+        "https://booster-fleet-482101.web.app",
+        # ── Production: Cloud Run direct ──
+        "https://booster-frontend-rzadkfstga-tl.a.run.app",
+        # ── Development ──
         "http://localhost:5173",
         "http://localhost:3000",
+        "http://localhost:3001",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -68,20 +91,11 @@ app.add_middleware(
 
 @app.middleware("http")
 async def structured_request_logging(request: Request, call_next):
-    """
-    Logs every request with GCP Cloud Logging–compatible fields.
-
-    Emits:
-      - httpRequest.requestMethod, httpRequest.requestUrl,
-        httpRequest.status, httpRequest.latency
-      - severity mapped by status: 5xx→ERROR, 4xx→WARNING, else INFO
-    """
     start = time.perf_counter()
 
     try:
         response = await call_next(request)
     except Exception:
-        # Unhandled exception — log as ERROR with traceback
         latency_s = time.perf_counter() - start
         logger.error(
             "Unhandled server error",
@@ -128,11 +142,234 @@ async def structured_request_logging(request: Request, call_next):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "booster-fms-python"}
+    return {"status": "ok", "service": "booster-saas-platform", "version": "2.0.0"}
 
 
 # ============================================
-# Order Routes — POST /api/fms/orders
+# AUTH Routes — /api/auth/*
+# ============================================
+
+@app.post("/api/auth/login")
+def login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
+    """Authenticate user and return JWT token."""
+    try:
+        result = auth_service.login(db, payload.username, payload.password)
+        return {"success": True, "data": result}
+    except ValueError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+
+@app.post("/api/auth/register")
+def register(payload: AuthRegisterRequest, db: Session = Depends(get_db)):
+    """Register a new user."""
+    try:
+        user = auth_service.register(db, payload.model_dump())
+        return {"success": True, "data": {"user": user}}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/auth/me")
+def get_current_user(request: Request, db: Session = Depends(get_db)):
+    """Validate token and return current user profile."""
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid token")
+
+    token = auth_header.replace("Bearer ", "")
+    user = auth_service.get_user_from_token(db, token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    return {"success": True, "data": user}
+
+
+# ============================================
+# DOCUMENT Processing — /api/documents/*
+# ============================================
+
+@app.post("/api/documents/process")
+async def process_document(file: UploadFile = File(...)):
+    """
+    Process a PDF/image document with Gemini Flash.
+    Extracts structured cargo information — NO external OCR.
+    """
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No file provided")
+
+    allowed_types = [
+        "application/pdf",
+        "image/png", "image/jpeg", "image/jpg",
+    ]
+    if file.content_type and file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type: {file.content_type}. Use PDF or image.",
+        )
+
+    file_bytes = await file.read()
+    if len(file_bytes) > 10 * 1024 * 1024:  # 10 MB limit
+        raise HTTPException(status_code=400, detail="File too large (max 10 MB)")
+
+    result = await document_service.process_pdf(file_bytes, file.filename)
+    return result
+
+
+# ============================================
+# CARBON / ESG Routes — /api/carbon/*
+# ============================================
+
+@app.post("/api/carbon/calculate")
+def calculate_carbon(payload: CarbonCalculateRequest):
+    """Calculate CO2 emissions for a freight shipment."""
+    result = carbon_service.calculate_emissions(
+        payload.distanceKm,
+        payload.vehicleType,
+        payload.cargoWeightKg,
+    )
+    return result
+
+
+@app.get("/api/carbon/stats")
+def carbon_stats():
+    """Get aggregate carbon statistics."""
+    return carbon_service.get_carbon_stats()
+
+
+@app.post("/api/carbon/esg-certificate")
+def generate_esg_cert(payload: ESGCertificateRequest):
+    """Generate an ESG certificate for a company."""
+    return carbon_service.generate_esg_certificate(payload.model_dump())
+
+
+# ============================================
+# FLEET Routes — /api/fleet/*
+# ============================================
+
+@app.get("/api/users")
+def get_users(db: Session = Depends(get_db)):
+    """Admin endpoint to list all users."""
+    users = db.query(User).all()
+    data = []
+    for u in users:
+        data.append({
+            "id": u.id,
+            "username": u.username,
+            "email": u.email,
+            "name": u.name,
+            "role": u.role.value if hasattr(u.role, "value") else str(u.role),
+            "companyName": u.companyName,
+            "status": u.status.value if hasattr(u.status, "value") else str(u.status),
+            "createdAt": u.createdAt.isoformat() if u.createdAt else None
+        })
+    return {"success": True, "data": data}
+
+
+@app.get("/api/fleet/vehicles")
+def list_fleet_vehicles(
+    carrierId: str = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Get fleet vehicles with GPS coordinates for map visualization."""
+    vehicles = fleet_service.get_fleet_vehicles(db, carrierId)
+    return {"success": True, "data": vehicles}
+
+
+@app.get("/api/fleet/alerts")
+def list_fleet_alerts(
+    carrierId: str = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Get security and maintenance alerts for the fleet."""
+    alerts = fleet_service.get_fleet_alerts(db, carrierId)
+    return {"success": True, "data": alerts}
+
+
+@app.get("/api/fleet/maintenance")
+def list_maintenance(
+    carrierId: str = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Get upcoming maintenance schedule."""
+    tasks = fleet_service.get_maintenance_schedule(db, carrierId)
+    return {"success": True, "data": tasks}
+
+
+@app.get("/api/fleet/trips")
+def get_driver_trips(
+    driverName: str = Query(...),
+    db: Session = Depends(get_db),
+):
+    """Get active trips for a specific driver."""
+    from models import Vehicle, Order, OrderStatus
+    # Simplified approach: grab active orders mapped to this driver's carrier
+    vehicles = db.query(Vehicle).filter(Vehicle.driverName.ilike(f"%{driverName}%")).all()
+    if not vehicles:
+        return {"success": True, "data": []}
+    
+    vehicle_carrier_ids = [v.carrierId for v in vehicles]
+    orders = db.query(Order).filter(
+        Order.carrierId.in_(vehicle_carrier_ids),
+        Order.status.in_([OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.IN_TRANSIT])
+    ).all()
+
+    data = []
+    for o in orders:
+        data.append({
+             "id": o.orderNumber,
+             "origin": o.origin,
+             "destination": o.destination,
+             "status": o.status.value if hasattr(o.status, "value") else str(o.status),
+             "expectedArrival": o.deliveryDate.isoformat() if o.deliveryDate else None,
+             "milestones": [
+                 {"id": 1, "text": "Pickup at " + o.origin, "completed": o.status in [OrderStatus.IN_TRANSIT, OrderStatus.DELIVERED]},
+                 {"id": 2, "text": "In transit", "completed": o.status == OrderStatus.DELIVERED},
+                 {"id": 3, "text": "Arrival at " + o.destination, "completed": o.status == OrderStatus.DELIVERED}
+             ]
+        })
+    return {"success": True, "data": data}
+
+
+# ============================================
+# VOICE Routes — /api/voice/*
+# ============================================
+
+@app.post("/api/voice/transcribe")
+async def transcribe_voice(file: UploadFile = File(...)):
+    """
+    Transcribe audio + extract intent via Gemini Flash.
+    For the Driver portal hands-free assistant.
+    """
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No audio file provided")
+
+    audio_bytes = await file.read()
+    if len(audio_bytes) > 25 * 1024 * 1024:  # 25 MB limit for audio
+        raise HTTPException(status_code=400, detail="Audio too large (max 25 MB)")
+
+    mime_type = file.content_type or "audio/webm"
+    result = await voice_service.transcribe_audio(audio_bytes, mime_type)
+    return result
+
+
+# ============================================
+# ANALYTICS / Stakeholder Routes — /api/analytics/*
+# ============================================
+
+@app.get("/api/analytics/emissions")
+def analytics_emissions():
+    """Get emissions summary over periods for stakeholder dashboard."""
+    return analytics_service.get_emissions_summary()
+
+
+@app.get("/api/analytics/heatmap")
+def analytics_heatmap(quadrant: str = Query("Puerto de Coquimbo")):
+    """Get traffic heatmap for a geographic quadrant."""
+    return analytics_service.get_traffic_heatmap(quadrant)
+
+
+# ============================================
+# FMS Order Routes (existing) — /api/fms/orders
 # ============================================
 
 @app.post("/api/fms/orders", response_model=OrderResponse, status_code=201)
@@ -219,21 +456,17 @@ def cancel_order(
 
 
 # ============================================
-# Smart Matching Route
+# Smart Matching Route (existing)
 # ============================================
 
 @app.post("/api/fms/orders/{order_id}/smart-matches", response_model=SmartMatchResponse)
 async def smart_match(order_id: str, db: Session = Depends(get_db)):
-    """AI-powered carrier matching using Gemini Pro."""
-    # 1. Get the order
+    """AI-powered carrier matching using Gemini."""
     order = order_service.get_order_by_id(db, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    # 2. Get available carriers
     carriers = matching_service.get_available_carriers(db)
-
-    # 3. Call Gemini for matching
     result = await matching_service.match_order_to_carriers(order, carriers)
     return result
 
@@ -244,4 +477,5 @@ async def smart_match(order_id: str, db: Session = Depends(get_db)):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    from config import PORT
+    uvicorn.run("main:app", host="0.0.0.0", port=PORT, reload=True)

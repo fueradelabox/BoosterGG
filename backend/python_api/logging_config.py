@@ -16,7 +16,7 @@ Fields:
 import logging
 import sys
 
-from pythonjsonlogger.json import JsonFormatter
+from pythonjsonlogger.jsonlogger import JsonFormatter
 
 
 # GCP Cloud Logging uses "severity" not "levelname"

@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { apiService } from '../services/apiService.config';
+import { API_BASE_URL } from '../constants';
 
 const initialUserForm: MockUserCredentials = {
   username: '',
@@ -176,7 +177,7 @@ const SettingsPage: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/users/${userId}/status`, {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/status`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${bearerToken}`,

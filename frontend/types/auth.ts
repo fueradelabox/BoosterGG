@@ -17,7 +17,7 @@ export interface UserProfile {
     id: string;
     name: string;
     email: string;
-    role: 'Shipper' | 'Carrier' | 'Admin';
+    role: 'Shipper' | 'Carrier' | 'Admin' | 'Driver' | 'ESGCertifier' | 'BoosterOperator' | 'Stakeholder';
     companyName: string;
     rating: number;
     completedTrips: number;
