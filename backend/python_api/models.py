@@ -68,6 +68,7 @@ class User(Base):
     __tablename__ = "User"
 
     id = Column(String, primary_key=True)
+    firebase_uid = Column(String, unique=True, nullable=True)
     username = Column(String, unique=True, nullable=False)
     email = Column(String, unique=True, nullable=False)
     passwordHash = Column(String, nullable=False)

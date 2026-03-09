@@ -149,29 +149,9 @@ def health_check():
 # AUTH Routes — /api/auth/*
 # ============================================
 
-@app.post("/api/auth/login")
-def login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
-    """Authenticate user and return JWT token."""
-    try:
-        result = auth_service.login(db, payload.username, payload.password)
-        return {"success": True, "data": result}
-    except ValueError as e:
-        raise HTTPException(status_code=401, detail=str(e))
-
-
-@app.post("/api/auth/register")
-def register(payload: AuthRegisterRequest, db: Session = Depends(get_db)):
-    """Register a new user."""
-    try:
-        user = auth_service.register(db, payload.model_dump())
-        return {"success": True, "data": {"user": user}}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
 @app.get("/api/auth/me")
 def get_current_user(request: Request, db: Session = Depends(get_db)):
-    """Validate token and return current user profile."""
+    """Validate Firebase ID token and return current user profile."""
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid token")

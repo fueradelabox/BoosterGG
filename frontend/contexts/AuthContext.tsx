@@ -1,7 +1,9 @@
-
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { UserProfile, AuthContextType, MockUserCredentials } from '../types';
 import { apiService } from '../services/apiService.config';
+import { fetchWithAuth } from '../services/api/base';
+import { auth } from '../src/firebase';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { localStorageService } from '../services/localStorageService';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -13,65 +15,62 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const checkPersistedSession = async () => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setIsLoading(true);
-      const authData = localStorageService.getAuthData();
-      if (authData && authData.token) {
+      if (firebaseUser) {
         try {
-          const validationResponse = await apiService.validateToken(authData.token, authData.user.id);
-          if (validationResponse.success) {
-            setCurrentUser(validationResponse.data!);
-            setToken(authData.token);
+          const idToken = await firebaseUser.getIdToken();
+          setToken(idToken);
+          // Fetch user profile from backend
+          const response = await fetchWithAuth('/api/auth/me');
+          if (response.ok) {
+            const result = await response.json();
+            setCurrentUser(result.data);
           } else {
-            localStorageService.removeAuthData();
+            setCurrentUser(null);
+            setToken(null);
           }
         } catch (error) {
-          console.error("Session validation failed:", error);
-          localStorageService.removeAuthData();
+          console.error("Failed to fetch user profile", error);
+          setCurrentUser(null);
+          setToken(null);
         }
+      } else {
+        setCurrentUser(null);
+        setToken(null);
       }
       setIsLoading(false);
-    };
-    checkPersistedSession();
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const login = async (username: string, password: string): Promise<void> => {
-    // Do not set global isLoading here to avoid unmounting the app
     try {
-      const response = await apiService.login(username, password);
-      if (response.success && response.data) {
-        setCurrentUser(response.data.user);
-        setToken(response.data.token);
-        localStorageService.setAuthData(response.data.token, response.data.user);
-      } else {
-        throw new Error(response.message || 'Login failed');
-      }
-    } catch (error) {
-      throw error;
+      // If it's not an email, we assume a structured format like the legacy one.
+      const email = username.includes('@') ? username : `${username}@boosterchile.com`;
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error: any) {
+      throw new Error(error.message || 'Login failed through Firebase');
     }
   };
 
   const register = async (userData: MockUserCredentials): Promise<{ success: boolean; message?: string }> => {
-    // Do not set global isLoading here
     try {
-      const response = await apiService.register(userData);
-      if (!response.success) {
-        throw new Error(response.message || 'Registration failed');
-      }
-      // Log in automatically only if user is Active (e.g., Shippers)
-      if (response.data?.status === 'Active') {
-        await login(userData.username, userData.password!);
-      }
+      // Only for demonstration since Firebase handles auth, but a real app 
+      // might also call a backend endpoint to ensure DB creation synced.
+      const email = userData.email || `${userData.username}@boosterchile.com`;
+      await createUserWithEmailAndPassword(auth, email, userData.password || "Password123!");
       return { success: true };
-    } catch (error) {
-      return { success: false, message: error instanceof Error ? error.message : 'Unknown registration error' };
+    } catch (error: any) {
+      return { success: false, message: error.message || 'Registration failed' };
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await signOut(auth);
     setCurrentUser(null);
     setToken(null);
-    localStorageService.removeAuthData();
   };
 
   const value = {

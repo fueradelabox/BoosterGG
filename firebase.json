@@ -4,6 +4,13 @@
             "site": "booster-admin-482101",
             "rewrites": [
                 {
+                    "source": "/api/**",
+                    "run": {
+                        "serviceId": "booster-fms-python",
+                        "region": "southamerica-west1"
+                    }
+                },
+                {
                     "source": "**",
                     "run": {
                         "serviceId": "booster-frontend-admin",
@@ -15,6 +22,13 @@
         {
             "site": "booster-driver-482101",
             "rewrites": [
+                {
+                    "source": "/api/**",
+                    "run": {
+                        "serviceId": "booster-fms-python",
+                        "region": "southamerica-west1"
+                    }
+                },
                 {
                     "source": "**",
                     "run": {
@@ -28,6 +42,13 @@
             "site": "booster-shipper-482101",
             "rewrites": [
                 {
+                    "source": "/api/**",
+                    "run": {
+                        "serviceId": "booster-fms-python",
+                        "region": "southamerica-west1"
+                    }
+                },
+                {
                     "source": "**",
                     "run": {
                         "serviceId": "booster-frontend-shipper",
@@ -39,6 +60,13 @@
         {
             "site": "booster-fleet-482101",
             "rewrites": [
+                {
+                    "source": "/api/**",
+                    "run": {
+                        "serviceId": "booster-fms-python",
+                        "region": "southamerica-west1"
+                    }
+                },
                 {
                     "source": "**",
                     "run": {
