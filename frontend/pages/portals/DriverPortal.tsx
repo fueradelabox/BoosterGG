@@ -8,7 +8,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { API_BASE_URL } from '../../services/api/base';
-import { useToast } from '../../components/shared/Toast';
+import { useToast } from '../../contexts/ToastContext';
 import EmptyState from '../../components/shared/EmptyState';
 
 // ============================================

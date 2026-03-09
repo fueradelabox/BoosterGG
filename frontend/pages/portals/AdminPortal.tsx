@@ -13,7 +13,7 @@ import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     BarChart, Bar, Legend,
 } from 'recharts';
-import { useToast } from '../../components/shared/Toast';
+import { useToast } from '../../contexts/ToastContext';
 import EmptyState from '../../components/shared/EmptyState';
 
 // ============================================
