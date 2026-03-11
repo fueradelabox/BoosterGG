@@ -1,0 +1,120 @@
+# ==============================================================================
+# Booster 2.0 — SLO Definitions
+# ==============================================================================
+#
+# thoughtSignature: |
+#   Latency thresholds derived from Cloud Run cold-start benchmarks:
+#   - Distroless Python (uvicorn): ~1.8s cold-start, ~50ms warm response.
+#   - Node.js (express): ~0.8s cold-start, ~30ms warm response.
+#   - Frontend (nginx static): ~10ms consistent.
+#   
+#   p99 = 2000ms accounts for 1 cold-start per 100 requests (expected at
+#   min-instances=0 with scale-to-zero policy).
+#   
+#   Availability 99.5% = ~3.6h downtime/month error budget.
+#   This is appropriate for B2B logistics SaaS (non-life-safety).
+#   At estimated 10K req/day, error budget = ~50 failed requests/day.
+#
+#   FinOps note: min-instances=0 saves ~$25/day vs min-instances=1,
+#   but costs ~200ms p99 penalty. Trade-off accepted per PM approval.
+# ==============================================================================
+
+project_id: big-cabinet-482101-s3
+region: southamerica-west1
+environment: production
+
+# ==============================================================================
+# Service Tiers
+# ==============================================================================
+
+service_tiers:
+  critical:
+    description: "Revenue-impacting API services"
+    availability_target: 99.5      # 3.6h/month error budget
+    latency_p50_ms: 200
+    latency_p95_ms: 800
+    latency_p99_ms: 2000
+    error_rate_percent: 1.0
+    services:
+      - booster-fms-python         # Python FastAPI — orders, matching, fleet
+      - booster-backend            # Node.js Express — auth, routing, prisma
+
+  standard:
+    description: "User-facing frontend portals"
+    availability_target: 99.9      # 43min/month error budget (static nginx)
+    latency_p50_ms: 50
+    latency_p95_ms: 200
+    latency_p99_ms: 500
+    error_rate_percent: 0.5
+    services:
+      - booster-frontend-driver
+      - booster-frontend-shipper
+      - booster-frontend-fleet
+      - booster-frontend-admin
+
+  best_effort:
+    description: "Background workers and telemetry"
+    availability_target: 99.0      # 7.2h/month error budget
+    latency_p99_ms: 10000          # Workers can take longer
+    error_rate_percent: 5.0
+    services:
+      - booster-worker
+      - booster-telemetry-worker
+
+# ==============================================================================
+# Alert Policies
+# ==============================================================================
+
+alerting:
+  burn_rate_alerts:
+    - name: "Fast Burn (10x)"
+      window: "5m"
+      burn_rate: 10
+      severity: CRITICAL
+      description: "Error budget consumed 10x faster than sustainable"
+
+    - name: "Slow Burn (2x)"
+      window: "6h"
+      burn_rate: 2
+      severity: WARNING
+      description: "Error budget consumed 2x faster than sustainable"
+
+  resource_alerts:
+    - name: "Container Memory > 80%"
+      metric: "run.googleapis.com/container/memory/utilizations"
+      threshold: 0.8
+      window: "5m"
+      severity: WARNING
+
+    - name: "Instance Count > 8"
+      metric: "run.googleapis.com/container/instance_count"
+      threshold: 8
+      window: "15m"
+      severity: WARNING
+      description: "Potential cost runaway — verify if legitimate traffic spike"
+
+  http_alerts:
+    - name: "HTTP 5xx > 1%"
+      filter: "response_code_class = 5xx"
+      threshold_percent: 1.0
+      window: "5m"
+      severity: CRITICAL
+
+    - name: "HTTP 4xx > 10%"
+      filter: "response_code_class = 4xx"
+      threshold_percent: 10.0
+      window: "15m"
+      severity: WARNING
+      description: "Possible brute-force or misconfigured client"
+
+# ==============================================================================
+# Error Budget
+# ==============================================================================
+
+error_budget:
+  monthly_budget_minutes:
+    critical: 216      # 99.5% of 43200 min = 216 min
+    standard: 43       # 99.9% of 43200 min = 43 min
+    best_effort: 432   # 99.0% of 43200 min = 432 min
+  review_cadence: "weekly"
+  escalation_policy: "If >50% budget consumed in first week, escalate to SRE Lead"
