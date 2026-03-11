@@ -1,7 +1,9 @@
 # ==============================================================
 # Stage 1: Builder — install system deps and Python packages
+# NOTE: Must use python:3.11-slim because gcr.io/distroless/python3-debian12
+#       ships Python 3.11. Using 3.12 causes pydantic_core .so ABI mismatch.
 # ==============================================================
-FROM python:3.12-slim AS builder
+FROM python:3.11-slim AS builder
 
 WORKDIR /build
 
@@ -33,6 +35,7 @@ RUN mkdir -p /opt/libs && \
 
 # ==============================================================
 # Stage 2: Runtime — Distroless (ZERO shell, ZERO package manager)
+# Python 3.11 runtime from Google distroless
 # ==============================================================
 FROM gcr.io/distroless/python3-debian12
 
@@ -50,7 +53,7 @@ COPY --from=builder /opt/libs/ /usr/lib/
 COPY . .
 
 # Configure Python paths for the venv inside distroless
-ENV PYTHONPATH="/opt/venv/lib/python3.12/site-packages:/app"
+ENV PYTHONPATH="/opt/venv/lib/python3.11/site-packages:/app"
 ENV PATH="/opt/venv/bin:$PATH"
 ENV LD_LIBRARY_PATH="/usr/lib"
 
