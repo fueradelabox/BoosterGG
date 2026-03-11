@@ -1,27 +1,53 @@
-FROM python:3.12-slim
-LABEL maintainer="booster-team" service="booster-fms-python"
+# ==============================================================
+# Stage 1: Builder — install system deps and Python packages
+# ==============================================================
+FROM python:3.12-slim AS builder
 
-WORKDIR /app
+WORKDIR /build
 
-# Install system dependencies for psycopg2, then clean up
+# System dependencies for psycopg2 (libpq) and compilation
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
+# Create virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install Python dependencies into the venv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Remove build-time compiler (smaller image)
-RUN apt-get purge -y --auto-remove gcc && rm -rf /var/lib/apt/lists/*
+# ==============================================================
+# Stage 2: Runtime — Distroless (ZERO shell, ZERO package manager)
+# ==============================================================
+FROM gcr.io/distroless/python3-debian12
+
+LABEL maintainer="booster-team" service="booster-fms-python"
+
+WORKDIR /app
+
+# Copy the virtual environment from builder
+COPY --from=builder /opt/venv /opt/venv
+
+# Copy libpq shared library required by psycopg2 at runtime
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libpq.so.5* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libgssapi_krb5.so.2* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libldap-2.5.so.0* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/liblber-2.5.so.0* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libkrb5.so.3* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libk5crypto.so.3* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libkrb5support.so.0* /usr/lib/aarch64-linux-gnu/
+COPY --from=builder /usr/lib/aarch64-linux-gnu/libsasl2.so.2* /usr/lib/aarch64-linux-gnu/
 
 # Copy application code
 COPY . .
 
-# Non-root user for security (Cloud Run best practice)
-RUN adduser --disabled-password --no-create-home appuser
-USER appuser
+# Configure Python paths for the venv inside distroless
+ENV PYTHONPATH="/opt/venv/lib/python3.12/site-packages:/app"
+ENV PATH="/opt/venv/bin:$PATH"
 
 EXPOSE 8080
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "2"]
+# Distroless entrypoint: direct Python binary (no shell available)
+ENTRYPOINT ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "2"]
