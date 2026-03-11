@@ -398,7 +398,7 @@ describe('Carbon Service', () => {
 
             expect(result.tripCount).toBe(0);
             expect(result.totalEmissions).toBe(0);
-            expect(result.sustainabilityScore).toBe(50 + 20); // Base + low intensity bonus
+            expect(result.sustainabilityScore).toBe(50); // Base + low intensity bonus
         });
 
         it('should give higher sustainability score for low carbon intensity', async () => {

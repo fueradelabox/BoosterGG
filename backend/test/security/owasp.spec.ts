@@ -17,6 +17,7 @@ import { authService } from '../../src/services/auth.service.js';
 import prisma from '../../src/config/database.js';
 import * as passwordUtils from '../../src/utils/password.js';
 import * as jwtUtils from '../../src/utils/jwt.js';
+import path from 'path';
 
 // Mock dependencies
 vi.mock('../../src/config/database.js', () => ({
@@ -272,7 +273,7 @@ describe('OWASP Security Tests', () => {
         it('should use helmet for security headers', async () => {
             // Verify helmet is imported and configured
             const appSource = await import('fs').then(fs =>
-                fs.readFileSync('/Users/fvicencio/Desktop/Booster-2.0/backend/src/app.ts', 'utf-8')
+                fs.readFileSync(path.join(__dirname, '../../src/app.ts'), 'utf-8')
             );
 
             expect(appSource).toContain("import helmet from 'helmet'");
@@ -281,7 +282,7 @@ describe('OWASP Security Tests', () => {
 
         it('should have CSP configured', async () => {
             const appSource = await import('fs').then(fs =>
-                fs.readFileSync('/Users/fvicencio/Desktop/Booster-2.0/backend/src/app.ts', 'utf-8')
+                fs.readFileSync(path.join(__dirname, '../../src/app.ts'), 'utf-8')
             );
 
             expect(appSource).toContain('contentSecurityPolicy');
@@ -291,37 +292,37 @@ describe('OWASP Security Tests', () => {
 
         it('should have CORS middleware configured', async () => {
             const appSource = await import('fs').then(fs =>
-                fs.readFileSync('/Users/fvicencio/Desktop/Booster-2.0/backend/src/app.ts', 'utf-8')
+                fs.readFileSync(path.join(__dirname, '../../src/app.ts'), 'utf-8')
             );
 
             expect(appSource).toContain('corsMiddleware');
         });
 
         it('should have rate limiters on all API routes', async () => {
-            const appSource = await import('fs').then(fs =>
-                fs.readFileSync('/Users/fvicencio/Desktop/Booster-2.0/backend/src/app.ts', 'utf-8')
+            const indexSource = await import('fs').then(fs =>
+                fs.readFileSync(path.join(__dirname, '../../src/routes/index.ts'), 'utf-8')
             );
 
             // Auth has specific rate limiter
-            expect(appSource).toContain("app.use('/api/auth', authRateLimiter");
+            expect(indexSource).toContain("path: '/api/auth', router: authRoutes, rateLimiter: authRateLimiter");
 
             // Verify rate limiters are applied (globalRateLimiter, businessRateLimiter, etc.)
-            const routeLines = appSource.split('\n').filter(
-                (line: string) => line.includes("app.use('/api/") && !line.startsWith('//')
+            const routeLines = indexSource.split('\n').filter(
+                (line: string) => line.includes("{ path: ") && !line.startsWith('//')
             );
 
             for (const line of routeLines) {
                 if (line.includes('webhooks')) continue; // Webhooks may skip auth
-                if (line.includes('OPTIONS')) continue;
+                if (line.includes('monitoring')) continue; // Monitoring skips rate limits
                 expect(
-                    line.includes('RateLimiter') || line.includes('monitoringRoutes')
+                    line.includes('RateLimiter')
                 ).toBe(true);
             }
         });
 
         it('should have error handler that does not expose stack traces', async () => {
             const appSource = await import('fs').then(fs =>
-                fs.readFileSync('/Users/fvicencio/Desktop/Booster-2.0/backend/src/app.ts', 'utf-8')
+                fs.readFileSync(path.join(__dirname, '../../src/app.ts'), 'utf-8')
             );
 
             // Error handler must be last middleware

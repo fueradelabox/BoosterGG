@@ -53,8 +53,8 @@ if (isProduction || redisHost) {
     console.log('[RateLimit] Running without Redis (development mode)');
 }
 
-// Skip rate limiting in test environment
-const isTestEnv = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
+// Environment check done dynamically inside the skip function to avoid Vitest caching bugs
+// const isTestEnv = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
 
 // Factory: creates a NEW RedisStore per limiter to avoid ERR_ERL_STORE_REUSE
 const createRedisStore = (prefix: string): Store | undefined => {
@@ -93,11 +93,14 @@ const createRateLimiter = (options: {
         handler: (_req: Request, res: Response) => {
             res.status(429).json({
                 success: false,
-                error: 'Demasiadas solicitudes. Por favor, intente más tarde.',
+                error: options.message,
                 retryAfter: res.getHeader('Retry-After'),
             });
         },
-        skip: (req) => isTestEnv || req.method === 'OPTIONS',
+        skip: (req) => {
+            const isTest = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
+            return isTest || req.method === 'OPTIONS';
+        },
     };
 
     // Create a NEW RedisStore for each limiter (required by express-rate-limit v7)
@@ -112,12 +115,12 @@ const createRateLimiter = (options: {
 
 /**
  * Strict rate limiter for authentication endpoints
- * 30 requests per 5 minutes per IP (allows more attempts with shorter lockout)
+ * 5 requests per 15 minutes per IP (complies with ADR-006)
  */
 export const authRateLimiter = createRateLimiter({
-    windowMs: 5 * 60 * 1000, // 5 minutes
-    max: 30,
-    message: 'Demasiados intentos de autenticación. Bloqueado por 5 minutos.',
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 5,
+    message: 'Demasiados intentos de autenticación. Bloqueado por 15 minutos.',
     prefix: 'auth:',
 });
 
