@@ -1,0 +1,22 @@
+# Booster 2.0 — Cloud Build Upload Rules
+# ==========================================
+# We do NOT use #!include:.gitignore because .gitignore excludes
+# prisma/migrations/ which is needed in Docker for Cloud Run Jobs.
+# Instead, we list exclusions explicitly.
+
+.gcloudignore
+.git
+.gitignore
+
+# Node/Dev artifacts
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.log
+
+# Test files
+src/__tests__/
+vitest.config.ts
+vitest.integration.config.ts

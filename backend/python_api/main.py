@@ -25,10 +25,12 @@ from schemas import (
     OrderResponse, SmartMatchResponse,
     AuthLoginRequest, AuthRegisterRequest,
     CarbonCalculateRequest, ESGCertificateRequest,
+    EmptyLegResponse, MatchProposalCreate, MatchResponse, CarbonImpactResponse,
 )
 from services import order_service, matching_service
 from services import auth_service, document_service, carbon_service
 from services import fleet_service, voice_service, analytics_service
+from services import empty_leg_service
 
 
 # ============================================
@@ -74,6 +76,10 @@ app.add_middleware(
         "https://booster-fleet-482101.web.app",
         # ── Production: Cloud Run direct ──
         "https://booster-frontend-rzadkfstga-tl.a.run.app",
+        "https://booster-frontend-admin-448545840272.southamerica-west1.run.app",
+        "https://booster-frontend-driver-448545840272.southamerica-west1.run.app",
+        "https://booster-frontend-fleet-448545840272.southamerica-west1.run.app",
+        "https://booster-frontend-shipper-448545840272.southamerica-west1.run.app",
         # ── Development ──
         "http://localhost:5173",
         "http://localhost:3000",
@@ -587,6 +593,103 @@ async def smart_match(order_id: str, db: Session = Depends(get_db)):
     carriers = matching_service.get_available_carriers(db)
     result = await matching_service.match_order_to_carriers(order, carriers)
     return result
+
+
+# ============================================
+# Matching Transactional Routes — /api/matching/*
+# (Migrated from Node.js matching.controller.ts)
+# ============================================
+
+@app.get("/api/matching/empty-legs")
+def get_empty_legs(db: Session = Depends(get_db)):
+    """Get all available empty legs (vehicles returning without cargo)."""
+    legs = empty_leg_service.find_empty_legs(db)
+    return {"success": True, "data": legs, "count": len(legs)}
+
+
+@app.post("/api/matching/propose", status_code=201)
+def propose_match(payload: MatchProposalCreate, db: Session = Depends(get_db)):
+    """Create a match proposal."""
+    if not payload.vehicleId or not payload.cargoId:
+        raise HTTPException(status_code=400, detail="vehicleId and cargoId are required")
+
+    match = empty_leg_service.create_match_proposal(db, payload.model_dump())
+    return {
+        "success": True,
+        "data": _serialize_match(match),
+    }
+
+
+@app.post("/api/matching/accept/{match_id}")
+def accept_match_endpoint(match_id: str, db: Session = Depends(get_db)):
+    """Accept a match proposal."""
+    try:
+        match = empty_leg_service.accept_match(db, match_id)
+        return {
+            "success": True,
+            "data": _serialize_match(match),
+            "message": "Match accepted successfully",
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post("/api/matching/reject/{match_id}")
+def reject_match_endpoint(match_id: str, db: Session = Depends(get_db)):
+    """Reject a match proposal."""
+    try:
+        match = empty_leg_service.reject_match(db, match_id)
+        return {
+            "success": True,
+            "data": _serialize_match(match),
+            "message": "Match rejected",
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.get("/api/matching/carbon-impact")
+def get_carbon_impact(db: Session = Depends(get_db)):
+    """Get carbon impact summary (CO2 saved by empty leg matches)."""
+    summary = empty_leg_service.get_carbon_impact_summary(db)
+    return {"success": True, "data": summary}
+
+
+@app.get("/api/matching/pending")
+def get_pending_matches(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Get pending matches for the current carrier."""
+    # Extract carrier ID from JWT or query param
+    carrier_id = request.query_params.get("carrierId")
+    if not carrier_id:
+        raise HTTPException(status_code=400, detail="carrierId is required")
+
+    matches = empty_leg_service.get_pending_matches_for_carrier(db, carrier_id)
+    serialized = [_serialize_match(m) for m in matches]
+    return {"success": True, "data": serialized, "count": len(serialized)}
+
+
+def _serialize_match(match) -> dict:
+    """Serialize an EmptyLegMatch ORM object to dict."""
+    return {
+        "id": match.id,
+        "vehicleId": match.vehicleId,
+        "matchedCargoId": match.matchedCargoId,
+        "matchScore": match.matchScore,
+        "distanceDetour": match.distanceDetour,
+        "timeDetour": match.timeDetour,
+        "carbonSaved": match.carbonSaved,
+        "carbonFormula": match.carbonFormula,
+        "originalOrigin": match.originalOrigin,
+        "originalDestination": match.originalDestination,
+        "originalEta": match.originalEta.isoformat() if match.originalEta else None,
+        "status": match.status.value if hasattr(match.status, "value") else str(match.status),
+        "expiresAt": match.expiresAt.isoformat() if match.expiresAt else None,
+        "createdAt": match.createdAt.isoformat() if match.createdAt else None,
+        "acceptedAt": match.acceptedAt.isoformat() if match.acceptedAt else None,
+    }
 
 
 # ============================================

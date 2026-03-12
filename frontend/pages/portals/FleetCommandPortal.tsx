@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { API_BASE_URL } from '../../services/api/base';
+import { fetchWithAuth } from '../../services/api/base';
 
 // ============================================
 // Types
@@ -62,19 +62,16 @@ const FleetCommandPortal: React.FC = () => {
         const fetchData = async () => {
             setLoading(true);
             try {
+                const carrierQuery = currentUser?.role !== 'Admin' ? `?carrierId=${currentUser?.id}` : '';
                 const [vRes, aRes, mRes] = await Promise.all([
-                    fetch(`${API_BASE_URL}/api/fleet/vehicles${currentUser?.role !== 'Admin' ? `?carrierId=${currentUser?.id}` : ''}`, {
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                    }),
-                    fetch(`${API_BASE_URL}/api/fleet/alerts${currentUser?.role !== 'Admin' ? `?carrierId=${currentUser?.id}` : ''}`, {
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                    }),
-                    fetch(`${API_BASE_URL}/api/fleet/maintenance${currentUser?.role !== 'Admin' ? `?carrierId=${currentUser?.id}` : ''}`, {
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                    }),
+                    fetchWithAuth(`/api/fleet/vehicles${carrierQuery}`),
+                    fetchWithAuth(`/api/fleet/alerts${carrierQuery}`),
+                    fetchWithAuth(`/api/fleet/maintenance${carrierQuery}`),
                 ]);
                 const [vData, aData, mData] = await Promise.all([
-                    vRes.json(), aRes.json(), mRes.json(),
+                    vRes.json().catch(() => ({ data: [] })),
+                    aRes.json().catch(() => ({ data: [] })),
+                    mRes.json().catch(() => ({ data: [] })),
                 ]);
                 setVehicles(vData.data || []);
                 setAlerts(aData.data || []);
@@ -89,7 +86,7 @@ const FleetCommandPortal: React.FC = () => {
         // Refresh every 30s
         const interval = setInterval(fetchData, 30000);
         return () => clearInterval(interval);
-    }, []);
+    }, [currentUser]);
 
     const severityColor: Record<string, string> = {
         critical: '#FF3B30',
@@ -121,103 +118,60 @@ const FleetCommandPortal: React.FC = () => {
         { name: 'Certificado de Carga Peligrosa', required: false, uploaded: false },
     ];
 
+    const headerBadges = [
+        { label: `${vehicleCounts.total} Total`, color: '#8b949e' },
+        { label: `${vehicleCounts.onTrip} En Viaje`, color: '#58a6ff' },
+        { label: `${vehicleCounts.available} Disponible`, color: '#3fb950' },
+        { label: `${vehicleCounts.maintenance} Mantención`, color: '#d29922' },
+    ];
+
+    const tabs = [
+        { id: 'map' as const, label: '🗺 Flota en Tiempo Real', count: vehicles.length },
+        { id: 'alerts' as const, label: '🚨 Alertas', count: alerts.length },
+        { id: 'maintenance' as const, label: '🔧 Mantenimiento', count: maintenance.length },
+    ];
+
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: '#0d1117',
-            color: '#ffffff',
-            fontFamily: "'Inter', system-ui, sans-serif",
-        }}>
+        <div className="min-h-screen bg-[#0d1117] text-white font-['Inter',system-ui,sans-serif]">
             {/* Header */}
-            <header style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '14px 28px',
-                background: '#161b22',
-                borderBottom: '1px solid #30363d',
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <h1 style={{ fontSize: '1.3rem', fontWeight: 800, margin: 0 }}>
-                        <span style={{ color: '#58a6ff' }}>BOOSTER</span>
-                        <span style={{ color: '#8b949e', fontWeight: 400, fontSize: '0.85rem' }}> | Centro de Comando</span>
+            <header className="flex items-center justify-between py-3.5 px-7 bg-[#161b22] border-b border-[#30363d]">
+                <div className="flex items-center gap-4">
+                    <h1 className="text-[1.3rem] font-extrabold m-0">
+                        <span className="text-[#58a6ff]">BOOSTER</span>
+                        <span className="text-[#8b949e] font-normal text-[0.85rem]"> | Centro de Comando</span>
                     </h1>
-                    <div style={{
-                        display: 'flex', gap: '8px',
-                    }}>
-                        {[
-                            { label: `${vehicleCounts.total} Total`, color: '#8b949e' },
-                            { label: `${vehicleCounts.onTrip} En Viaje`, color: '#58a6ff' },
-                            { label: `${vehicleCounts.available} Disponible`, color: '#3fb950' },
-                            { label: `${vehicleCounts.maintenance} Mantención`, color: '#d29922' },
-                        ].map((b) => (
-                            <span key={b.label} style={{
-                                padding: '3px 10px',
-                                borderRadius: '12px',
-                                background: `${b.color}15`,
-                                color: b.color,
-                                fontSize: '0.7rem',
-                                fontWeight: 600,
-                            }}>
+                    <div className="flex gap-2">
+                        {headerBadges.map((b) => (
+                            <span key={b.label} className="px-2.5 py-[3px] rounded-xl text-[0.7rem] font-semibold" style={{ background: `${b.color}15`, color: b.color }}>
                                 {b.label}
                             </span>
                         ))}
                     </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontSize: '0.8rem', color: '#8b949e' }}>
+                <div className="flex items-center gap-3">
+                    <span className="text-[0.8rem] text-[#8b949e]">
                         {currentUser?.companyName || 'Empresa'}
                     </span>
-                    <button onClick={logout} style={{
-                        background: 'transparent',
-                        border: '1px solid #30363d',
-                        color: '#8b949e',
-                        padding: '6px 14px',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '0.78rem',
-                    }}>
+                    <button onClick={logout} className="bg-transparent border border-[#30363d] text-[#8b949e] px-3.5 py-1.5 rounded-md cursor-pointer text-[0.78rem] hover:bg-white/5 transition-colors">
                         Salir
                     </button>
                 </div>
             </header>
 
             {/* Tab Navigation */}
-            <div style={{
-                display: 'flex',
-                gap: '2px',
-                padding: '0 28px',
-                background: '#161b22',
-                borderBottom: '1px solid #30363d',
-            }}>
-                {[
-                    { id: 'map' as const, label: '🗺 Flota en Tiempo Real', count: vehicles.length },
-                    { id: 'alerts' as const, label: '🚨 Alertas', count: alerts.length },
-                    { id: 'maintenance' as const, label: '🔧 Mantenimiento', count: maintenance.length },
-                ].map((tab) => (
+            <div className="flex gap-0.5 px-7 bg-[#161b22] border-b border-[#30363d]">
+                {tabs.map((tab) => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        style={{
-                            padding: '12px 20px',
-                            background: activeTab === tab.id ? '#0d1117' : 'transparent',
-                            border: 'none',
-                            borderBottom: activeTab === tab.id ? '2px solid #58a6ff' : '2px solid transparent',
-                            color: activeTab === tab.id ? '#ffffff' : '#8b949e',
-                            fontWeight: activeTab === tab.id ? 600 : 400,
-                            fontSize: '0.85rem',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                        }}
+                        className={`px-5 py-3 border-none text-[0.85rem] cursor-pointer transition-all duration-200 ${
+                            activeTab === tab.id
+                                ? 'bg-[#0d1117] border-b-2 border-b-[#58a6ff] text-white font-semibold'
+                                : 'bg-transparent border-b-2 border-b-transparent text-[#8b949e] font-normal'
+                        }`}
                     >
                         {tab.label}
-                        <span style={{
-                            marginLeft: '8px',
-                            padding: '2px 7px',
-                            borderRadius: '10px',
-                            background: '#30363d',
-                            fontSize: '0.7rem',
-                        }}>
+                        <span className="ml-2 px-[7px] py-0.5 rounded-[10px] bg-[#30363d] text-[0.7rem]">
                             {tab.count}
                         </span>
                     </button>
@@ -225,64 +179,46 @@ const FleetCommandPortal: React.FC = () => {
             </div>
 
             {/* Main Content */}
-            <main style={{ padding: '20px 28px' }}>
+            <main className="py-5 px-7">
                 {loading ? (
-                    <div style={{ textAlign: 'center', padding: '80px 0', color: '#8b949e' }}>
-                        <p style={{ fontSize: '2rem' }}>⏳</p>
+                    <div className="text-center py-20 text-[#8b949e]">
+                        <p className="text-[2rem]">⏳</p>
                         <p>Cargando datos de la flota...</p>
                     </div>
                 ) : (
                     <>
                         {/* Map Tab */}
                         {activeTab === 'map' && (
-                            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px' }}>
+                            <div className="grid grid-cols-[2fr_1fr] gap-5">
                                 {/* Map Area */}
-                                <div style={{
-                                    background: 'linear-gradient(135deg, #0f2027, #203a43, #2c5364)',
-                                    borderRadius: '12px',
-                                    height: '500px',
-                                    position: 'relative',
-                                    overflow: 'hidden',
-                                }}>
+                                <div className="bg-gradient-to-br from-[#0f2027] via-[#203a43] to-[#2c5364] rounded-xl h-[500px] relative overflow-hidden">
                                     {/* Simulated map with vehicle markers */}
-                                    <div style={{
-                                        position: 'absolute', inset: 0,
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    }}>
-                                        <div style={{ textAlign: 'center' }}>
-                                            <p style={{ fontSize: '3rem', margin: 0 }}>🗺️</p>
-                                            <p style={{ color: '#a2abb3', fontSize: '0.9rem' }}>
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <div className="text-center">
+                                            <p className="text-[3rem] m-0">🗺️</p>
+                                            <p className="text-[#a2abb3] text-[0.9rem]">
                                                 Mapa de Flota en Tiempo Real
                                             </p>
-                                            <p style={{ color: '#58a6ff', fontSize: '0.8rem' }}>
+                                            <p className="text-[#58a6ff] text-[0.8rem]">
                                                 {vehicles.length} vehículos rastreados
                                             </p>
                                         </div>
                                     </div>
 
-                                    {/* Vehicle markers overlay */}
+                                    {/* Vehicle markers overlay — dynamic positioning requires inline style */}
                                     {vehicles.slice(0, 6).map((v, i) => {
                                         const cfg = availabilityConfig[v.availability] || availabilityConfig.AVAILABLE;
                                         return (
                                             <div
                                                 key={v.id}
                                                 onClick={() => setSelectedVehicle(v)}
+                                                className={`absolute w-8 h-8 rounded-full flex items-center justify-center text-[0.9rem] cursor-pointer transition-transform duration-200 hover:scale-[1.3] ${selectedVehicle?.id === v.id ? 'border-[3px] border-white' : 'border-none'}`}
                                                 style={{
-                                                    position: 'absolute',
                                                     top: `${20 + (i * 15) % 60}%`,
                                                     left: `${15 + (i * 20) % 70}%`,
                                                     background: cfg.color,
-                                                    width: '32px', height: '32px',
-                                                    borderRadius: '50%',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    fontSize: '0.9rem',
-                                                    cursor: 'pointer',
                                                     boxShadow: `0 0 12px ${cfg.color}60`,
-                                                    transition: 'transform 0.2s',
-                                                    border: selectedVehicle?.id === v.id ? '3px solid #fff' : 'none',
                                                 }}
-                                                onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.3)'}
-                                                onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
                                                 title={`${v.type} — ${v.currentLocation}`}
                                             >
                                                 🚛
@@ -292,77 +228,60 @@ const FleetCommandPortal: React.FC = () => {
                                 </div>
 
                                 {/* Vehicle List + Details */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#8b949e', margin: '0 0 4px' }}>
+                                <div className="flex flex-col gap-3">
+                                    <h3 className="text-[0.95rem] font-bold text-[#8b949e] mb-1">
                                         Vehículos
                                     </h3>
-                                    <div style={{ maxHeight: '440px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <div className="max-h-[440px] overflow-y-auto flex flex-col gap-2">
                                         {vehicles.map((v) => {
                                             const cfg = availabilityConfig[v.availability] || availabilityConfig.AVAILABLE;
                                             return (
                                                 <div
                                                     key={v.id}
                                                     onClick={() => setSelectedVehicle(v)}
+                                                    className={`p-3 rounded-lg cursor-pointer transition-all duration-200 ${
+                                                        selectedVehicle?.id === v.id ? 'bg-[#21262d]' : 'bg-[#161b22]'
+                                                    }`}
                                                     style={{
-                                                        padding: '12px',
-                                                        background: selectedVehicle?.id === v.id ? '#21262d' : '#161b22',
-                                                        borderRadius: '8px',
                                                         border: selectedVehicle?.id === v.id ? `1px solid ${cfg.color}` : '1px solid #30363d',
-                                                        cursor: 'pointer',
-                                                        transition: 'all 0.2s',
                                                     }}
                                                 >
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                        <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-[0.85rem] font-semibold">
                                                             🚛 {v.type.replace(/_/g, ' ')}
                                                         </span>
-                                                        <span style={{
-                                                            fontSize: '0.65rem',
-                                                            padding: '2px 8px',
-                                                            borderRadius: '10px',
-                                                            background: `${cfg.color}15`,
-                                                            color: cfg.color,
-                                                            fontWeight: 600,
-                                                        }}>
+                                                        <span className="text-[0.65rem] px-2 py-0.5 rounded-[10px] font-semibold" style={{ background: `${cfg.color}15`, color: cfg.color }}>
                                                             {cfg.label}
                                                         </span>
                                                     </div>
-                                                    <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#8b949e' }}>
+                                                    <p className="mt-1 mb-0 text-xs text-[#8b949e]">
                                                         📍 {v.currentLocation}
                                                         {v.driverName && ` — 👤 ${v.driverName}`}
                                                     </p>
-                                                    <p style={{ margin: '2px 0 0', fontSize: '0.7rem', color: '#8b949e' }}>
+                                                    <p className="mt-0.5 mb-0 text-[0.7rem] text-[#8b949e]">
                                                         {v.capacityKg.toLocaleString()} kg / {v.capacityM3} m³
                                                     </p>
                                                 </div>
                                             );
                                         })}
                                         {vehicles.length === 0 && (
-                                            <p style={{ color: '#8b949e', textAlign: 'center', padding: '40px 0', fontSize: '0.85rem' }}>
+                                            <p className="text-[#8b949e] text-center py-10 text-[0.85rem]">
                                                 No hay vehículos registrados
                                             </p>
                                         )}
                                     </div>
 
                                     {/* Trip Documents Checklist */}
-                                    <div style={{
-                                        padding: '12px',
-                                        background: '#161b22',
-                                        borderRadius: '8px',
-                                        border: '1px solid #30363d',
-                                    }}>
-                                        <h4 style={{ fontSize: '0.8rem', fontWeight: 700, color: '#8b949e', margin: '0 0 8px' }}>
+                                    <div className="p-3 bg-[#161b22] rounded-lg border border-[#30363d]">
+                                        <h4 className="text-[0.8rem] font-bold text-[#8b949e] mb-2">
                                             📋 Documentación Requerida
                                         </h4>
                                         {tripDocuments.filter(d => d.required).map((doc, i) => (
-                                            <div key={i} style={{
-                                                display: 'flex', alignItems: 'center', gap: '8px',
-                                                padding: '4px 0', fontSize: '0.75rem',
-                                            }}>
-                                                <span style={{ color: doc.uploaded ? '#3fb950' : '#f85149' }}>
+                                            <div key={i} className="flex items-center gap-2 py-1 text-xs">
+                                                <span className={doc.uploaded ? 'text-[#3fb950]' : 'text-[#f85149]'}>
                                                     {doc.uploaded ? '✅' : '❌'}
                                                 </span>
-                                                <span style={{ color: doc.uploaded ? '#8b949e' : '#ffffff' }}>
+                                                <span className={doc.uploaded ? 'text-[#8b949e]' : 'text-white'}>
                                                     {doc.name}
                                                 </span>
                                             </div>
@@ -374,38 +293,27 @@ const FleetCommandPortal: React.FC = () => {
 
                         {/* Alerts Tab */}
                         {activeTab === 'alerts' && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '800px' }}>
+                            <div className="flex flex-col gap-2.5 max-w-[800px]">
                                 {alerts.map((alert) => (
-                                    <div key={alert.id} style={{
-                                        padding: '16px 20px',
-                                        background: '#161b22',
-                                        borderRadius: '10px',
-                                        borderLeft: `4px solid ${severityColor[alert.severity] || '#8b949e'}`,
-                                    }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div key={alert.id} className="px-5 py-4 bg-[#161b22] rounded-[10px]" style={{ borderLeft: `4px solid ${severityColor[alert.severity] || '#8b949e'}` }}>
+                                        <div className="flex justify-between items-center">
                                             <div>
-                                                <span style={{
-                                                    fontSize: '0.7rem', fontWeight: 600,
-                                                    padding: '2px 8px', borderRadius: '8px',
-                                                    background: `${severityColor[alert.severity]}15`,
-                                                    color: severityColor[alert.severity],
-                                                    textTransform: 'uppercase',
-                                                }}>
+                                                <span className="text-[0.7rem] font-semibold px-2 py-0.5 rounded-lg uppercase" style={{ background: `${severityColor[alert.severity]}15`, color: severityColor[alert.severity] }}>
                                                     {alert.severity} — {alert.type.replace(/_/g, ' ')}
                                                 </span>
-                                                <p style={{ margin: '8px 0 0', fontSize: '0.9rem', fontWeight: 500 }}>
+                                                <p className="mt-2 mb-0 text-[0.9rem] font-medium">
                                                     {alert.message}
                                                 </p>
                                             </div>
-                                            <span style={{ fontSize: '0.75rem', color: '#8b949e', whiteSpace: 'nowrap' }}>
+                                            <span className="text-xs text-[#8b949e] whitespace-nowrap">
                                                 {new Date(alert.timestamp).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                                             </span>
                                         </div>
                                     </div>
                                 ))}
                                 {alerts.length === 0 && (
-                                    <div style={{ textAlign: 'center', padding: '60px 0', color: '#8b949e' }}>
-                                        <p style={{ fontSize: '2rem' }}>✅</p>
+                                    <div className="text-center py-[60px] text-[#8b949e]">
+                                        <p className="text-[2rem]">✅</p>
                                         <p>Sin alertas activas</p>
                                     </div>
                                 )}
@@ -414,40 +322,27 @@ const FleetCommandPortal: React.FC = () => {
 
                         {/* Maintenance Tab */}
                         {activeTab === 'maintenance' && (
-                            <div style={{ maxWidth: '900px' }}>
-                                <div style={{
-                                    display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px',
-                                }}>
+                            <div className="max-w-[900px]">
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
                                     {maintenance.map((task, i) => {
                                         const priorityColor: Record<string, string> = { high: '#f85149', medium: '#d29922', low: '#3fb950' };
                                         return (
-                                            <div key={i} style={{
-                                                padding: '16px',
-                                                background: '#161b22',
-                                                borderRadius: '10px',
-                                                border: '1px solid #30363d',
-                                            }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                                    <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                                            <div key={i} className="p-4 bg-[#161b22] rounded-[10px] border border-[#30363d]">
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="text-[0.85rem] font-semibold">
                                                         🔧 {task.taskName || task.taskType.replace(/_/g, ' ')}
                                                     </span>
-                                                    <span style={{
-                                                        fontSize: '0.65rem', fontWeight: 600,
-                                                        padding: '2px 8px', borderRadius: '10px',
-                                                        background: `${priorityColor[task.priority] || '#8b949e'}15`,
-                                                        color: priorityColor[task.priority] || '#8b949e',
-                                                        textTransform: 'uppercase',
-                                                    }}>
+                                                    <span className="text-[0.65rem] font-semibold px-2 py-0.5 rounded-[10px] uppercase" style={{ background: `${priorityColor[task.priority] || '#8b949e'}15`, color: priorityColor[task.priority] || '#8b949e' }}>
                                                         {task.priority}
                                                     </span>
                                                 </div>
-                                                <p style={{ margin: 0, fontSize: '0.8rem', color: '#8b949e' }}>
+                                                <p className="m-0 text-[0.8rem] text-[#8b949e]">
                                                     🚛 {task.vehicleType.replace(/_/g, ' ')}
                                                 </p>
-                                                <p style={{ margin: '4px 0', fontSize: '0.8rem', color: '#8b949e' }}>
+                                                <p className="my-1 text-[0.8rem] text-[#8b949e]">
                                                     📅 {task.dueDate}
                                                 </p>
-                                                <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600, color: '#58a6ff' }}>
+                                                <p className="m-0 text-[0.85rem] font-semibold text-[#58a6ff]">
                                                     ${task.estimatedCost.toLocaleString()} CLP
                                                 </p>
                                             </div>
@@ -455,8 +350,8 @@ const FleetCommandPortal: React.FC = () => {
                                     })}
                                 </div>
                                 {maintenance.length === 0 && (
-                                    <div style={{ textAlign: 'center', padding: '60px 0', color: '#8b949e' }}>
-                                        <p style={{ fontSize: '2rem' }}>✅</p>
+                                    <div className="text-center py-[60px] text-[#8b949e]">
+                                        <p className="text-[2rem]">✅</p>
                                         <p>Sin tareas de mantenimiento pendientes</p>
                                     </div>
                                 )}

@@ -10,6 +10,7 @@ import base64
 
 from google import genai
 from google.genai import types
+from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 from config import GEMINI_API_KEY, GEMINI_FLASH_MODEL
 from logging_config import get_logger
@@ -76,22 +77,30 @@ async def process_pdf(file_bytes: bytes, filename: str = "document.pdf") -> dict
             ext = filename.rsplit(".", 1)[-1].lower()
             mime_type = f"image/{'jpeg' if ext in ('jpg', 'jpeg') else ext}"
 
-        # Build multimodal content: PDF + text prompt
-        response = client.models.generate_content(
-            model=GEMINI_FLASH_MODEL,
-            contents=[
-                types.Content(
-                    parts=[
-                        types.Part.from_bytes(data=file_bytes, mime_type=mime_type),
-                        types.Part.from_text(text=EXTRACTION_PROMPT),
-                    ]
-                )
-            ],
-            config=types.GenerateContentConfig(
-                temperature=0.1,
-                response_mime_type="application/json",
-            ),
+        @retry(
+            wait=wait_random_exponential(multiplier=1, max=10),
+            stop=stop_after_attempt(3),
+            reraise=True
         )
+        def _call_gemini():
+            # Build multimodal content: PDF + text prompt
+            return client.models.generate_content(
+                model=GEMINI_FLASH_MODEL,
+                contents=[
+                    types.Content(
+                        parts=[
+                            types.Part.from_bytes(data=file_bytes, mime_type=mime_type),
+                            types.Part.from_text(text=EXTRACTION_PROMPT),
+                        ]
+                    )
+                ],
+                config=types.GenerateContentConfig(
+                    temperature=0.1,
+                    response_mime_type="application/json",
+                ),
+            )
+
+        response = _call_gemini()
 
         text = response.text or ""
         cleaned = text.replace("```json\n", "").replace("```\n", "").replace("```", "").strip()

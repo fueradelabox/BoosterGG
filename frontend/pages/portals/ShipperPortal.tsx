@@ -7,7 +7,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { API_BASE_URL } from '../../services/api/base';
+import { fetchWithAuth } from '../../services/api/base';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     PieChart, Pie, Cell, Legend,
@@ -29,10 +29,6 @@ interface DocumentExtraction {
     receiver: string | null;
     rawSummary: string;
 }
-
-// ============================================
-// Data
-// ============================================
 
 // ============================================
 // Data Models
@@ -79,10 +75,10 @@ const ShipperPortal: React.FC = () => {
 
         const fetchDashboard = async () => {
             try {
-                const res = await fetch(`${API_BASE_URL}/api/dashboard/shipper?shipperId=${currentUser.id}`);
-                const data = await res.json();
+                const res = await fetchWithAuth(`/api/dashboard/shipper?shipperId=${currentUser.id}`);
+                const data = await res.json().catch(() => null);
 
-                if (!res.ok) throw new Error(data.error || 'Error cargando dashboard');
+                if (!res.ok || !data) throw new Error(data?.error || 'Error cargando dashboard');
                 setDashboardData(data);
                 setDashError(null);
             } catch (err: any) {
@@ -105,12 +101,13 @@ const ShipperPortal: React.FC = () => {
         formData.append('file', file);
 
         try {
-            const res = await fetch(`${API_BASE_URL}/api/documents/process`, {
+            const res = await fetchWithAuth(`/api/documents/process`, {
                 method: 'POST',
+                headers: {}, // Let fetchWithAuth handle auth; clear Content-Type for FormData
                 body: formData,
             });
-            const data = await res.json();
-            if (data.success) {
+            const data = await res.json().catch(() => null);
+            if (data?.success) {
                 setExtraction(data.extraction);
                 setUploadState('done');
             } else {
@@ -132,9 +129,8 @@ const ShipperPortal: React.FC = () => {
     const generateESGCert = async () => {
         setEsgLoading(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/api/carbon/esg-certificate`, {
+            const res = await fetchWithAuth(`/api/carbon/esg-certificate`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     companyName: currentUser?.companyName || 'Mi Empresa',
                     period: '2026-Q1',
@@ -143,8 +139,8 @@ const ShipperPortal: React.FC = () => {
                     tripsCount: 247,
                 }),
             });
-            const data = await res.json();
-            setEsgCert(data);
+            const data = await res.json().catch(() => null);
+            if (data) setEsgCert(data);
         } catch (err) {
             console.error('ESG cert error:', err);
         } finally {
@@ -152,113 +148,72 @@ const ShipperPortal: React.FC = () => {
         }
     };
 
-    // Removed static statCards
+    // Recharts styling objects (Recharts API requires JS objects, not classNames)
+    const tooltipStyle = { background: '#1a1f25', border: '1px solid #40474f', borderRadius: '8px' };
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: '#121416',
-            color: '#ffffff',
-            fontFamily: "'Inter', system-ui, sans-serif",
-        }}>
+        <div className="min-h-screen bg-[#121416] text-white font-['Inter',system-ui,sans-serif]">
             {/* Header */}
-            <header style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '16px 32px',
-                background: 'linear-gradient(135deg, #0f1419 0%, #1a1f25 100%)',
-                borderBottom: '1px solid #40474f',
-            }}>
+            <header className="flex items-center justify-between px-8 py-4 bg-gradient-to-br from-[#0f1419] to-[#1a1f25] border-b border-[#40474f]">
                 <div>
-                    <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, color: '#3f7fbf' }}>
-                        BOOSTER <span style={{ color: '#a2abb3', fontWeight: 400, fontSize: '0.9rem' }}>| Generador de Carga</span>
+                    <h1 className="text-[1.4rem] font-extrabold m-0 text-[#3f7fbf]">
+                        BOOSTER <span className="text-[#a2abb3] font-normal text-[0.9rem]">| Generador de Carga</span>
                     </h1>
-                    <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#a2abb3' }}>
+                    <p className="mt-0.5 mb-0 text-[0.8rem] text-[#a2abb3]">
                         {currentUser?.companyName || 'Empresa'} — {currentUser?.name || 'Usuario'}
                     </p>
                 </div>
-                <button onClick={logout} style={{
-                    background: 'transparent',
-                    border: '1px solid #40474f',
-                    color: '#a2abb3',
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '0.8rem',
-                }}>
+                <button onClick={logout} className="bg-transparent border border-[#40474f] text-[#a2abb3] px-4 py-2 rounded-lg cursor-pointer text-[0.8rem] hover:bg-white/5 transition-colors">
                     Cerrar Sesión
                 </button>
             </header>
 
             {/* Main */}
-            <main style={{ padding: '24px 32px', maxWidth: '1200px', margin: '0 auto' }}>
+            <main className="px-8 py-6 max-w-[1200px] mx-auto">
 
                 {dashLoading ? (
-                    <div style={{ textAlign: 'center', padding: '50px', color: '#a2abb3' }}>
-                        <p style={{ fontSize: '1.5rem', marginBottom: '16px' }}>⏳ Cargando tu Dashboard...</p>
+                    <div className="text-center p-[50px] text-[#a2abb3]">
+                        <p className="text-2xl mb-4">⏳ Cargando tu Dashboard...</p>
                     </div>
                 ) : dashError || !dashboardData ? (
-                    <div style={{ textAlign: 'center', padding: '50px', color: '#FF4D4D' }}>
-                        <p style={{ fontSize: '1.5rem', marginBottom: '16px' }}>❌ {dashError || "Error cargando dashboard"}</p>
-                        <button onClick={() => window.location.reload()} style={{ padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', background: '#FF4D4D', color: '#fff', border: 'none' }}>Reintentar</button>
+                    <div className="text-center p-[50px] text-[#FF4D4D]">
+                        <p className="text-2xl mb-4">❌ {dashError || "Error cargando dashboard"}</p>
+                        <button onClick={() => window.location.reload()} className="px-5 py-2.5 rounded-lg cursor-pointer bg-[#FF4D4D] text-white border-none hover:bg-[#e04040] transition-colors">Reintentar</button>
                     </div>
                 ) : (
                     <>
                         {/* Stat Cards */}
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(4, 1fr)',
-                            gap: '16px',
-                            marginBottom: '28px',
-                        }}>
+                        <div className="grid grid-cols-4 gap-4 mb-7">
                             {dashboardData.statCards.map((card) => (
-                                <div key={card.label} style={{
-                                    padding: '20px',
-                                    background: 'linear-gradient(135deg, #1a1f25, #0f1419)',
-                                    borderRadius: '16px',
-                                    border: '1px solid #40474f',
-                                }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <span style={{ fontSize: '1.8rem' }}>{card.icon}</span>
-                                        <span style={{ fontSize: '1.6rem', fontWeight: 800, color: card.color }}>
+                                <div key={card.label} className="p-5 bg-gradient-to-br from-[#1a1f25] to-[#0f1419] rounded-2xl border border-[#40474f]">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[1.8rem]">{card.icon}</span>
+                                        <span className="text-[1.6rem] font-extrabold" style={{ color: card.color }}>
                                             {card.value}
                                         </span>
                                     </div>
-                                    <p style={{ margin: '8px 0 0', fontSize: '0.8rem', color: '#a2abb3' }}>{card.label}</p>
+                                    <p className="mt-2 mb-0 text-[0.8rem] text-[#a2abb3]">{card.label}</p>
                                 </div>
                             ))}
                         </div>
 
                         {/* Two Column Layout */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                        <div className="grid grid-cols-2 gap-6">
 
                             {/* Left: PDF Upload + Extraction */}
                             <div>
                                 {/* PDF Upload */}
-                                <div style={{
-                                    padding: '24px',
-                                    background: '#1a1f25',
-                                    borderRadius: '16px',
-                                    border: '1px solid #40474f',
-                                    marginBottom: '20px',
-                                }}>
-                                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px' }}>
+                                <div className="p-6 bg-[#1a1f25] rounded-2xl border border-[#40474f] mb-5">
+                                    <h3 className="text-base font-bold text-white mb-4">
                                         📄 Subir Documentación de Carga
                                     </h3>
                                     <div
                                         onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
                                         onDragLeave={() => setDragActive(false)}
                                         onDrop={onDrop}
-                                        style={{
-                                            border: `2px dashed ${dragActive ? '#3f7fbf' : '#40474f'}`,
-                                            borderRadius: '12px',
-                                            padding: '40px 20px',
-                                            textAlign: 'center',
-                                            background: dragActive ? '#3f7fbf10' : 'transparent',
-                                            transition: 'all 0.2s ease',
-                                            cursor: 'pointer',
-                                        }}
+                                        className={`border-2 border-dashed rounded-xl px-5 py-10 text-center cursor-pointer transition-all duration-200 ${
+                                            dragActive ? 'border-[#3f7fbf] bg-[#3f7fbf10]' : 'border-[#40474f] bg-transparent'
+                                        }`}
                                         onClick={() => {
                                             const input = document.createElement('input');
                                             input.type = 'file';
@@ -272,31 +227,31 @@ const ShipperPortal: React.FC = () => {
                                     >
                                         {uploadState === 'processing' ? (
                                             <>
-                                                <p style={{ fontSize: '2rem', margin: 0 }}>⏳</p>
-                                                <p style={{ color: '#3f7fbf', fontWeight: 600, margin: '8px 0 0' }}>
+                                                <p className="text-[2rem] m-0">⏳</p>
+                                                <p className="text-[#3f7fbf] font-semibold mt-2 mb-0">
                                                     Procesando con Gemini Flash...
                                                 </p>
-                                                <p style={{ color: '#a2abb3', fontSize: '0.8rem', margin: '4px 0 0' }}>
+                                                <p className="text-[#a2abb3] text-[0.8rem] mt-1 mb-0">
                                                     Extrayendo datos de carga sin OCR
                                                 </p>
                                             </>
                                         ) : uploadState === 'done' ? (
                                             <>
-                                                <p style={{ fontSize: '2rem', margin: 0 }}>✅</p>
-                                                <p style={{ color: '#00CC6A', fontWeight: 600, margin: '8px 0 0' }}>
+                                                <p className="text-[2rem] m-0">✅</p>
+                                                <p className="text-[#00CC6A] font-semibold mt-2 mb-0">
                                                     Documento procesado exitosamente
                                                 </p>
-                                                <p style={{ color: '#a2abb3', fontSize: '0.8rem', margin: '4px 0 0' }}>
+                                                <p className="text-[#a2abb3] text-[0.8rem] mt-1 mb-0">
                                                     Arrastra otro archivo para reemplazar
                                                 </p>
                                             </>
                                         ) : (
                                             <>
-                                                <p style={{ fontSize: '2.5rem', margin: 0 }}>📄</p>
-                                                <p style={{ color: '#ffffff', fontWeight: 600, margin: '8px 0 4px' }}>
+                                                <p className="text-[2.5rem] m-0">📄</p>
+                                                <p className="text-white font-semibold mt-2 mb-1">
                                                     Arrastra tu PDF aquí
                                                 </p>
-                                                <p style={{ color: '#a2abb3', fontSize: '0.8rem', margin: 0 }}>
+                                                <p className="text-[#a2abb3] text-[0.8rem] m-0">
                                                     o haz clic para seleccionar — PDF, PNG, JPG
                                                 </p>
                                             </>
@@ -305,17 +260,11 @@ const ShipperPortal: React.FC = () => {
 
                                     {/* Extraction Results */}
                                     {extraction && (
-                                        <div style={{
-                                            marginTop: '16px',
-                                            padding: '16px',
-                                            background: '#ffffff06',
-                                            borderRadius: '10px',
-                                            border: '1px solid #40474f',
-                                        }}>
-                                            <h4 style={{ fontSize: '0.85rem', color: '#3f7fbf', marginBottom: '12px', fontWeight: 700 }}>
+                                        <div className="mt-4 p-4 bg-white/[0.02] rounded-[10px] border border-[#40474f]">
+                                            <h4 className="text-[0.85rem] text-[#3f7fbf] mb-3 font-bold">
                                                 Datos Extraídos por IA
                                             </h4>
-                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.85rem' }}>
+                                            <div className="grid grid-cols-2 gap-2 text-[0.85rem]">
                                                 {[
                                                     ['Origen', extraction.origin],
                                                     ['Destino', extraction.destination],
@@ -326,28 +275,17 @@ const ShipperPortal: React.FC = () => {
                                                     ['Destinatario', extraction.receiver],
                                                 ].filter(([, v]) => v).map(([label, value]) => (
                                                     <div key={label as string}>
-                                                        <span style={{ color: '#a2abb3' }}>{label}: </span>
-                                                        <span style={{ color: '#ffffff', fontWeight: 500 }}>{value}</span>
+                                                        <span className="text-[#a2abb3]">{label}: </span>
+                                                        <span className="text-white font-medium">{value}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                             {extraction.rawSummary && (
-                                                <p style={{ marginTop: '10px', fontSize: '0.8rem', color: '#a2abb3', fontStyle: 'italic' }}>
+                                                <p className="mt-2.5 text-[0.8rem] text-[#a2abb3] italic">
                                                     {extraction.rawSummary}
                                                 </p>
                                             )}
-                                            <button style={{
-                                                marginTop: '12px',
-                                                width: '100%',
-                                                padding: '10px',
-                                                background: 'linear-gradient(135deg, #3f7fbf, #2d5aa0)',
-                                                color: '#ffffff',
-                                                border: 'none',
-                                                borderRadius: '10px',
-                                                fontSize: '0.85rem',
-                                                fontWeight: 600,
-                                                cursor: 'pointer',
-                                            }}>
+                                            <button className="mt-3 w-full p-2.5 bg-gradient-to-br from-[#3f7fbf] to-[#2d5aa0] text-white border-none rounded-[10px] text-[0.85rem] font-semibold cursor-pointer hover:brightness-110 transition-all">
                                                 Crear Solicitud con estos Datos →
                                             </button>
                                         </div>
@@ -355,41 +293,22 @@ const ShipperPortal: React.FC = () => {
                                 </div>
 
                                 {/* Payment Summary */}
-                                <div style={{
-                                    padding: '24px',
-                                    background: '#1a1f25',
-                                    borderRadius: '16px',
-                                    border: '1px solid #40474f',
-                                }}>
-                                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px' }}>
+                                <div className="p-6 bg-[#1a1f25] rounded-2xl border border-[#40474f]">
+                                    <h3 className="text-base font-bold text-white mb-4">
                                         💳 Resumen de Pagos
                                     </h3>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                    <div className="flex flex-col gap-3">
                                         {dashboardData.payments.length === 0 ? (
-                                            <div style={{ textAlign: 'center', padding: '20px', color: '#a2abb3' }}>No hay ordenes recientes.</div>
+                                            <div className="text-center p-5 text-[#a2abb3]">No hay ordenes recientes.</div>
                                         ) : dashboardData.payments.map((pay) => (
-                                            <div key={pay.ref} style={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                alignItems: 'center',
-                                                padding: '12px 16px',
-                                                background: '#ffffff06',
-                                                borderRadius: '10px',
-                                            }}>
+                                            <div key={pay.ref} className="flex justify-between items-center px-4 py-3 bg-white/[0.02] rounded-[10px]">
                                                 <div>
-                                                    <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{pay.ref}</p>
-                                                    <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#a2abb3' }}>CLP</p>
+                                                    <p className="m-0 text-[0.85rem] font-semibold">{pay.ref}</p>
+                                                    <p className="mt-0.5 mb-0 text-xs text-[#a2abb3]">CLP</p>
                                                 </div>
-                                                <div style={{ textAlign: 'right' }}>
-                                                    <p style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>{pay.amount}</p>
-                                                    <span style={{
-                                                        fontSize: '0.7rem',
-                                                        padding: '2px 8px',
-                                                        borderRadius: '10px',
-                                                        background: `${pay.color}15`,
-                                                        color: pay.color,
-                                                        fontWeight: 600,
-                                                    }}>
+                                                <div className="text-right">
+                                                    <p className="m-0 text-[0.95rem] font-bold">{pay.amount}</p>
+                                                    <span className="text-[0.7rem] px-2 py-0.5 rounded-[10px] font-semibold" style={{ background: `${pay.color}15`, color: pay.color }}>
                                                         {pay.status}
                                                     </span>
                                                 </div>
@@ -402,18 +321,12 @@ const ShipperPortal: React.FC = () => {
                             {/* Right: Carbon + ESG */}
                             <div>
                                 {/* Carbon Chart */}
-                                <div style={{
-                                    padding: '24px',
-                                    background: '#1a1f25',
-                                    borderRadius: '16px',
-                                    border: '1px solid #40474f',
-                                    marginBottom: '20px',
-                                }}>
-                                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px' }}>
+                                <div className="p-6 bg-[#1a1f25] rounded-2xl border border-[#40474f] mb-5">
+                                    <h3 className="text-base font-bold text-white mb-4">
                                         🌿 Huella de Carbono
                                     </h3>
                                     {dashboardData.carbonData.length === 0 ? (
-                                        <div style={{ textAlign: 'center', color: '#a2abb3', marginTop: '40px' }}>No hay datos de carbono registrados.</div>
+                                        <div className="text-center text-[#a2abb3] mt-10">No hay datos de carbono registrados.</div>
                                     ) : (
                                         <ResponsiveContainer width="100%" height={220}>
                                             <BarChart data={dashboardData.carbonData}>
@@ -421,7 +334,7 @@ const ShipperPortal: React.FC = () => {
                                                 <XAxis dataKey="month" stroke="#a2abb3" fontSize={12} />
                                                 <YAxis stroke="#a2abb3" fontSize={12} />
                                                 <Tooltip
-                                                    contentStyle={{ background: '#1a1f25', border: '1px solid #40474f', borderRadius: '8px' }}
+                                                    contentStyle={tooltipStyle}
                                                     labelStyle={{ color: '#ffffff' }}
                                                 />
                                                 <Bar dataKey="co2" name="CO₂ (kg)" fill="#3f7fbf" radius={[4, 4, 0, 0]} />
@@ -432,18 +345,12 @@ const ShipperPortal: React.FC = () => {
                                 </div>
 
                                 {/* Cargo Mix */}
-                                <div style={{
-                                    padding: '24px',
-                                    background: '#1a1f25',
-                                    borderRadius: '16px',
-                                    border: '1px solid #40474f',
-                                    marginBottom: '20px',
-                                }}>
-                                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px' }}>
+                                <div className="p-6 bg-[#1a1f25] rounded-2xl border border-[#40474f] mb-5">
+                                    <h3 className="text-base font-bold text-white mb-4">
                                         📊 Mix de Carga
                                     </h3>
                                     {dashboardData.cargoMix.length === 0 ? (
-                                        <div style={{ textAlign: 'center', color: '#a2abb3', marginTop: '40px' }}>No hay mix de carga disponible.</div>
+                                        <div className="text-center text-[#a2abb3] mt-10">No hay mix de carga disponible.</div>
                                     ) : (
                                         <ResponsiveContainer width="100%" height={200}>
                                             <PieChart>
@@ -460,7 +367,7 @@ const ShipperPortal: React.FC = () => {
                                                     ))}
                                                 </Pie>
                                                 <Tooltip
-                                                    contentStyle={{ background: '#1a1f25', border: '1px solid #40474f', borderRadius: '8px' }}
+                                                    contentStyle={tooltipStyle}
                                                 />
                                                 <Legend
                                                     wrapperStyle={{ fontSize: '0.8rem', color: '#a2abb3' }}
@@ -471,72 +378,46 @@ const ShipperPortal: React.FC = () => {
                                 </div>
 
                                 {/* ESG Certificate */}
-                                <div style={{
-                                    padding: '24px',
-                                    background: 'linear-gradient(135deg, #1a2f1a, #1a1f25)',
-                                    borderRadius: '16px',
-                                    border: '1px solid #00CC6A30',
-                                }}>
-                                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#00CC6A', marginBottom: '12px' }}>
+                                <div className="p-6 bg-gradient-to-br from-[#1a2f1a] to-[#1a1f25] rounded-2xl border border-[#00CC6A30]">
+                                    <h3 className="text-base font-bold text-[#00CC6A] mb-3">
                                         🏅 Certificado ESG
                                     </h3>
                                     {esgCert ? (
-                                        <div style={{ fontSize: '0.85rem' }}>
-                                            <p style={{ color: '#ffffff' }}>
+                                        <div className="text-[0.85rem]">
+                                            <p className="text-white">
                                                 <strong>ID:</strong> {esgCert.certificateId}
                                             </p>
-                                            <p style={{ color: '#ffffff' }}>
+                                            <p className="text-white">
                                                 <strong>Rating:</strong>{' '}
-                                                <span style={{
-                                                    fontSize: '1.2rem',
-                                                    fontWeight: 800,
-                                                    color: esgCert.rating === 'A+' ? '#00FF88' : esgCert.rating === 'A' ? '#00CC6A' : '#FFB800',
-                                                }}>
+                                                <span className={`text-xl font-extrabold ${
+                                                    esgCert.rating === 'A+' ? 'text-[#00FF88]' : esgCert.rating === 'A' ? 'text-[#00CC6A]' : 'text-[#FFB800]'
+                                                }`}>
                                                     {esgCert.rating}
                                                 </span>
                                             </p>
-                                            <p style={{ color: '#a2abb3' }}>
+                                            <p className="text-[#a2abb3]">
                                                 Emisiones: {esgCert.emissionsKg?.toLocaleString()} kg | Ahorrado: {esgCert.savedKg?.toLocaleString()} kg
                                             </p>
-                                            <p style={{ color: '#a2abb3', fontSize: '0.75rem' }}>
+                                            <p className="text-[#a2abb3] text-xs">
                                                 Verificado por: {esgCert.verifiedBy}
                                             </p>
-                                            <button style={{
-                                                marginTop: '8px',
-                                                width: '100%',
-                                                padding: '10px',
-                                                background: 'linear-gradient(135deg, #00CC6A, #009952)',
-                                                color: '#ffffff',
-                                                border: 'none',
-                                                borderRadius: '10px',
-                                                fontSize: '0.85rem',
-                                                fontWeight: 600,
-                                                cursor: 'pointer',
-                                            }}>
+                                            <button className="mt-2 w-full p-2.5 bg-gradient-to-br from-[#00CC6A] to-[#009952] text-white border-none rounded-[10px] text-[0.85rem] font-semibold cursor-pointer hover:brightness-110 transition-all">
                                                 ⬇ Descargar Certificado PDF
                                             </button>
                                         </div>
                                     ) : (
                                         <>
-                                            <p style={{ color: '#a2abb3', fontSize: '0.85rem', marginBottom: '12px' }}>
+                                            <p className="text-[#a2abb3] text-[0.85rem] mb-3">
                                                 Genera tu certificado de sustentabilidad para reportes corporativos y compliance ESG.
                                             </p>
                                             <button
                                                 onClick={generateESGCert}
                                                 disabled={esgLoading}
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px',
-                                                    background: esgLoading
-                                                        ? '#40474f'
-                                                        : 'linear-gradient(135deg, #00CC6A, #009952)',
-                                                    color: '#ffffff',
-                                                    border: 'none',
-                                                    borderRadius: '10px',
-                                                    fontSize: '0.9rem',
-                                                    fontWeight: 600,
-                                                    cursor: esgLoading ? 'wait' : 'pointer',
-                                                }}
+                                                className={`w-full p-3 text-white border-none rounded-[10px] text-[0.9rem] font-semibold transition-all ${
+                                                    esgLoading
+                                                        ? 'bg-[#40474f] cursor-wait'
+                                                        : 'bg-gradient-to-br from-[#00CC6A] to-[#009952] cursor-pointer hover:brightness-110'
+                                                }`}
                                             >
                                                 {esgLoading ? '⏳ Generando...' : '🏅 Generar Certificado ESG'}
                                             </button>

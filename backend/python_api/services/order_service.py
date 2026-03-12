@@ -59,6 +59,7 @@ def create_order(db: Session, data: dict, shipper_id: str) -> Order:
         logger.info("Order created: %s (shipper=%s)", order_number, shipper_id)
         return order
     except Exception as e:
+        db.rollback()
         logger.error(
             "Failed to create order for shipper %s: %s",
             shipper_id, e,
@@ -108,10 +109,15 @@ def update_order(db: Session, order_id: str, data: dict, user_id: str, role: str
         if field in data and data[field] is not None:
             setattr(order, field, data[field])
 
-    order.updatedAt = datetime.utcnow()
-    db.commit()
-    db.refresh(order)
-    return order
+    try:
+        order.updatedAt = datetime.utcnow()
+        db.commit()
+        db.refresh(order)
+        return order
+    except Exception as e:
+        db.rollback()
+        logger.error("Failed to update order %s: %s", order_id, e, exc_info=True)
+        raise
 
 
 # Valid state transitions
@@ -145,12 +151,17 @@ def update_order_status(db: Session, order_id: str, new_status: str) -> Order:
         )
         raise ValueError(f"Invalid status transition: {current_status.value} -> {target_status.value}")
 
-    order.status = target_status
-    order.updatedAt = datetime.utcnow()
-    db.commit()
-    db.refresh(order)
-    logger.info("Order %s status: %s -> %s", order_id, current_status.value, target_status.value)
-    return order
+    try:
+        order.status = target_status
+        order.updatedAt = datetime.utcnow()
+        db.commit()
+        db.refresh(order)
+        logger.info("Order %s status: %s -> %s", order_id, current_status.value, target_status.value)
+        return order
+    except Exception as e:
+        db.rollback()
+        logger.error("Failed to update order status %s: %s", order_id, e, exc_info=True)
+        raise
 
 
 def cancel_order(db: Session, order_id: str, user_id: str, role: str) -> Order:
@@ -164,10 +175,15 @@ def assign_carrier(db: Session, order_id: str, carrier_id: str, agreed_price: fl
     if not order:
         raise ValueError("Order not found")
 
-    order.carrierId = carrier_id
-    order.agreedPrice = agreed_price
-    order.status = OrderStatus.CONFIRMED
-    order.updatedAt = datetime.utcnow()
-    db.commit()
-    db.refresh(order)
-    return order
+    try:
+        order.carrierId = carrier_id
+        order.agreedPrice = agreed_price
+        order.status = OrderStatus.CONFIRMED
+        order.updatedAt = datetime.utcnow()
+        db.commit()
+        db.refresh(order)
+        return order
+    except Exception as e:
+        db.rollback()
+        logger.error("Failed to assign carrier to order %s: %s", order_id, e, exc_info=True)
+        raise

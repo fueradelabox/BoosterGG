@@ -1,16 +1,26 @@
 """
-Configuration — Environment variables
+Configuration — Environment variables with GCP Secret Manager integration.
 
-All sensitive values come from env vars (Secret Manager in production).
+Boot sequence:
+1. Load .env file (for local dev)
+2. Fetch secrets from GCP Secret Manager (production only)
+3. Read env vars into module-level constants
+
+All sensitive values come from Secret Manager in production.
 """
 
 import os
 from dotenv import load_dotenv
 
-# Load .env from parent backend directory
+# 1. Load .env from parent backend directory (local dev fallback)
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
-# Database — NEVER hardcoded; must be injected via env
+# 2. Fetch secrets from GCP Secret Manager (no-op in dev)
+from secret_manager import load_secrets  # noqa: E402
+load_secrets()
+
+# 3. Read validated environment variables
+# Database — NEVER hardcoded; must be injected via env or Secret Manager
 DATABASE_URL: str = os.environ.get(
     "DATABASE_URL",
     os.getenv("DATABASE_URL", ""),

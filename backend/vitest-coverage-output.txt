@@ -1,0 +1,280 @@
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90m/Users/felipevicencio/Desktop/Booster-2.0/backend[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+ [32m✓[39m test/unit/carbon.service.spec.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [31m❯[39m src/__tests__/carbon.service.test.ts [2m([22m[2m13 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 53[2mms[22m[39m
+       [32m✓[39m should calculate diesel truck emissions correctly[32m 1[2mms[22m[39m
+       [32m✓[39m should calculate electric vehicle emissions using grid factor[32m 0[2mms[22m[39m
+       [32m✓[39m should use provided fuel consumption when available[32m 4[2mms[22m[39m
+       [32m✓[39m should calculate emission factor per ton-km[32m 0[2mms[22m[39m
+       [32m✓[39m should calculate biodiesel emissions with lower factor[32m 0[2mms[22m[39m
+       [32m✓[39m should return full trip emissions as saved[32m 0[2mms[22m[39m
+       [32m✓[39m should create record with calculated emissions[32m 9[2mms[22m[39m
+       [32m✓[39m should calculate emissions saved for empty leg trips[32m 0[2mms[22m[39m
+       [32m✓[39m should calculate summary from carbon records[32m 34[2mms[22m[39m
+[31m       [31m×[31m should handle empty records[39m[32m 3[2mms[22m[39m
+       [32m✓[39m should create ESG certificate with summary data[32m 0[2mms[22m[39m
+       [32m✓[39m should update certificate to verified status[32m 0[2mms[22m[39m
+       [32m✓[39m should return aggregated global stats[32m 0[2mms[22m[39m
+ [31m❯[39m test/security/owasp.spec.ts [2m([22m[2m18 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+       [32m✓[39m should not expose user data via error messages during login[32m 4[2mms[22m[39m
+       [32m✓[39m should use same error message for wrong password as for missing user[32m 0[2mms[22m[39m
+       [32m✓[39m should block inactive users from logging in[32m 1[2mms[22m[39m
+       [32m✓[39m should block pending approval users[32m 0[2mms[22m[39m
+       [32m✓[39m should never return passwordHash in register response[32m 1[2mms[22m[39m
+       [32m✓[39m should never return passwordHash in login response[32m 0[2mms[22m[39m
+       [32m✓[39m should never return passwordHash in validateToken response[32m 0[2mms[22m[39m
+       [32m✓[39m should use bcrypt for password hashing (not plain text)[32m 1[2mms[22m[39m
+       [32m✓[39m should handle SQL injection attempt in username[32m 0[2mms[22m[39m
+       [32m✓[39m should handle NoSQL injection patterns[32m 0[2mms[22m[39m
+       [32m✓[39m should handle XSS attempt in registration[32m 0[2mms[22m[39m
+[31m       [31m×[31m should use helmet for security headers[39m[32m 2[2mms[22m[39m
+[31m       [31m×[31m should have CSP configured[39m[32m 0[2mms[22m[39m
+[31m       [31m×[31m should have CORS middleware configured[39m[32m 0[2mms[22m[39m
+[31m       [31m×[31m should have rate limiters on all API routes[39m[32m 0[2mms[22m[39m
+[31m       [31m×[31m should have error handler that does not expose stack traces[39m[32m 0[2mms[22m[39m
+       [32m✓[39m should verify JWT tokens correctly[32m 0[2mms[22m[39m
+       [32m✓[39m should validate refresh token type[32m 0[2mms[22m[39m
+[90mstdout[2m | test/unit/telemetry.controller.spec.ts[2m > [22m[2mTelemetry Controller[2m > [22m[2mshould process valid Codec 8 binary payload
+[22m[39mReceived 1 records from Codec 8 payload
+
+ [31m❯[39m test/unit/telemetry.controller.spec.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 21[2mms[22m[39m
+[31m     [31m×[31m should process valid Codec 8 binary payload[39m[32m 20[2mms[22m[39m
+     [32m✓[39m should handle invalid payload gracefully[32m 1[2mms[22m[39m
+ [31m❯[39m src/__tests__/matching.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 8[2mms[22m[39m
+       [32m✓[39m should return empty legs from vehicles on trip[32m 1[2mms[22m[39m
+       [32m✓[39m should return available vehicles as potential empty legs[32m 0[2mms[22m[39m
+       [32m✓[39m should return empty array when no vehicles available[32m 0[2mms[22m[39m
+       [32m✓[39m should filter out vehicles with insufficient capacity[32m 0[2mms[22m[39m
+[31m       [31m×[31m should sort matches by score descending[39m[32m 2[2mms[22m[39m
+[31m       [31m×[31m should create match and send notification[39m[32m 0[2mms[22m[39m
+[31m       [31m×[31m should not fail if notification fails[39m[32m 0[2mms[22m[39m
+       [32m✓[39m should update match status and cargo status[32m 1[2mms[22m[39m
+       [32m✓[39m should update match status to REJECTED[32m 0[2mms[22m[39m
+       [32m✓[39m should return aggregated carbon savings[32m 0[2mms[22m[39m
+       [32m✓[39m should handle null carbon values[32m 0[2mms[22m[39m
+       [32m✓[39m should return pending matches for carrier sorted by score[32m 0[2mms[22m[39m
+[90mstdout[2m | test/integration/socket-redis.spec.ts[2m > [22m[2mSocketService Integration
+[22m[39m[SocketService] Initialized
+[SocketService] Subscribed to device:updates
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts
+[22m[39m[RateLimit] Running without Redis (development mode)
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts
+[22m[39m[RateLimit] Running without Redis (development mode)
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts
+[22m[39m[RateLimit] Running without Redis (development mode)
+
+[90mstdout[2m | test/integration/socket-redis.spec.ts[2m > [22m[2mSocketService Integration
+[22m[39m[Socket] Client connected: gcY1-6QeYDHeXQMmAAAB
+
+[90mstdout[2m | test/integration/socket-redis.spec.ts[2m > [22m[2mSocketService Integration
+[22m[39m[Socket] Client disconnected: gcY1-6QeYDHeXQMmAAAB
+
+ [32m✓[39m test/integration/socket-redis.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 71[2mms[22m[39m
+[90mstdout[2m | test/unit/telemetry-processor.spec.ts[2m > [22m[2mTelemetry Processor[2m > [22m[2mshould process message and update Redis/BigQuery
+[22m[39m[Worker] Processing packet with 1 records
+
+[90mstdout[2m | test/unit/telemetry-processor.spec.ts[2m > [22m[2mTelemetry Processor[2m > [22m[2mshould process message and update Redis/BigQuery
+[22m[39m[Worker] Inserted 1 rows to BigQuery
+
+[90mstdout[2m | test/unit/telemetry-processor.spec.ts[2m > [22m[2mTelemetry Processor[2m > [22m[2mshould nack on error
+[22m[39m[Worker] Processing packet with 1 records
+
+ [32m✓[39m test/unit/telemetry-processor.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+[90mstdout[2m | test/unit/routing.service.spec.ts[2m > [22m[2mRouting Service[2m > [22m[2moptimizeRoute[2m > [22m[2mshould use Routes API v2 when available and return optimized results
+[22m[39mDEBUG RATIO: [33m10[39m [33m10000[39m [33m1000[39m
+
+[90mstdout[2m | test/unit/routing.service.spec.ts[2m > [22m[2mRouting Service[2m > [22m[2moptimizeRoute[2m > [22m[2mshould detect CLEAR traffic when holiday
+[22m[39mDEBUG RATIO: [33m0.5[39m [33m1000[39m [33m2000[39m
+
+ [32m✓[39m test/unit/routing.service.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m test/unit/matching.service.spec.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts
+[22m[39m[RateLimit] Running without Redis (development mode)
+
+ [32m✓[39m src/__tests__/smart-matching.service.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+[90mstdout[2m | src/__tests__/integration/routes-v2.integration.test.ts
+[22m[39m[RateLimit] Running without Redis (development mode)
+
+ [32m✓[39m test/unit/observatory.controller.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m test/unit/gcp-operations.spec.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m test/unit/cargo.service.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m test/unit/auth.service.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m test/unit/codec8.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/__tests__/auth.service.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m test/unit/shipment.service.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/__tests__/audit-log.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mGET /api/maps/status[2m > [22m[2mshould return API status information
+[22m[39m{"timestamp":"2026-03-11T17:27:49.469Z","level":"info","message":"GET /status 200","service":"booster-api","requestId":"692072b2-c69e-4770-9f11-09c2055955cc","duration":3,"context":{"method":"GET","path":"/status","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mToken Blacklisting[2m > [22m[2mshould allow access with valid token
+[22m[39m{"timestamp":"2026-03-11T17:27:49.476Z","level":"info","message":"GET /me 200","service":"booster-api","requestId":"446108c5-2b91-4359-8c55-13fc004984f2","userId":"test-user-id","duration":5,"context":{"method":"GET","path":"/me","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/distance-matrix[2m > [22m[2mshould calculate distance matrix between origins and destinations
+[22m[39m{"timestamp":"2026-03-11T17:27:49.478Z","level":"info","message":"POST /distance-matrix 200","service":"booster-api","requestId":"fa779e02-c311-41d3-83df-d64826012857","duration":1,"context":{"method":"POST","path":"/distance-matrix","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/routes-v2.integration.test.ts[2m > [22m[2mRoutes API v2 Integration Tests[2m > [22m[2mPOST /api/routes/v2/compute[2m > [22m[2mshould compute route with eco-friendly parameters
+[22m[39m{"timestamp":"2026-03-11T17:27:49.479Z","level":"info","message":"POST /v2/compute 200","service":"booster-api","requestId":"f289c30f-e20c-4b2e-b16d-d349366bad4e","duration":3,"context":{"method":"POST","path":"/v2/compute","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mToken Blacklisting[2m > [22m[2mshould blacklist token on logout
+[22m[39m[Blacklist] Token revoked (Redis): 8ddb8e97-9719-49f2-ac97-0793b37f85dc, expires in 604800s
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mToken Blacklisting[2m > [22m[2mshould blacklist token on logout
+[22m[39m{"timestamp":"2026-03-11T17:27:49.480Z","level":"info","message":"POST /logout 200","service":"booster-api","requestId":"25cc5a28-e962-4114-aec6-0cdd10f7bf00","userId":"test-user-id","duration":1,"context":{"method":"POST","path":"/logout","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mJWT Authentication[2m > [22m[2mshould reject requests without token to protected endpoints
+[22m[39m{"timestamp":"2026-03-11T17:27:49.478Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"3035e166-749c-4a46-ac9b-e79ca96ac5dd","duration":7,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mToken Blacklisting[2m > [22m[2mshould reject blacklisted token
+[22m[39m{"timestamp":"2026-03-11T17:27:49.481Z","level":"error","message":"GET /me 401","service":"booster-api","requestId":"fd0a7c50-3858-4fc4-8a38-44d534ae87bc","userId":"test-user-id","duration":0,"context":{"method":"GET","path":"/me","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/distance-matrix[2m > [22m[2mshould return 400 for invalid request (empty origins)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.481Z","level":"error","message":"POST /distance-matrix 400","service":"booster-api","requestId":"cbe2a293-b4db-40af-ac08-c194904aff19","duration":1,"context":{"method":"POST","path":"/distance-matrix","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/routes-v2.integration.test.ts[2m > [22m[2mRoutes API v2 Integration Tests[2m > [22m[2mPOST /api/routes/v2/compute[2m > [22m[2mshould return 400 for missing required fields
+[22m[39m{"timestamp":"2026-03-11T17:27:49.482Z","level":"error","message":"POST /v2/compute 400","service":"booster-api","requestId":"1624caff-d3f2-4fa3-a8fc-921b3bc9a837","duration":0,"context":{"method":"POST","path":"/v2/compute","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/routes-v2.integration.test.ts[2m > [22m[2mRoutes API v2 Integration Tests[2m > [22m[2mPOST /api/routes/v2/eco-friendly[2m > [22m[2mshould find the most eco-friendly route
+[22m[39m{"timestamp":"2026-03-11T17:27:49.483Z","level":"info","message":"POST /v2/eco-friendly 200","service":"booster-api","requestId":"809a79cd-7198-4238-a6be-d80a0b91c632","duration":0,"context":{"method":"POST","path":"/v2/eco-friendly","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/distance-matrix[2m > [22m[2mshould support travel mode parameter
+[22m[39m{"timestamp":"2026-03-11T17:27:49.484Z","level":"info","message":"POST /distance-matrix 200","service":"booster-api","requestId":"7e206f40-e46a-4ea2-b151-af281083db78","duration":0,"context":{"method":"POST","path":"/distance-matrix","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mRate Limiting[2m > [22m[2mshould block excessive auth requests (ADR-006: 5 req/15min)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.488Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"6ef93e09-e45d-4e84-8976-4a5f5c462058","duration":0,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/directions[2m > [22m[2mshould return route directions between two points
+[22m[39m{"timestamp":"2026-03-11T17:27:49.488Z","level":"info","message":"POST /directions 200","service":"booster-api","requestId":"320729af-da97-4636-bf84-468f84874f43","duration":1,"context":{"method":"POST","path":"/directions","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/directions[2m > [22m[2mshould return 400 for missing destination
+[22m[39m{"timestamp":"2026-03-11T17:27:49.490Z","level":"error","message":"POST /directions 400","service":"booster-api","requestId":"63570cdd-3983-4e78-8284-063128348f56","duration":0,"context":{"method":"POST","path":"/directions","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mJWT Authentication[2m > [22m[2mshould reject requests with invalid token
+[22m[39m{"timestamp":"2026-03-11T17:27:49.491Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"792b4e1e-83a9-43ef-b431-eb08fa48a03c","duration":1,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/directions[2m > [22m[2mshould support waypoints parameter
+[22m[39m{"timestamp":"2026-03-11T17:27:49.491Z","level":"info","message":"POST /directions 200","service":"booster-api","requestId":"c7862a99-d1c4-49b1-9a94-4c6324ca86c0","duration":0,"context":{"method":"POST","path":"/directions","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/geocode[2m > [22m[2mshould convert address to coordinates
+[22m[39m{"timestamp":"2026-03-11T17:27:49.492Z","level":"info","message":"POST /geocode 200","service":"booster-api","requestId":"d74fd971-5c2a-4458-a3a0-efaa7e77ce26","duration":0,"context":{"method":"POST","path":"/geocode","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mJWT Authentication[2m > [22m[2mshould reject requests with malformed authorization header
+[22m[39m{"timestamp":"2026-03-11T17:27:49.493Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"c50dea5d-588b-4b7b-bb05-248ed30d4ef0","duration":1,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/geocode[2m > [22m[2mshould return 400 for empty address
+[22m[39m{"timestamp":"2026-03-11T17:27:49.493Z","level":"error","message":"POST /geocode 400","service":"booster-api","requestId":"ef8ca5f7-8a9f-42a9-9d72-837db104aac7","duration":0,"context":{"method":"POST","path":"/geocode","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/reverse-geocode[2m > [22m[2mshould convert coordinates to address
+[22m[39m{"timestamp":"2026-03-11T17:27:49.496Z","level":"info","message":"POST /reverse-geocode 200","service":"booster-api","requestId":"11118f87-26d7-46dc-bf72-c1a3270ec35b","duration":0,"context":{"method":"POST","path":"/reverse-geocode","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mRate Limiting[2m > [22m[2mshould block excessive auth requests (ADR-006: 5 req/15min)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.496Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"a40a878a-16e6-42b9-8eff-87827b22495c","duration":0,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/reverse-geocode[2m > [22m[2mshould return 400 for invalid latitude
+[22m[39m{"timestamp":"2026-03-11T17:27:49.498Z","level":"error","message":"POST /reverse-geocode 400","service":"booster-api","requestId":"20a1c461-d5ed-469c-ae6d-064d53461b9c","duration":1,"context":{"method":"POST","path":"/reverse-geocode","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/reverse-geocode[2m > [22m[2mshould return 400 for invalid longitude
+[22m[39m{"timestamp":"2026-03-11T17:27:49.499Z","level":"error","message":"POST /reverse-geocode 400","service":"booster-api","requestId":"cb74af14-1ee9-4d5b-8306-1dd34347dd6c","duration":0,"context":{"method":"POST","path":"/reverse-geocode","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/simple-distance[2m > [22m[2mshould return simple distance and duration between two points
+[22m[39m{"timestamp":"2026-03-11T17:27:49.500Z","level":"info","message":"POST /simple-distance 200","service":"booster-api","requestId":"f53f005e-c9e6-4e17-a6a8-b01afc30df63","duration":0,"context":{"method":"POST","path":"/simple-distance","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mHealth Check[2m > [22m[2mGET /health should return 200
+[22m[39m{"timestamp":"2026-03-11T17:27:49.500Z","level":"info","message":"GET /health 200","service":"booster-api","requestId":"03d88d7d-531c-4a59-be6e-4bf371c1ef22","duration":35,"context":{"method":"GET","path":"/health","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mRate Limiting[2m > [22m[2mshould block excessive auth requests (ADR-006: 5 req/15min)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.501Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"51fbbf08-e9b2-44df-8ac0-d80386391930","duration":0,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/simple-distance[2m > [22m[2mshould return 400 for missing origin
+[22m[39m{"timestamp":"2026-03-11T17:27:49.501Z","level":"error","message":"POST /simple-distance 400","service":"booster-api","requestId":"425742f0-942e-410d-97fa-43fe4b0b8225","duration":0,"context":{"method":"POST","path":"/simple-distance","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mRate Limiting[2m > [22m[2mshould block excessive auth requests (ADR-006: 5 req/15min)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.502Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"16777f52-d40c-4d6f-b41e-0ee8134f3fe5","duration":1,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/maps.integration.test.ts[2m > [22m[2mMaps API Integration Tests[2m > [22m[2mPOST /api/maps/simple-distance[2m > [22m[2mshould return 400 for missing destination
+[22m[39m{"timestamp":"2026-03-11T17:27:49.503Z","level":"error","message":"POST /simple-distance 400","service":"booster-api","requestId":"737e06c1-63f4-4c65-a41f-c5de4483c7cc","duration":1,"context":{"method":"POST","path":"/simple-distance","statusCode":400,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mRate Limiting[2m > [22m[2mshould block excessive auth requests (ADR-006: 5 req/15min)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.504Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"f7c1cd05-40b3-4d31-9a3a-0a7ecc705706","duration":0,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | test/integration/security-hardening.spec.ts[2m > [22m[2mSecurity Hardening Integration[2m > [22m[2mRate Limiting[2m > [22m[2mshould block excessive auth requests (ADR-006: 5 req/15min)
+[22m[39m{"timestamp":"2026-03-11T17:27:49.505Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"a76dfbdf-5b04-4a9d-bf34-7c4f193765e7","duration":0,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mSecurity Headers[2m > [22m[2mshould include security headers in response
+[22m[39m{"timestamp":"2026-03-11T17:27:49.534Z","level":"info","message":"GET /health 200","service":"booster-api","requestId":"69f20110-3458-4d23-87fc-5deacf56bc02","duration":39,"context":{"method":"GET","path":"/health","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mSecurity Headers[2m > [22m[2mshould include Content-Security-Policy header
+[22m[39m{"timestamp":"2026-03-11T17:27:49.540Z","level":"info","message":"GET /health 200","service":"booster-api","requestId":"aea7e3c0-e1f9-4fd5-86f1-29f8819c51e4","duration":5,"context":{"method":"GET","path":"/health","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mRate Limiting[2m > [22m[2mshould apply rate limiting to protected endpoints
+[22m[39m{"timestamp":"2026-03-11T17:27:49.542Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"32f814ed-718a-4321-b6d1-52910dcb55c8","duration":0,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+ [32m✓[39m src/__tests__/integration/routes-v2.integration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mInput Validation[2m > [22m[2mshould reject login with empty credentials
+[22m[39m{"timestamp":"2026-03-11T17:27:49.549Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"d3213d6e-7a38-4c45-aa61-b52b12748fd2","duration":1,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+ [32m✓[39m src/__tests__/integration/maps.integration.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [31m❯[39m test/integration/security-hardening.spec.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 51[2mms[22m[39m
+       [32m✓[39m should allow access with valid token[32m 16[2mms[22m[39m
+       [32m✓[39m should blacklist token on logout[32m 2[2mms[22m[39m
+       [32m✓[39m should reject blacklisted token[32m 3[2mms[22m[39m
+[31m       [31m×[31m should block excessive auth requests (ADR-006: 5 req/15min)[39m[32m 25[2mms[22m[39m
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mInput Validation[2m > [22m[2mshould reject login with SQL injection attempt
+[22m[39m{"timestamp":"2026-03-11T17:27:49.718Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"dfc94161-34e9-4f65-93a0-5f2bf36f947b","duration":167,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/security.test.ts[2m > [22m[2mSecurity Tests[2m > [22m[2mHealth Endpoint[2m > [22m[2mshould respond to health check
+[22m[39m{"timestamp":"2026-03-11T17:27:49.719Z","level":"info","message":"GET /health 200","service":"booster-api","requestId":"8a3a188e-2fdd-4103-8ee3-4d47a0d5f558","duration":0,"context":{"method":"GET","path":"/health","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+ [32m✓[39m src/__tests__/integration/security.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 258[2mms[22m[39m
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAuthentication Flow[2m > [22m[2mPOST /api/auth/register should create new user
+[22m[39m{"timestamp":"2026-03-11T17:27:49.933Z","level":"info","message":"POST /register 201","service":"booster-api","requestId":"c9ebf1d9-b5ea-4371-82e3-542520a70d39","duration":423,"context":{"method":"POST","path":"/register","statusCode":201,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAuthentication Flow[2m > [22m[2mPOST /api/auth/login should authenticate user
+[22m[39m{"timestamp":"2026-03-11T17:27:50.206Z","level":"info","message":"POST /login 200","service":"booster-api","requestId":"494658a7-e01c-48b0-b60d-05c87b3dec3c","duration":271,"context":{"method":"POST","path":"/login","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAuthentication Flow[2m > [22m[2mGET /api/auth/me should return current user
+[22m[39m{"timestamp":"2026-03-11T17:27:50.244Z","level":"info","message":"GET /me 200","service":"booster-api","requestId":"cb7b6db0-a7f8-4fac-97d2-ae33ef784643","userId":"f1322263-7c95-4de6-9083-a81191c5f36e","duration":37,"context":{"method":"GET","path":"/me","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAuthentication Flow[2m > [22m[2mPOST /api/auth/login should fail with wrong password
+[22m[39m{"timestamp":"2026-03-11T17:27:50.494Z","level":"error","message":"POST /login 401","service":"booster-api","requestId":"8f4f5574-4b28-4dc0-96d1-92c97405f3e0","duration":248,"context":{"method":"POST","path":"/login","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mCargo Endpoints[2m > [22m[2mGET /api/cargo should require authentication
+[22m[39m{"timestamp":"2026-03-11T17:27:50.496Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"4bab389f-4ab8-4d38-b9f2-5829a7dc9f9d","duration":0,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mCargo Endpoints[2m > [22m[2mGET /api/cargo should return cargo list when authenticated
+[22m[39m{"timestamp":"2026-03-11T17:27:50.531Z","level":"info","message":"GET / 200","service":"booster-api","requestId":"e56ff5f3-ec68-4312-9f56-365d6db5c27b","userId":"f1322263-7c95-4de6-9083-a81191c5f36e","duration":33,"context":{"method":"GET","path":"/","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mVehicle Endpoints[2m > [22m[2mGET /api/vehicles should require authentication
+[22m[39m{"timestamp":"2026-03-11T17:27:50.533Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"e6b1d412-02c8-41cd-84b5-8c5ea7a5ba7f","duration":1,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mVehicle Endpoints[2m > [22m[2mGET /api/vehicles should return vehicle list when authenticated
+[22m[39m{"timestamp":"2026-03-11T17:27:50.598Z","level":"info","message":"GET / 200","service":"booster-api","requestId":"7972b1bd-80b4-488a-ae69-e9a1417bb7c5","userId":"f1322263-7c95-4de6-9083-a81191c5f36e","duration":63,"context":{"method":"GET","path":"/","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAlerts Endpoints[2m > [22m[2mGET /api/alerts should require authentication
+[22m[39m{"timestamp":"2026-03-11T17:27:50.600Z","level":"error","message":"GET / 401","service":"booster-api","requestId":"6d3197a0-c6ff-4f96-96eb-22d1006af13f","duration":0,"context":{"method":"GET","path":"/","statusCode":401,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAlerts Endpoints[2m > [22m[2mGET /api/alerts should return alerts when authenticated
+[22m[39m{"timestamp":"2026-03-11T17:27:50.696Z","level":"info","message":"GET / 200","service":"booster-api","requestId":"02123747-1919-494d-accd-54556c20ae81","userId":"f1322263-7c95-4de6-9083-a81191c5f36e","duration":95,"context":{"method":"GET","path":"/","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mBooster 2.0 Specialized Endpoints[2m > [22m[2mGET /api/matching/empty-legs should return empty legs data
+[22m[39m{"timestamp":"2026-03-11T17:27:50.833Z","level":"info","message":"GET /empty-legs 200","service":"booster-api","requestId":"4e461100-7383-4dbf-945c-5b7e6e27c8d2","userId":"f1322263-7c95-4de6-9083-a81191c5f36e","duration":136,"context":{"method":"GET","path":"/empty-legs","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mBooster 2.0 Specialized Endpoints[2m > [22m[2mGET /api/carbon/stats should return carbon statistics
+[22m[39m{"timestamp":"2026-03-11T17:27:50.997Z","level":"info","message":"GET /stats 200","service":"booster-api","requestId":"888f6c32-b59e-4d1c-a7e8-76afaaff4f0b","duration":162,"context":{"method":"GET","path":"/stats","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+[90mstdout[2m | src/__tests__/integration/api.integration.test.ts[2m > [22m[2mAPI Integration Tests[2m > [22m[2mAnalytics Endpoints[2m > [22m[2mGET /api/analytics/status should return BigQuery status
+[22m[39m{"timestamp":"2026-03-11T17:27:54.485Z","level":"info","message":"GET /status 200","service":"booster-api","requestId":"c0ab7b2b-e49b-4105-83cf-390d7793d2cf","duration":3487,"context":{"method":"GET","path":"/status","statusCode":200,"ip":"::ffff:127.0.0.1"}}
+
+ [32m✓[39m src/__tests__/integration/api.integration.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 5030[2mms[22m[39m
+       [33m[2m✓[22m[39m POST /api/auth/register should create new user [33m 431[2mms[22m[39m
+       [33m[2m✓[22m[39m GET /api/analytics/status should return BigQuery status [33m 3490[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m18 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[31m11 failed[39m[22m[2m | [22m[1m[32m261 passed[39m[22m[90m (272)[39m
+[2m   Start at [22m 14:27:46
+[2m   Duration [22m 8.01s[2m (transform 5.04s, setup 0ms, import 13.37s, tests 5.75s, environment 3ms)[22m
+

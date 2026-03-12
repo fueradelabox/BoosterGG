@@ -1,68 +1,32 @@
 /**
  * Booster 2.0 - Rate Limiting Middleware
  * 
- * Protects API endpoints from abuse with tiered rate limits:
- * - Strict: Auth endpoints (login, register)
- * - Standard: General API endpoints
- * - Relaxed: Public statistics endpoints
+ * Protects API endpoints from abuse with tiered rate limits.
+ * Uses the centralized RedisService Singleton (zero connection sprawl).
  * 
- * Falls back to memory store when Redis is unavailable (local dev)
+ * NOTE: RedisStore requires a connected client. Since the Singleton uses
+ * lazyConnect, the store creation is deferred and will gracefully fall back
+ * to the built-in memory store if Redis isn't connected yet.
  */
 
 import { RedisStore } from 'rate-limit-redis';
-import Redis from 'ioredis';
 import rateLimit, { type Store, type Options } from 'express-rate-limit';
 import { Request, Response } from 'express';
-
-// Track Redis availability
-let redisAvailable = false;
-let redisClient: Redis | undefined;
-
-// Only attempt Redis connection in production or when explicitly configured
-const isProduction = process.env.NODE_ENV === 'production';
-const redisHost = process.env.REDIS_HOST;
-
-if (isProduction || redisHost) {
-    try {
-        redisClient = new Redis({
-            host: redisHost || 'localhost',
-            port: Number(process.env.REDIS_PORT) || 6379,
-            lazyConnect: true,
-            maxRetriesPerRequest: 3, // Fail fast
-            retryStrategy: (times) => {
-                if (times > 3) return null; // Stop retrying
-                return Math.min(times * 100, 1000);
-            },
-        });
-
-        redisClient.on('connect', () => {
-            console.log('[RateLimit] Redis connected');
-            redisAvailable = true;
-        });
-
-        redisClient.on('error', (err) => {
-            if (redisAvailable) {
-                console.error('[RateLimit] Redis Error:', err.message);
-            }
-            redisAvailable = false;
-        });
-    } catch (err) {
-        console.warn('[RateLimit] Redis initialization failed, using memory store');
-    }
-} else {
-    console.log('[RateLimit] Running without Redis (development mode)');
-}
-
-// Environment check done dynamically inside the skip function to avoid Vitest caching bugs
-// const isTestEnv = process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_TEST !== 'true';
+import redisService from '../services/redis.service.js';
 
 // Factory: creates a NEW RedisStore per limiter to avoid ERR_ERL_STORE_REUSE
 const createRedisStore = (prefix: string): Store | undefined => {
-    if (!redisClient) return undefined;
+    // Guard: only create RedisStore if client is connected (avoids Lua script
+    // load failures when enableOfflineQueue is false and lazyConnect is true)
+    if (!redisService.isHealthy) {
+        return undefined;
+    }
+
     try {
+        const client = redisService.getMainClient();
         return new RedisStore({
             // @ts-ignore - ioredis call signature mismatch
-            sendCommand: (...args: string[]) => redisClient!.call(...args),
+            sendCommand: (...args: string[]) => client.call(...args),
             prefix: `rl:${prefix}:`,
         });
     } catch {
@@ -118,7 +82,7 @@ const createRateLimiter = (options: {
  * 5 requests per 15 minutes per IP (complies with ADR-006)
  */
 export const authRateLimiter = createRateLimiter({
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    windowMs: 15 * 60 * 1000,
     max: 5,
     message: 'Demasiados intentos de autenticación. Bloqueado por 15 minutos.',
     prefix: 'auth:',
@@ -158,8 +122,6 @@ export const heavyRateLimiter = createRateLimiter({
 });
 
 // Aliases for backward compatibility with app.ts
-// globalRateLimiter = apiRateLimiter (100 req/min, general purpose)
-// businessRateLimiter = heavyRateLimiter (10 req/min, AI/optimization endpoints)
 export const globalRateLimiter = apiRateLimiter;
 export const businessRateLimiter = heavyRateLimiter;
 

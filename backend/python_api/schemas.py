@@ -115,6 +115,64 @@ class SmartMatchResponse(BaseModel):
 
 
 # ============================================
+# Empty Leg / Matching Transactional Schemas
+# ============================================
+
+class EmptyLegResponse(BaseModel):
+    """Single empty leg result."""
+    vehicleId: str
+    vehicleType: str
+    carrierName: str
+    currentLocation: str
+    plannedDestination: str
+    eta: datetime
+    availableCapacityKg: float
+    availableCapacityM3: float
+
+
+class MatchProposalCreate(BaseModel):
+    """Payload for POST /api/matching/propose."""
+    vehicleId: str
+    cargoId: str
+    matchScore: float = 0
+    distanceDetour: float = 0
+    timeDetour: int = 0
+    carbonSaved: float = 0
+    originalOrigin: str = ""
+    originalDestination: str = ""
+    originalEta: Optional[datetime] = None
+
+
+class MatchResponse(BaseModel):
+    """Response for match operations (propose/accept/reject)."""
+    id: str
+    vehicleId: str
+    matchedCargoId: Optional[str] = None
+    matchScore: float
+    distanceDetour: float
+    timeDetour: int
+    carbonSaved: float
+    originalOrigin: str
+    originalDestination: str
+    originalEta: datetime
+    status: str
+    expiresAt: datetime
+    createdAt: datetime
+    acceptedAt: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CarbonImpactResponse(BaseModel):
+    """Response for GET /api/matching/carbon-impact."""
+    acceptedMatches: int
+    completedMatches: int
+    totalCarbonSavedKg: float
+    potentialTrees: int
+
+
+# ============================================
 # Generic Wrappers
 # ============================================
 

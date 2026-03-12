@@ -11,6 +11,7 @@ from datetime import datetime
 from google import genai
 from google.genai import types
 from sqlalchemy.orm import Session
+from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 from config import GEMINI_API_KEY, GEMINI_MODEL
 from logging_config import get_logger
@@ -231,8 +232,13 @@ async def match_order_to_carriers(order, carriers: list[CarrierForMatching]) -> 
 
     prompt = build_prompt(order, carriers)
 
-    try:
-        response = client.models.generate_content(
+    @retry(
+        wait=wait_random_exponential(multiplier=1, max=10),
+        stop=stop_after_attempt(3),
+        reraise=True
+    )
+    def _call_gemini():
+        return client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -242,6 +248,8 @@ async def match_order_to_carriers(order, carriers: list[CarrierForMatching]) -> 
             ),
         )
 
+    try:
+        response = _call_gemini()
         text = response.text or ""
         matches = parse_gemini_response(text, carriers)
 

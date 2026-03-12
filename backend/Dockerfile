@@ -48,6 +48,13 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 
+# Copy Prisma CLI + engines (required for `migrate deploy` in Cloud Run Job)
+COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
+COPY --from=builder /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
+
+# Copy schema + migrations (required for `migrate deploy`)
+COPY --from=builder /app/prisma ./prisma
+
 # Copy built outputs from the builder stage
 COPY --from=builder /app/dist ./dist
 

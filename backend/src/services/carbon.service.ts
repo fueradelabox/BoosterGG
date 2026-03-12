@@ -272,10 +272,12 @@ export async function calculateCertificateSummary(
     // Based on: carbon intensity, empty leg usage, fuel type mix
     let sustainabilityScore = 50; // Base score
 
-    // Lower carbon intensity = higher score
-    if (carbonIntensity < 0.05) sustainabilityScore += 20;
-    else if (carbonIntensity < 0.1) sustainabilityScore += 10;
-    else if (carbonIntensity > 0.2) sustainabilityScore -= 10;
+    if (records.length > 0) {
+        // Lower carbon intensity = higher score
+        if (carbonIntensity < 0.05) sustainabilityScore += 20;
+        else if (carbonIntensity < 0.1) sustainabilityScore += 10;
+        else if (carbonIntensity > 0.2) sustainabilityScore -= 10;
+    }
 
     // Empty leg usage bonus
     const emptyLegRatio = records.length > 0 ? emptyLegMatches / records.length : 0;

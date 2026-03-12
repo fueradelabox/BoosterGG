@@ -10,7 +10,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     Column, String, Float, Integer, DateTime, Enum as SAEnum,
-    ForeignKey, Text, ARRAY, JSON
+    ForeignKey, Text, Boolean, ARRAY, JSON
 )
 from sqlalchemy.orm import relationship
 
@@ -57,6 +57,31 @@ class VehicleAvailability(str, enum.Enum):
     AVAILABLE = "AVAILABLE"
     ON_TRIP = "ON_TRIP"
     MAINTENANCE = "MAINTENANCE"
+
+
+class MatchStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+    COMPLETED = "COMPLETED"
+    CANCELLED = "CANCELLED"
+
+
+class CargoStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    MATCHED = "MATCHED"
+    IN_TRANSIT = "IN_TRANSIT"
+    DELIVERED = "DELIVERED"
+    CONSOLIDATING = "CONSOLIDATING"
+
+
+class ShipmentStatus(str, enum.Enum):
+    IN_TRANSIT = "IN_TRANSIT"
+    PAUSED = "PAUSED"
+    DELAYED = "DELAYED"
+    DELIVERED = "DELIVERED"
+    ISSUE_REPORTED = "ISSUE_REPORTED"
 
 
 # ============================================
@@ -146,3 +171,77 @@ class Order(Base):
 
     createdAt = Column(DateTime, default=datetime.utcnow)
     updatedAt = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class CargoOffer(Base):
+    """Maps to Prisma 'CargoOffer' table (cargo.prisma)."""
+    __tablename__ = "CargoOffer"
+
+    id = Column(String, primary_key=True)
+    origin = Column(String, nullable=False)
+    destination = Column(String, nullable=False)
+    cargoType = Column(String, nullable=False)
+    weightKg = Column(Float, nullable=False)
+    volumeM3 = Column(Float, nullable=False)
+    pickupDate = Column(DateTime, nullable=False)
+    deliveryDate = Column(DateTime, nullable=False)
+    status = Column(SAEnum(CargoStatus, name="CargoStatus", create_type=False), nullable=False)
+
+    shipperId = Column(String, ForeignKey("User.id", ondelete="CASCADE"), nullable=False)
+    shipper = relationship("User", foreign_keys=[shipperId])
+
+    shipments = relationship("Shipment", back_populates="cargo", lazy="selectin")
+    emptyLegMatches = relationship("EmptyLegMatch", back_populates="matchedCargo", lazy="selectin")
+
+    createdAt = Column(DateTime, default=datetime.utcnow)
+    updatedAt = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class Shipment(Base):
+    """Maps to Prisma 'Shipment' table (fleet.prisma)."""
+    __tablename__ = "Shipment"
+
+    id = Column(String, primary_key=True)
+    currentLocation = Column(String, nullable=False)
+    status = Column(SAEnum(ShipmentStatus, name="ShipmentStatus", create_type=False), nullable=False)
+    estimatedDelivery = Column(DateTime, nullable=False)
+    realTimeData = Column(JSON, nullable=True)
+
+    cargoId = Column(String, ForeignKey("CargoOffer.id", ondelete="CASCADE"), nullable=False)
+    cargo = relationship("CargoOffer", back_populates="shipments")
+    vehicleId = Column(String, ForeignKey("Vehicle.id", ondelete="CASCADE"), nullable=False)
+    vehicle = relationship("Vehicle", foreign_keys=[vehicleId])
+
+    createdAt = Column(DateTime, default=datetime.utcnow)
+    updatedAt = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class EmptyLegMatch(Base):
+    """Maps to Prisma 'EmptyLegMatch' table (matching.prisma)."""
+    __tablename__ = "EmptyLegMatch"
+
+    id = Column(String, primary_key=True)
+
+    vehicleId = Column(String, ForeignKey("Vehicle.id", ondelete="CASCADE"), nullable=False)
+    vehicle = relationship("Vehicle", foreign_keys=[vehicleId])
+
+    originalOrigin = Column(String, nullable=False)
+    originalDestination = Column(String, nullable=False)
+    originalEta = Column(DateTime, nullable=False)
+
+    matchedCargoId = Column(String, ForeignKey("CargoOffer.id", ondelete="SET NULL"), nullable=True)
+    matchedCargo = relationship("CargoOffer", back_populates="emptyLegMatches")
+
+    matchScore = Column(Float, nullable=False)
+    distanceDetour = Column(Float, nullable=False)
+    timeDetour = Column(Integer, nullable=False)
+
+    carbonSaved = Column(Float, nullable=False)
+    carbonFormula = Column(String, default="GLEC_V3")
+
+    status = Column(SAEnum(MatchStatus, name="MatchStatus", create_type=False), default=MatchStatus.PENDING)
+    expiresAt = Column(DateTime, nullable=False)
+
+    createdAt = Column(DateTime, default=datetime.utcnow)
+    updatedAt = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    acceptedAt = Column(DateTime, nullable=True)

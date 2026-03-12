@@ -1,0 +1,44 @@
+
+> booster-2.0-backend@2.0.0 dev
+> tsx watch src/index.ts
+
+[RateLimit] Running without Redis (development mode)
+⚠️ RESEND_API_KEY not configured. Email notifications will be logged only.
+⚠️ WARNING: GOOGLE_MAPS_API_KEY is not configured. Maps endpoints will use simulated data.
+[SocketService] Initialized
+(node:7208) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:7208) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+🚀 Booster API server running on port 3001
+📝 Environment: development
+🌐 CORS enabled for: http://localhost:5173,http://localhost:3000
+
+📚 Available endpoints:
+   GET  /health
+   POST /api/auth/register
+   POST /api/auth/login
+   GET  /api/auth/me
+   GET  /api/cargo
+   GET  /api/vehicles
+   GET  /api/shipments
+   GET  /api/alerts
+   POST /api/matching/find-matches
+   GET  /api/matching/empty-legs
+   GET  /api/matching/carbon-impact
+   POST /api/routes/optimize
+   GET  /api/routes/stats
+   GET  /api/routes/ml-data
+   POST /api/gemini/generate
+   POST /api/gemini/route-optimization
+   POST /api/gemini/risk-analysis
+   GET  /api/maps/status
+   POST /api/maps/distance-matrix
+   POST /api/maps/directions
+   POST /api/maps/geocode
+   GET  /api/analytics/status
+   POST /api/analytics/query          (AAaaS NLQ)
+   POST /api/assistant/ops/chat       (Ops Assistant)
+   GET  /api/assistant/ops/quick-status
+   GET  /api/contracts                (Contract Copilot)
+   POST /api/contracts/:id/analyze    (AI Analysis)
+[SocketService] Subscribed to device:updates

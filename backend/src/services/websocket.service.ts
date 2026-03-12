@@ -40,6 +40,9 @@ export interface LocationUpdateEvent {
     timestamp: string;
 }
 
+import { env } from '../config/env.js';
+import jwt from 'jsonwebtoken';
+
 // Socket.IO server instance
 let io: Server | null = null;
 
@@ -50,13 +53,13 @@ const connectedUsers = new Map<string, string>();
  * Initialize WebSocket server with Socket.IO
  */
 export function initializeWebSocket(httpServer: HttpServer): Server {
+    const allowedOrigins = env.CORS_ORIGIN
+        ? env.CORS_ORIGIN.split(',').map(o => o.trim())
+        : ['http://localhost:5173'];
+
     io = new Server(httpServer, {
         cors: {
-            origin: [
-                process.env.CORS_ORIGIN || 'http://localhost:5173',
-                'https://app.boosterchile.com',
-                'https://booster-frontend-448545840272.us-central1.run.app',
-            ],
+            origin: allowedOrigins,
             methods: ['GET', 'POST'],
             credentials: true,
         },
@@ -64,8 +67,27 @@ export function initializeWebSocket(httpServer: HttpServer): Server {
         pingInterval: 25000,
     });
 
+    // JWT Auth middleware — reject unauthenticated connections
+    io.use((socket, next) => {
+        const token = socket.handshake.auth?.token
+            || socket.handshake.headers?.authorization?.replace('Bearer ', '');
+
+        if (!token) {
+            return next(new Error('Authentication required'));
+        }
+
+        try {
+            const decoded = jwt.verify(token, env.JWT_SECRET);
+            (socket as any).userId = typeof decoded === 'object' ? (decoded as any).userId : decoded;
+            next();
+        } catch {
+            next(new Error('Invalid or expired token'));
+        }
+    });
+
     io.on('connection', (socket: Socket) => {
-        console.log(`🔌 Client connected: ${socket.id}`);
+        const userId = (socket as any).userId;
+        console.log(`🔌 Client connected: ${socket.id} (user: ${userId})`);
 
         // User authentication/registration
         socket.on('auth', (userId: string) => {

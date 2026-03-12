@@ -31,7 +31,7 @@ export const getShipperDashboard = async (req: Request, res: Response) => {
             }
         });
         const totalCo2SavedKg = carbonRecords.reduce((acc, r) => acc + (r.emissionsSaved || 0), 0);
-        const totalCo2EmittedKg = carbonRecords.reduce((acc, r) => acc + (r.emissionsKgCO2e || 0), 0);
+
 
         // Calculate string for CO2 saved (e.g. 2.4t)
         const co2SavedStr = totalCo2SavedKg >= 1000
@@ -138,7 +138,7 @@ export const getShipperDashboard = async (req: Request, res: Response) => {
             color: o.status === 'DELIVERED' ? '#00CC6A' : (o.status === 'CANCELLED' ? '#FF4D4D' : '#FFB800')
         }));
 
-        res.json({
+        return res.json({
             statCards,
             carbonData,
             cargoMix,
@@ -147,6 +147,6 @@ export const getShipperDashboard = async (req: Request, res: Response) => {
 
     } catch (error) {
         console.error('Error fetching shipper dashboard data:', error);
-        res.status(500).json({ error: 'Failed to fetch dashboard data' });
+        return res.status(500).json({ error: 'Failed to fetch dashboard data' });
     }
 };

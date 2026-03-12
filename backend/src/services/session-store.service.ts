@@ -2,57 +2,26 @@
  * Redis Session Store
  * 
  * Persistent session storage for AI assistants using Redis.
- * Replaces in-memory Map stores for production resilience.
- * Sessions survive backend restarts and scale across instances.
+ * Uses the centralized RedisService Singleton (zero connection sprawl).
+ * Falls back to in-memory Map when Redis is unavailable (local dev).
  */
 
-import Redis from 'ioredis';
 import { Content } from '@google/genai';
+import RedisService from './redis.service.js';
 
-const REDIS_HOST = process.env.REDIS_HOST || 'localhost';
-const REDIS_PORT = Number(process.env.REDIS_PORT) || 6379;
 const SESSION_TTL = 24 * 60 * 60; // 24 hours in seconds
-
-let redis: Redis | null = null;
-let redisAvailable = false;
 
 // Fallback in-memory store for local dev when Redis unavailable
 const memoryFallback = new Map<string, Content[]>();
 
-function getRedis(): Redis | null {
-    if (!redis) {
-        try {
-            redis = new Redis({
-                host: REDIS_HOST,
-                port: REDIS_PORT,
-                lazyConnect: true,
-                maxRetriesPerRequest: 1,
-                retryStrategy: (times) => {
-                    if (times > 3) return null; // Stop retrying
-                    return Math.min(times * 200, 2000);
-                },
-            });
-
-            redis.on('connect', () => {
-                redisAvailable = true;
-                console.log('[SessionStore] Redis connected');
-            });
-
-            redis.on('error', (err) => {
-                if (redisAvailable) {
-                    console.error('[SessionStore] Redis error:', err.message);
-                }
-                redisAvailable = false;
-            });
-
-            redis.connect().catch(() => {
-                redisAvailable = false;
-            });
-        } catch {
-            redisAvailable = false;
-        }
+function getClient() {
+    try {
+        const service = RedisService;
+        if (!service.isHealthy) return null;
+        return service.getMainClient();
+    } catch {
+        return null;
     }
-    return redisAvailable ? redis : null;
 }
 
 export const sessionStore = {
@@ -60,7 +29,7 @@ export const sessionStore = {
      * Get session history from Redis (or fallback)
      */
     async get(key: string): Promise<Content[]> {
-        const client = getRedis();
+        const client = getClient();
         if (client) {
             try {
                 const data = await client.get(`session:${key}`);
@@ -80,7 +49,7 @@ export const sessionStore = {
      * Save session history to Redis (or fallback)
      */
     async set(key: string, history: Content[]): Promise<void> {
-        const client = getRedis();
+        const client = getClient();
         if (client) {
             try {
                 await client.set(`session:${key}`, JSON.stringify(history), 'EX', SESSION_TTL);
@@ -97,7 +66,7 @@ export const sessionStore = {
      * Delete a session
      */
     async delete(key: string): Promise<void> {
-        const client = getRedis();
+        const client = getClient();
         if (client) {
             try {
                 await client.del(`session:${key}`);
@@ -112,6 +81,6 @@ export const sessionStore = {
      * Check if Redis is available
      */
     isRedisConnected(): boolean {
-        return redisAvailable;
+        return RedisService.isHealthy;
     },
 };

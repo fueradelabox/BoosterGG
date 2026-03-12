@@ -27,7 +27,10 @@ describe('Telemetry Controller', () => {
     let setMock: any;
 
     beforeEach(() => {
-        req = {};
+        req = {
+            headers: {},
+            query: {}
+        };
         statusMock = vi.fn().mockReturnThis();
         sendMock = vi.fn().mockReturnThis();
         setMock = vi.fn().mockReturnThis();
