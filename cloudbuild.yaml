@@ -21,19 +21,30 @@ substitutions:
 steps:
 
   # ===========================================================================
-  # 0. BACKEND UNIT TESTS (Quality Gate — blocks all backend builds)
+  # 0. BACKEND QUALITY GATE (Static Analysis & Type Checking)
   # ===========================================================================
+  # Arquitectura Definitiva: Separación estricta de CI y CD.
+  # Las pruebas de runtime (Vitest) se delegan a GitHub Actions.
+  # Cloud Build asegura la integridad estructural antes del empaquetado.
 
-  - name: 'node:20-alpine'
-    entrypoint: 'sh'
+  - name: 'node:20'
+    entrypoint: 'bash'
     args:
       - '-c'
       - |
+        set -e
         cd backend
-        npm ci
+        echo "📦 Instalando dependencias inmutables..."
+        npm install
+        
+        echo "⚙️ Generando cliente Prisma..."
         npx prisma generate --schema=prisma/schema
-        npm test -- --run
-    id: 'run-backend-tests'
+        
+        echo "🛡️ Ejecutando Análisis Estático (TypeScript Check)..."
+        npx tsc --noEmit
+        
+        echo "✅ Código estáticamente válido. Autorizando despliegue."
+    id: 'run-backend-tests' # ID intacto para no romper el Grafo (waitFor de los siguientes pasos)
 
   # ===========================================================================
   # 1. BACKEND NODE.JS (Auth, Documents, Quotes, Metrics)

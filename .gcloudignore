@@ -1,19 +1,23 @@
-.gcloudignore
 .git/
-.gitignore
-
-# Entornos virtuales y caché de Python
-venv/
-env/
-.venv/
-__pycache__/
-*.pyc
-
-# Dependencias y compilaciones de Node/React
+.github/
+.agent/
 node_modules/
+*/node_modules/
+*/*/node_modules/
+venv/
+.venv/
+*/venv/
+*/.venv/
+__pycache__/
+*/*/__pycache__/
+*.pyc
 dist/
+*/dist/
 build/
-
-# Entornos locales y logs
+*/build/
 .env
+.env.*
+!.env.example
 *.log
+.coverage
+playwright-report/
