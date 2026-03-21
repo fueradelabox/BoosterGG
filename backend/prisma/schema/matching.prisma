@@ -3,32 +3,32 @@
 // ========================================
 
 model EmptyLegMatch {
-  id              String      @id @default(uuid())
-  
-  vehicleId       String
-  vehicle         Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  
+  id String @id @default(uuid())
+
+  vehicleId String
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
   originalOrigin      String
   originalDestination String
   originalEta         DateTime
-  
-  matchedCargoId  String?
-  matchedCargo    CargoOffer? @relation(fields: [matchedCargoId], references: [id], onDelete: SetNull)
-  
-  matchScore      Float
-  distanceDetour  Float
-  timeDetour      Int
-  
-  carbonSaved     Float
-  carbonFormula   String      @default("GLEC_V3")
-  
-  status          MatchStatus @default(PENDING)
-  expiresAt       DateTime
-  
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  acceptedAt      DateTime?
-  
+
+  matchedCargoId String?
+  matchedCargo   CargoOffer? @relation(fields: [matchedCargoId], references: [id], onDelete: SetNull)
+
+  matchScore     Float
+  distanceDetour Float
+  timeDetour     Int
+
+  carbonSaved   Float
+  carbonFormula String @default("GLEC_V3")
+
+  status    MatchStatus @default(PENDING)
+  expiresAt DateTime
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  acceptedAt DateTime?
+
   @@index([vehicleId])
   @@index([matchedCargoId])
   @@index([status])

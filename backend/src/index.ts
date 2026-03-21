@@ -12,6 +12,7 @@ import app from './app.js';
 import { loadEnv } from './config/env.js';
 import SocketService from './services/socket.service.js';
 import RedisService from './services/redis.service.js';
+import { startTeltonikaGateway } from './iot/teltonikaGateway.js';
 
 async function bootstrap() {
     // 1. Load secrets from GCP Secret Manager → inject into process.env
@@ -67,6 +68,9 @@ async function bootstrap() {
         console.log(`   GET  /api/contracts                (Contract Copilot)`);
         console.log(`   POST /api/contracts/:id/analyze    (AI Analysis)`);
     });
+
+    // 5. Start IoT TCP Gateway (Teltonika FMC150) — non-blocking, parallel to HTTP
+    startTeltonikaGateway(5000);
 }
 
 bootstrap().catch((error) => {

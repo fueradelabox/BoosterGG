@@ -18,27 +18,7 @@ import { PackageIconPhosphor, TruckIconPhosphor, RouteIcon, ZapIcon } from '../c
 import { DEFAULT_ERROR_MESSAGE } from '../constants';
 import LoadingSpinner from '../components/LoadingSpinner';
 
-const initialMockCargoOffers: CargoOffer[] = [
-  // (Data from original file)
-  { id: 'CGO001', origin: 'Santiago', destination: 'Valparaíso', cargoType: 'Electrónicos', weightKg: 500, volumeM3: 2, pickupDate: '2024-08-15', deliveryDate: '2024-08-16', status: 'Pending', shipperId: 'shipper' },
-  { id: 'CGO002', origin: 'Concepción', destination: 'Puerto Montt', cargoType: 'Alimentos Perecederos', weightKg: 1200, volumeM3: 10, pickupDate: '2024-08-18', deliveryDate: '2024-08-19', status: 'Pending', shipperId: 'shipper' },
-  { id: 'CGO003', origin: 'Antofagasta', destination: 'Calama', cargoType: 'Material de Construcción', weightKg: 25000, volumeM3: 30, pickupDate: '2024-08-17', deliveryDate: '2024-08-17', status: 'Matched', shipperId: 'shipper' },
-  { id: 'CGO004', origin: 'Santiago', destination: 'Valparaíso', cargoType: 'Textiles', weightKg: 300, volumeM3: 1.5, pickupDate: '2024-08-15', deliveryDate: '2024-08-16', status: 'Pending', shipperId: 'shipper' },
-  { id: 'CGO005', origin: 'Valparaíso', destination: 'Santiago', cargoType: 'Devoluciones', weightKg: 400, volumeM3: 2.5, pickupDate: '2024-08-20', deliveryDate: '2024-08-20', status: 'Pending', shipperId: 'shipper' },
-  { id: 'CGO006', origin: 'Santiago', destination: 'Rancagua', cargoType: 'Herramientas', weightKg: 700, volumeM3: 3, pickupDate: '2024-08-19', deliveryDate: '2024-08-19', status: 'Pending', shipperId: 'shipper' },
-  { id: 'CGO007', origin: 'Santiago', destination: 'Talca', cargoType: 'Maquinaria Ligera', weightKg: 1500, volumeM3: 8, pickupDate: '2024-08-22', deliveryDate: '2024-08-23', status: 'Pending', shipperId: 'shipper' },
-  { id: 'CGO008', origin: 'La Serena', destination: 'Copiapó', cargoType: 'Insumos Agrícolas', weightKg: 900, volumeM3: 5, pickupDate: '2024-08-21', deliveryDate: '2024-08-21', status: 'Pending', shipperId: 'shipper' },
-];
 
-const initialMockVehicles: Vehicle[] = [
-  // (Data from original file)
-  { id: 'VEH001', type: 'Truck (LTL)', capacityKg: 1000, capacityM3: 5, currentLocation: 'Santiago', availability: 'Available', driverName: 'Juan Pérez' },
-  { id: 'VEH002', type: 'Refrigerated Truck', capacityKg: 2000, capacityM3: 15, currentLocation: 'Rancagua', availability: 'Available', driverName: 'Maria González' },
-  { id: 'VEH003', type: 'Truck (FTL)', capacityKg: 30000, capacityM3: 40, currentLocation: 'Calama', availability: 'On Trip', driverName: 'Carlos Silva' },
-  { id: 'VEH004', type: 'Van', capacityKg: 800, capacityM3: 4, currentLocation: 'Valparaíso', availability: 'Available', driverName: 'Luisa Martinez' },
-  { id: 'VEH005', type: 'Truck (FTL)', capacityKg: 28000, capacityM3: 35, currentLocation: 'Santiago', availability: 'Available', driverName: 'Pedro Araya' },
-  { id: 'VEH006', type: 'Truck (LTL)', capacityKg: 1200, capacityM3: 6, currentLocation: 'La Serena', availability: 'Available', driverName: 'Sofia Castro' },
-];
 
 // Reusable styles
 const inputStyle = "mt-1 block w-full px-3 py-2 border border-[#40474f] rounded-md shadow-sm focus:outline-none focus:ring-[#3f7fbf] focus:border-[#3f7fbf] sm:text-sm bg-[#1f2328] text-white placeholder-[#a2abb3]/70";
@@ -195,13 +175,11 @@ const LoadOrchestrationPage: React.FC = () => {
       ]);
 
       if (cargoRes.success) {
-        setCargoOffersList(cargoRes.data!.length > 0 ? cargoRes.data! : initialMockCargoOffers);
-        if (cargoRes.data!.length === 0) apiService.initializeData('cargo', initialMockCargoOffers);
+        setCargoOffersList(cargoRes.data || []);
       }
 
       if (vehicleRes.success) {
-        setVehiclesList(vehicleRes.data!.length > 0 ? vehicleRes.data! : initialMockVehicles);
-        if (vehicleRes.data!.length === 0) apiService.initializeData('vehicles', initialMockVehicles);
+        setVehiclesList(vehicleRes.data || []);
       }
       setIsPageLoading(false);
     };
@@ -249,7 +227,10 @@ const LoadOrchestrationPage: React.FC = () => {
         {pendingOffers.length > 0 ? (
           <CargoOffers offers={pendingOffers} selectedId={selectedCargoForMatching?.id || null} onSelect={setSelectedCargoForMatching} />
         ) : (
-          <p className="text-[#a2abb3]/80 text-sm sm:text-base">No hay ofertas de carga pendientes.</p>
+          <div className="text-center py-8">
+            <p className="text-[#a2abb3]/80 text-sm sm:text-base">No hay ofertas de carga disponibles en este momento.</p>
+            <p className="text-[#a2abb3]/50 text-xs mt-2">Las ofertas aparecerán aquí cuando sean registradas en el sistema.</p>
+          </div>
         )}
       </Card>
 

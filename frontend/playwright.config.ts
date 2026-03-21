@@ -1,7 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Booster 2.0 - Playwright E2E Configuration
+ * Booster 2.0 - Playwright E2E Configuration (True E2E / Zero Mocks)
+ *
+ * Default: Tests run against local Docker Compose environment.
+ * Override with PLAYWRIGHT_BASE_URL for CI/CD or production testing.
+ *
+ * Setup:
+ *   docker compose -f docker-compose.e2e.yml up -d --build
+ *   docker compose -f docker-compose.e2e.yml exec backend npx prisma db push --schema=prisma/schema
+ *   docker compose -f docker-compose.e2e.yml exec backend npx tsx prisma/seed.ts
+ *   PLAYWRIGHT_BASE_URL=http://localhost:3000 API_URL=http://localhost:3001 npx playwright test
+ *   docker compose -f docker-compose.e2e.yml down -v
+ *
  * @see https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({
@@ -27,8 +38,8 @@ export default defineConfig({
 
     /* Shared settings for all the projects below */
     use: {
-        /* Base URL — PLAYWRIGHT_BASE_URL from CI, or fallback to production Cloud Run */
-        baseURL: process.env.PLAYWRIGHT_BASE_URL || process.env.PLAYWRIGHT_BASE_URL || 'https://booster-frontend-rzadkfstga-tl.a.run.app',
+        /* Base URL — defaults to local Docker Compose frontend (Nginx on :3000) */
+        baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
 
         /* Collect trace when retrying the failed test */
         trace: 'on-first-retry',
@@ -36,7 +47,7 @@ export default defineConfig({
         /* Take screenshot on failure */
         screenshot: 'only-on-failure',
 
-        /* Increase timeout for Cloud Run cold starts */
+        /* Timeout for actions and navigation */
         actionTimeout: 15000,
         navigationTimeout: 30000,
     },
@@ -60,5 +71,16 @@ export default defineConfig({
         },
     ],
 
-    /* No local webServer — we test against production */
+    /*
+     * Local E2E Environment (Docker Compose):
+     * The environment must be running before tests execute.
+     * See docker-compose.e2e.yml in the project root.
+     *
+     * Services:
+     *   - Frontend (Nginx):   http://localhost:3000
+     *   - Backend (Node.js):  http://localhost:3001
+     *   - Python FMS API:     http://localhost:8000
+     *   - PostgreSQL:         localhost:5433
+     *   - Redis:              localhost:6380
+     */
 });

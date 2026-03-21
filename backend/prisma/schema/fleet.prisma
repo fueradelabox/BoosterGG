@@ -3,22 +3,24 @@
 // ========================================
 
 model Vehicle {
-  id              String   @id @default(uuid())
+  id              String              @id @default(uuid())
   type            VehicleType
   capacityKg      Float
   capacityM3      Float
   currentLocation String
   availability    VehicleAvailability
   driverName      String?
-  
+  imei            String?             @unique
+  telemetrySource TelemetrySource     @default(MOBILE_APP)
+
   carrierId       String
-  carrier         User     @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  carrier         User            @relation(fields: [carrierId], references: [id], onDelete: Cascade)
   shipments       Shipment[]
   emptyLegMatches EmptyLegMatch[]
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([carrierId])
   @@index([availability])
 }
@@ -37,23 +39,23 @@ enum VehicleAvailability {
 }
 
 model Shipment {
-  id                String   @id @default(uuid())
+  id                String         @id @default(uuid())
   currentLocation   String
   status            ShipmentStatus
   estimatedDelivery DateTime
   realTimeData      Json?
-  
-  cargoId           String
-  cargo             CargoOffer @relation(fields: [cargoId], references: [id], onDelete: Cascade)
-  vehicleId         String
-  vehicle           Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  alerts            Alert[]
-  sensorReadings    SensorReading[]
-  carbonRecords     CarbonRecord[]
-  
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  
+
+  cargoId        String
+  cargo          CargoOffer      @relation(fields: [cargoId], references: [id], onDelete: Cascade)
+  vehicleId      String
+  vehicle        Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  alerts         Alert[]
+  sensorReadings SensorReading[]
+  carbonRecords  CarbonRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([cargoId])
   @@index([vehicleId])
   @@index([status])
@@ -68,19 +70,19 @@ enum ShipmentStatus {
 }
 
 model Alert {
-  id                String   @id @default(uuid())
-  timestamp         DateTime @default(now())
-  message           String
-  severity          AlertSeverity
-  isRead            Boolean  @default(false)
-  
+  id        String        @id @default(uuid())
+  timestamp DateTime      @default(now())
+  message   String
+  severity  AlertSeverity
+  isRead    Boolean       @default(false)
+
   relatedShipmentId String?
   relatedShipment   Shipment? @relation(fields: [relatedShipmentId], references: [id], onDelete: SetNull)
   recipientId       String?
-  recipient         User?    @relation(fields: [recipientId], references: [id], onDelete: SetNull)
-  
-  createdAt         DateTime @default(now())
-  
+  recipient         User?     @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
   @@index([recipientId])
   @@index([severity])
   @@index([isRead])
@@ -102,9 +104,9 @@ model Notification {
   data      Json?
   isRead    Boolean          @default(false)
   emailSent Boolean          @default(false)
-  
-  createdAt DateTime         @default(now())
-  
+
+  createdAt DateTime @default(now())
+
   @@index([userId, isRead])
   @@index([createdAt])
 }
@@ -128,18 +130,22 @@ enum SensorType {
 }
 
 model SensorReading {
-  id          String     @id @default(uuid())
-  timestamp   DateTime   @default(now())
+  id          String          @id @default(uuid())
+  timestamp   DateTime        @default(now())
   shipmentId  String
-  shipment    Shipment   @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  shipment    Shipment        @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
   sensorType  SensorType
   value       Float
   unit        String
   latitude    Float?
   longitude   Float?
   deviceId    String?
-  isSimulated Boolean    @default(false)
-  
+  isSimulated Boolean         @default(false)
+  source      TelemetrySource @default(MOBILE_APP)
+  fuelLevel   Float? // Litros o porcentaje leídos del CAN Bus
+  engineRpm   Int? // Revoluciones por minuto para detectar ralentí
+  odometer    Float? // Kilometraje absoluto del tablero
+
   @@index([shipmentId])
   @@index([sensorType])
   @@index([timestamp])
@@ -151,14 +157,20 @@ model BlockchainEvent {
   eventType       String
   details         Json
   relatedEntityId String?
-  
-  previousHash    String?
-  currentHash     String
-  
-  actorId         String?
-  actor           User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
-  
+
+  previousHash String?
+  currentHash  String
+
+  actorId String?
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
   @@index([eventType])
   @@index([timestamp])
   @@index([currentHash])
+}
+
+enum TelemetrySource {
+  TELTONIKA_FMC
+  MOBILE_APP
+  OEM_API
 }

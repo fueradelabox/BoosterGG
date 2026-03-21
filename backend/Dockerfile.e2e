@@ -1,0 +1,51 @@
+# ==============================================================
+# Booster 2.0 Backend — E2E Dockerfile (Non-Distroless)
+#
+# Uses node:20-alpine as runtime (not Distroless) to allow:
+# - healthcheck with wget
+# - prisma db push / seed execution via exec
+# - debugging with shell access
+# ==============================================================
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including devDependencies for TypeScript + tsx)
+RUN npm install
+
+# Copy Prisma schema and generate client
+COPY prisma ./prisma
+RUN npx prisma generate --schema=prisma/schema
+
+# Copy the rest of the source code
+COPY . .
+
+# Build the TypeScript code
+RUN npm run build
+
+# ==============================================================
+# Runtime — Node.js Alpine (with shell for healthchecks & exec)
+# ==============================================================
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install wget for healthchecks
+RUN apk add --no-cache wget
+
+# Copy everything from builder (we need tsx for seeding)
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/src ./src
+
+ENV NODE_ENV=development
+ENV PORT=3001
+
+EXPOSE 3001
+
+CMD ["node", "dist/index.js"]

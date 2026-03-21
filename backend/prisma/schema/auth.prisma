@@ -3,46 +3,46 @@
 // ========================================
 
 model User {
-  id                String   @id @default(uuid())
-  username          String   @unique
-  email             String   @unique
-  passwordHash      String
-  name              String
-  role              Role
-  companyName       String
-  rating            Float    @default(3.5)
-  completedTrips    Int      @default(0)
-  status            UserStatus @default(ACTIVE)
-  preferences       Json     // Store UserPreferences as JSON
-  avatarUrl         String?
-  certifications    String[] // Array of certifications
-  
+  id             String     @id @default(uuid())
+  username       String     @unique
+  email          String     @unique
+  passwordHash   String
+  name           String
+  role           Role
+  companyName    String
+  rating         Float      @default(3.5)
+  completedTrips Int        @default(0)
+  status         UserStatus @default(ACTIVE)
+  preferences    Json // Store UserPreferences as JSON
+  avatarUrl      String?
+  certifications String[] // Array of certifications
+
   // Carrier-specific fields
-  carrierType       CarrierType?     // COMPANY o INDEPENDENT
-  transportRole     TransportRole?   // OWNER, DRIVER, OWNER_DRIVER
-  parentCompanyId   String?          // Si es conductor de una empresa
-  parentCompany     User?            @relation("CompanyDrivers", fields: [parentCompanyId], references: [id])
-  companyDrivers    User[]           @relation("CompanyDrivers")
-  
+  carrierType     CarrierType? // COMPANY o INDEPENDENT
+  transportRole   TransportRole? // OWNER, DRIVER, OWNER_DRIVER
+  parentCompanyId String? // Si es conductor de una empresa
+  parentCompany   User?          @relation("CompanyDrivers", fields: [parentCompanyId], references: [id])
+  companyDrivers  User[]         @relation("CompanyDrivers")
+
   // Relations
-  cargoOffers       CargoOffer[]
-  vehicles          Vehicle[]
-  alerts            Alert[]
-  blockchainEvents  BlockchainEvent[]
-  esgCertificates   ESGCertificate[]
-  serviceRequests   ServiceRequest[] @relation("ShipperRequests")
-  serviceOffers     ServiceOffer[]   @relation("CarrierOffers")
-  assignedServices  ServiceRequest[] @relation("AssignedDriver")
-  notifications     Notification[]
-  integrations      IntegrationConfig[]
-  
+  cargoOffers      CargoOffer[]
+  vehicles         Vehicle[]
+  alerts           Alert[]
+  blockchainEvents BlockchainEvent[]
+  esgCertificates  ESGCertificate[]
+  serviceRequests  ServiceRequest[]    @relation("ShipperRequests")
+  serviceOffers    ServiceOffer[]      @relation("CarrierOffers")
+  assignedServices ServiceRequest[]    @relation("AssignedDriver")
+  notifications    Notification[]
+  integrations     IntegrationConfig[]
+
   // BoosterFMS Orders
-  shipperOrders     Order[]          @relation("ShipperOrders")
-  carrierOrders     Order[]          @relation("CarrierOrders")
-  
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  
+  shipperOrders Order[] @relation("ShipperOrders")
+  carrierOrders Order[] @relation("CarrierOrders")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([username])
   @@index([email])
   @@index([role])

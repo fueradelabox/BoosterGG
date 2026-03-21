@@ -18,8 +18,14 @@ if (!GOOGLE_MAPS_API_KEY) {
 
 export const NAV_ITEMS = [
   // Todos los usuarios autenticados
-  { name: 'Inicio', path: '/', icon: 'HouseIcon', description: 'Página principal.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Guest'] },
-  { name: 'Panel', path: '/dashboard', icon: 'DashboardIcon', description: 'Métricas y actividades recientes.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
+  { name: 'Inicio', path: '/', icon: 'HouseIcon', description: 'Página principal.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Driver', 'Guest'] },
+  { name: 'Panel', path: '/dashboard', icon: 'DashboardIcon', description: 'Métricas y actividades recientes.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Driver'] },
+
+  // ===== Portales SaaS (acceso directo desde sidebar) =====
+  { name: 'Mi Portal', path: '/portal/driver', icon: 'TruckIconPhosphor', description: 'Portal del conductor.', allowedRoles: ['Driver'] },
+  { name: 'Mi Portal', path: '/portal/shipper', icon: 'PackageIconPhosphor', description: 'Portal del generador de carga.', allowedRoles: ['Shipper'] },
+  { name: 'Centro Comando', path: '/portal/fleet', icon: 'RouteIcon', description: 'Centro de comando de flota.', allowedRoles: ['Carrier'] },
+  { name: 'Portal Admin', path: '/portal/admin', icon: 'GearIcon', description: 'Panel analítico de administración.', allowedRoles: ['Admin'] },
 
   // Shipper: Flujo completo de transporte
   { name: 'Nuevo Envío', path: '/create-request', icon: 'PackageIconPhosphor', description: 'Crea un requerimiento de transporte.', allowedRoles: ['Admin', 'Shipper'], isNew: true },
@@ -29,7 +35,7 @@ export const NAV_ITEMS = [
   // Carrier: Flujo completo de transporte
   { name: 'Oportunidades', path: '/opportunities', icon: 'ZapIcon', description: 'Encuentra cargas disponibles.', allowedRoles: ['Admin', 'Carrier'], isNew: true },
   { name: 'Mi Flota', path: '/fleet', icon: 'TruckIconPhosphor', description: 'Gestiona tus vehículos.', allowedRoles: ['Admin', 'Carrier'] },
-  { name: 'Mis Servicios', path: '/loads', icon: 'PackageIconPhosphor', description: 'Servicios activos y completados.', allowedRoles: ['Carrier'] },
+  { name: 'Mis Servicios', path: '/loads', icon: 'PackageIconPhosphor', description: 'Servicios activos y completados.', allowedRoles: ['Admin', 'Carrier'] },
 
   // Booster 2.0 Features
   { name: 'Smart Matching', path: '/matching', icon: 'LinkIcon', description: 'Matching inteligente de carga.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
@@ -44,7 +50,7 @@ export const NAV_ITEMS = [
   { name: 'Simulador', path: '/simulator', icon: 'LightningIcon', description: 'What-if: rutas, flota, demanda.', allowedRoles: ['Admin', 'Shipper'], isNew: true },
 
   // Comunes
-  { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
+  { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Driver'] },
   { name: 'Análisis', path: '/analytics', icon: 'ChartLineIcon', description: 'Métricas de rendimiento.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },
 
   // Configuración

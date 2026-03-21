@@ -1,0 +1,138 @@
+# ==============================================================
+# Booster 2.0 — Ephemeral E2E Test Environment (Zero Mocks)
+#
+# Levanta un Full-Stack local con servicios REALES para que
+# Playwright ejecute tests contra las APIs y DB verdaderas.
+#
+# USO:
+#   docker compose -f docker-compose.e2e.yml up -d --build
+#   docker compose -f docker-compose.e2e.yml exec backend npx prisma db push --schema=prisma/schema
+#   docker compose -f docker-compose.e2e.yml exec backend npx tsx prisma/seed.ts
+#   cd frontend && PLAYWRIGHT_BASE_URL=http://localhost:3000 API_URL=http://localhost:3001 npx playwright test
+#   docker compose -f docker-compose.e2e.yml down -v
+# ==============================================================
+
+services:
+  # ====================================================================
+  # PostgreSQL 14 + pgvector — Base de datos efímera
+  # ====================================================================
+  postgres:
+    image: pgvector/pgvector:pg14
+    environment:
+      POSTGRES_USER: booster
+      POSTGRES_PASSWORD: booster_e2e_pass
+      POSTGRES_DB: booster_e2e
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_e2e_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booster -d booster_e2e"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - e2e-network
+
+  # ====================================================================
+  # Redis 7 — Cache efímero
+  # ====================================================================
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - e2e-network
+
+  # ====================================================================
+  # Backend Node.js (Express + Prisma) — API Principal
+  # ====================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.e2e
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      PORT: "3001"
+      DATABASE_URL: "postgresql://booster:booster_e2e_pass@postgres:5432/booster_e2e?schema=public"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      JWT_SECRET: "e2e-test-jwt-secret-minimum-32-characters-long"
+      JWT_EXPIRES_IN: "7d"
+      CORS_ORIGIN: "http://localhost:3000,http://localhost:5173"
+      PYTHON_API_URL: "http://python_api:8080"
+      GOOGLE_MAPS_API_KEY: "e2e-maps-key-not-real"
+      GEMINI_API_KEY: "e2e-gemini-key-not-real"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - e2e-network
+
+  # ====================================================================
+  # Python FMS API (FastAPI + SQLAlchemy) — Fleet Management
+  # ====================================================================
+  python_api:
+    build:
+      context: ./backend/python_api
+      dockerfile: Dockerfile.e2e
+    ports:
+      - "8000:8080"
+    environment:
+      DATABASE_URL: "postgresql://booster:booster_e2e_pass@postgres:5432/booster_e2e?schema=public"
+      JWT_SECRET: "e2e-test-jwt-secret-minimum-32-characters-long"
+      CORS_ORIGINS: "http://localhost:3000,http://localhost:5173,http://localhost:3001"
+      PORT: "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - e2e-network
+
+  # ====================================================================
+  # Frontend (Nginx SPA) — Portal unificado
+  # ====================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: "http://localhost:3001"
+        VITE_API_BASE_URL: "http://localhost:3001"
+        VITE_FMS_API_URL: "http://localhost:8000"
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - e2e-network
+
+volumes:
+  pg_e2e_data:
+    driver: local
+
+networks:
+  e2e-network:
+    driver: bridge

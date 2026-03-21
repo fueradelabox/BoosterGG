@@ -11,44 +11,7 @@ import RouteHistoryPanel from '../components/RouteHistoryPanel';
 import IoTSensorPanel from '../components/IoTSensorPanel';
 import { useAuth } from '../contexts/AuthContext';
 
-const initialMockShipments: Shipment[] = [
-  {
-    id: 'SMRTCGO-001',
-    cargoId: 'CGO001',
-    vehicleId: 'VEH-001 [Camión Frío]',
-    driverName: 'Juan Pérez',
-    origin: 'Santiago Centro',
-    destination: 'Valparaíso Puerto',
-    currentLocation: 'Ruta 68, km 50',
-    status: 'In Transit',
-    estimatedDelivery: '2024-08-01 18:00',
-    realTimeData: { latitude: -33.3000, longitude: -70.9000, speedKmh: 85, doorOpen: false }
-  },
-  {
-    id: 'SMRTCGO-002',
-    cargoId: 'CGO002',
-    vehicleId: 'VEH-002 [Furgoneta]',
-    driverName: 'Maria Gonzalez',
-    origin: 'Rancagua',
-    destination: 'Santiago Las Condes',
-    currentLocation: 'Angostura',
-    status: 'In Transit',
-    estimatedDelivery: '2024-08-03 15:00',
-    realTimeData: { latitude: -33.8000, longitude: -70.7000, speedKmh: 70, temperatureCelsius: 2, humidityPercent: 60, doorOpen: false, vibrationLevel: 'Low' }
-  },
-  {
-    id: 'SMRTCGO-003',
-    cargoId: 'CGO003',
-    vehicleId: 'VEH-003 [Camión LTL]',
-    driverName: 'Carlos Diaz',
-    origin: 'Antofagasta',
-    destination: 'Calama',
-    currentLocation: 'Baquedano',
-    status: 'Issue Reported',
-    estimatedDelivery: '2024-08-02 12:00',
-    realTimeData: { latitude: -23.3000, longitude: -69.8000, speedKmh: 0, doorOpen: true, vibrationLevel: 'High' }
-  },
-];
+
 
 const DEFAULT_MAP_CENTER = { lat: -33.45694, lng: -70.64827 };
 const DEFAULT_MAP_ZOOM = 7;
@@ -73,16 +36,7 @@ const VisibilitySecurityPage: React.FC = () => {
     const loadData = async () => {
       setIsPageLoading(true);
       const res = await apiService.getData<Shipment[]>('shipments');
-      let loadedShipments: Shipment[] = [];
-      if (res.success && res.data!.length === 0) {
-        apiService.initializeData('shipments', initialMockShipments);
-        const newRes = await apiService.getData<Shipment[]>('shipments');
-        if (newRes.success) {
-          loadedShipments = newRes.data!;
-        }
-      } else if (res.success) {
-        loadedShipments = res.data!;
-      }
+      const loadedShipments = (res.success && res.data) ? res.data : [];
       setShipmentsList(loadedShipments);
       if (loadedShipments.length > 0) {
         setSelectedShipment(loadedShipments[0]);
@@ -288,7 +242,7 @@ const VisibilitySecurityPage: React.FC = () => {
                   )}
                 </div>
               </div>
-            )) : <p className="text-sm text-[#a2abb3]/70">No hay envíos para mostrar.</p>}
+            )) : <p className="text-sm text-[#a2abb3]/70">No hay envíos activos. Esperando telemetría...</p>}
           </div>
 
           {/* Detalles del Envío y Mapa */}

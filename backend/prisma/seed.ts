@@ -3,16 +3,16 @@ import { hashPassword } from '../src/utils/password.js';
 import crypto from 'crypto';
 
 /**
- * Booster 2.0 — Comprehensive Production Seed
+ * Booster 2.0 — Seed RBAC Unificado (Fase 4.1: Data Parity)
  * 
  * Company: TransAustral Logística SpA (RUT 76.543.210-K)
  * Creates realistic Chilean logistics data for ALL modules.
  * 
- * Credentials:
- *   admin    / Booster2026!
- *   shipper  / Booster2026!
- *   carrier1 / Booster2026!
- *   carrier2 / Booster2026!
+ * 🔑 Cuentas Maestras (alineadas con app.boosterchile.com):
+ *   admin@booster.cl    / booster2026  (Admin)
+ *   driver@booster.cl   / booster2026  (Driver)
+ *   shipper@booster.cl  / booster2026  (Shipper)
+ *   fleet@booster.cl    / booster2026  (Carrier / Fleet)
  */
 
 function sha256(data: string): string {
@@ -20,7 +20,7 @@ function sha256(data: string): string {
 }
 
 async function main() {
-    console.log('🌱 Booster 2.0 — Seed Comprehensivo');
+    console.log('🌱 Booster 2.0 — Seed RBAC Unificado (Fase 4.1)');
     console.log('   Empresa: TransAustral Logística SpA\n');
 
     console.log('🧹 Limpiando base de datos (Entidades transaccionales)...');
@@ -41,19 +41,22 @@ async function main() {
     }
     console.log('✅ Base de datos limpiada. Iniciando inyección de datos...\n');
 
-    const password = await hashPassword('Booster2026!');
+    // =============================================
+    // CONTRASEÑA UNIVERSAL — bcrypt hash (12 rounds)
+    // =============================================
+    const password = await hashPassword('booster2026');
 
     // =============================================
-    // 1. USERS (4 roles)
+    // 1. USERS — 4 Cuentas RBAC Maestras
     // =============================================
-    const admin = await prisma.user.upsert({
-        where: { username: 'admin' },
-        update: {},
+    const adminUser = await prisma.user.upsert({
+        where: { email: 'admin@booster.cl' },
+        update: { passwordHash: password, role: 'Admin', name: 'Admin Booster' },
         create: {
             username: 'admin',
-            email: 'felipe@boosterchile.com',
+            email: 'admin@booster.cl',
             passwordHash: password,
-            name: 'Felipe Vicencio',
+            name: 'Admin Booster',
             role: 'Admin',
             companyName: 'Booster Chile SpA',
             rating: 5.0,
@@ -61,39 +64,59 @@ async function main() {
             status: 'ACTIVE',
             preferences: { language: 'es', notifications: { email: true, inApp: true, sms: false }, theme: 'dark' },
             certifications: [],
-            avatarUrl: 'https://ui-avatars.com/api/?name=Felipe+V&background=4f46e5&color=FFFFFF',
+            avatarUrl: 'https://ui-avatars.com/api/?name=Admin+B&background=4f46e5&color=FFFFFF',
         },
     });
 
-    const shipper = await prisma.user.upsert({
-        where: { username: 'transaustral' },
-        update: {},
+    const driverUser = await prisma.user.upsert({
+        where: { email: 'driver@booster.cl' },
+        update: { passwordHash: password, role: 'Driver', name: 'Driver Booster' },
         create: {
-            username: 'transaustral',
-            email: 'carlos@transaustral.cl',
+            username: 'driver',
+            email: 'driver@booster.cl',
             passwordHash: password,
-            name: 'Carlos Muñoz',
+            name: 'Driver Booster',
+            role: 'Driver',
+            companyName: 'Booster Transporte',
+            rating: 4.2,
+            completedTrips: 78,
+            status: 'ACTIVE',
+            transportRole: 'DRIVER',
+            preferences: { language: 'es', notifications: { email: true, inApp: true, sms: false }, theme: 'dark' },
+            certifications: ['Licencia A4', 'Curso Manejo Defensivo'],
+            avatarUrl: 'https://ui-avatars.com/api/?name=Driver+B&background=ef4444&color=FFFFFF',
+        },
+    });
+
+    const shipperUser = await prisma.user.upsert({
+        where: { email: 'shipper@booster.cl' },
+        update: { passwordHash: password, role: 'Shipper', name: 'Shipper Booster' },
+        create: {
+            username: 'shipper',
+            email: 'shipper@booster.cl',
+            passwordHash: password,
+            name: 'Shipper Booster',
             role: 'Shipper',
-            companyName: 'TransAustral Logística SpA',
+            companyName: 'Booster Logistics',
             rating: 4.5,
             completedTrips: 42,
             status: 'ACTIVE',
             preferences: { language: 'es', notifications: { email: true, inApp: true, sms: true }, theme: 'light' },
             certifications: ['Certificación Operador Logístico'],
-            avatarUrl: 'https://ui-avatars.com/api/?name=Carlos+M&background=10b981&color=FFFFFF',
+            avatarUrl: 'https://ui-avatars.com/api/?name=Shipper+B&background=10b981&color=FFFFFF',
         },
     });
 
-    const carrier1 = await prisma.user.upsert({
-        where: { username: 'carrier_maria' },
-        update: {},
+    const fleetUser = await prisma.user.upsert({
+        where: { email: 'fleet@booster.cl' },
+        update: { passwordHash: password, role: 'Carrier', name: 'Fleet Booster' },
         create: {
-            username: 'carrier_maria',
-            email: 'maria@transportesgonzalez.cl',
+            username: 'fleet',
+            email: 'fleet@booster.cl',
             passwordHash: password,
-            name: 'María González',
+            name: 'Fleet Booster',
             role: 'Carrier',
-            companyName: 'Transportes González Ltda.',
+            companyName: 'Booster Fleet SpA',
             rating: 4.8,
             completedTrips: 156,
             status: 'ACTIVE',
@@ -101,53 +124,32 @@ async function main() {
             transportRole: 'OWNER',
             preferences: { language: 'es', notifications: { email: true, inApp: true, sms: true }, theme: 'dark' },
             certifications: ['RUTC Vigente', 'Seguro Carga Total', 'ISO 9001'],
-            avatarUrl: 'https://ui-avatars.com/api/?name=Maria+G&background=f59e0b&color=FFFFFF',
+            avatarUrl: 'https://ui-avatars.com/api/?name=Fleet+B&background=f59e0b&color=FFFFFF',
         },
     });
 
-    const carrier2 = await prisma.user.upsert({
-        where: { username: 'carrier_luis' },
-        update: {},
-        create: {
-            username: 'carrier_luis',
-            email: 'luis@independiente.cl',
-            passwordHash: password,
-            name: 'Luis Herrera',
-            role: 'Carrier',
-            companyName: 'Luis Herrera - Transporte Independiente',
-            rating: 4.2,
-            completedTrips: 78,
-            status: 'ACTIVE',
-            carrierType: 'INDEPENDENT',
-            transportRole: 'OWNER_DRIVER',
-            preferences: { language: 'es', notifications: { email: true, inApp: true, sms: false }, theme: 'dark' },
-            certifications: ['RUTC Vigente', 'Seguro Carga Básico'],
-            avatarUrl: 'https://ui-avatars.com/api/?name=Luis+H&background=ef4444&color=FFFFFF',
-        },
-    });
-
-    console.log('✅ Usuarios creados:', [admin.username, shipper.username, carrier1.username, carrier2.username].join(', '));
+    console.log('✅ 4 Cuentas RBAC creadas:', [adminUser.email, driverUser.email, shipperUser.email, fleetUser.email].join(', '));
 
     // =============================================
-    // 2. VEHICLES (6 vehículos)
+    // 2. VEHICLES (6 vehículos — asignados a fleetUser)
     // =============================================
     const v1 = await prisma.vehicle.create({
-        data: { type: 'TRUCK_FTL', capacityKg: 28000, capacityM3: 85, currentLocation: 'Santiago', availability: 'AVAILABLE', driverName: 'Pedro Soto', carrierId: carrier1.id },
+        data: { type: 'TRUCK_FTL', capacityKg: 28000, capacityM3: 85, currentLocation: 'Santiago', availability: 'AVAILABLE', driverName: 'Pedro Soto', imei: '355312345678901', telemetrySource: 'TELTONIKA_FMC', carrierId: fleetUser.id },
     });
     const v2 = await prisma.vehicle.create({
-        data: { type: 'TRUCK_FTL', capacityKg: 25000, capacityM3: 80, currentLocation: 'Concepción', availability: 'ON_TRIP', driverName: 'Roberto Díaz', carrierId: carrier1.id },
+        data: { type: 'TRUCK_FTL', capacityKg: 25000, capacityM3: 80, currentLocation: 'Concepción', availability: 'ON_TRIP', driverName: 'Roberto Díaz', carrierId: fleetUser.id },
     });
     const v3 = await prisma.vehicle.create({
-        data: { type: 'REFRIGERATED_TRUCK', capacityKg: 12000, capacityM3: 40, currentLocation: 'Valparaíso', availability: 'AVAILABLE', driverName: 'Ana Reyes', carrierId: carrier1.id },
+        data: { type: 'REFRIGERATED_TRUCK', capacityKg: 12000, capacityM3: 40, currentLocation: 'Valparaíso', availability: 'AVAILABLE', driverName: 'Ana Reyes', carrierId: fleetUser.id },
     });
     const v4 = await prisma.vehicle.create({
-        data: { type: 'TRUCK_LTL', capacityKg: 8000, capacityM3: 30, currentLocation: 'Santiago', availability: 'AVAILABLE', driverName: 'Luis Herrera', carrierId: carrier2.id },
+        data: { type: 'TRUCK_LTL', capacityKg: 8000, capacityM3: 30, currentLocation: 'Santiago', availability: 'AVAILABLE', driverName: 'Driver Booster', carrierId: fleetUser.id },
     });
     const v5 = await prisma.vehicle.create({
-        data: { type: 'VAN', capacityKg: 3500, capacityM3: 15, currentLocation: 'Rancagua', availability: 'MAINTENANCE', driverName: 'Diego Torres', carrierId: carrier2.id },
+        data: { type: 'VAN', capacityKg: 3500, capacityM3: 15, currentLocation: 'Rancagua', availability: 'MAINTENANCE', driverName: 'Diego Torres', carrierId: fleetUser.id },
     });
     const v6 = await prisma.vehicle.create({
-        data: { type: 'TRUCK_LTL', capacityKg: 10000, capacityM3: 35, currentLocation: 'Santiago', availability: 'AVAILABLE', driverName: 'Carlos Vega', carrierId: carrier1.id },
+        data: { type: 'TRUCK_LTL', capacityKg: 10000, capacityM3: 35, currentLocation: 'Santiago', availability: 'AVAILABLE', driverName: 'Carlos Vega', carrierId: fleetUser.id },
     });
     console.log('✅ 6 vehículos creados');
 
@@ -158,14 +160,14 @@ async function main() {
     const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
     const addHours = (d: Date, n: number) => new Date(d.getTime() + n * 3600000);
 
-    const c1 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Valparaíso', cargoType: 'Electrónicos', weightKg: 2500, volumeM3: 8, pickupDate: addDays(now, 1), deliveryDate: addDays(now, 1), status: 'PENDING', shipperId: shipper.id } });
-    const c2 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Concepción', cargoType: 'Alimentos Secos', weightKg: 12000, volumeM3: 45, pickupDate: addDays(now, 2), deliveryDate: addDays(now, 3), status: 'PENDING', shipperId: shipper.id } });
-    const c3 = await prisma.cargoOffer.create({ data: { origin: 'Valparaíso', destination: 'Santiago', cargoType: 'Repuestos Automotrices', weightKg: 4500, volumeM3: 12, pickupDate: addDays(now, -3), deliveryDate: addDays(now, -2), status: 'IN_TRANSIT', shipperId: shipper.id } });
-    const c4 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Antofagasta', cargoType: 'Insumos Mineros', weightKg: 22000, volumeM3: 60, pickupDate: addDays(now, 3), deliveryDate: addDays(now, 5), status: 'PENDING', shipperId: shipper.id } });
-    const c5 = await prisma.cargoOffer.create({ data: { origin: 'Concepción', destination: 'Santiago', cargoType: 'Madera Procesada', weightKg: 20000, volumeM3: 75, pickupDate: addDays(now, -7), deliveryDate: addDays(now, -5), status: 'DELIVERED', shipperId: shipper.id } });
-    const c6 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Temuco', cargoType: 'Productos Farmacéuticos', weightKg: 800, volumeM3: 3, pickupDate: addDays(now, 4), deliveryDate: addDays(now, 5), status: 'PENDING', shipperId: shipper.id } });
-    const c7 = await prisma.cargoOffer.create({ data: { origin: 'Valparaíso', destination: 'La Serena', cargoType: 'Frutas Frescas', weightKg: 8000, volumeM3: 35, pickupDate: addDays(now, 2), deliveryDate: addDays(now, 3), status: 'MATCHED', shipperId: shipper.id } });
-    const c8 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Iquique', cargoType: 'Materiales de Construcción', weightKg: 25000, volumeM3: 80, pickupDate: addDays(now, 5), deliveryDate: addDays(now, 8), status: 'PENDING', shipperId: shipper.id } });
+    const c1 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Valparaíso', cargoType: 'Electrónicos', weightKg: 2500, volumeM3: 8, pickupDate: addDays(now, 1), deliveryDate: addDays(now, 1), status: 'PENDING', shipperId: shipperUser.id } });
+    const c2 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Concepción', cargoType: 'Alimentos Secos', weightKg: 12000, volumeM3: 45, pickupDate: addDays(now, 2), deliveryDate: addDays(now, 3), status: 'PENDING', shipperId: shipperUser.id } });
+    const c3 = await prisma.cargoOffer.create({ data: { origin: 'Valparaíso', destination: 'Santiago', cargoType: 'Repuestos Automotrices', weightKg: 4500, volumeM3: 12, pickupDate: addDays(now, -3), deliveryDate: addDays(now, -2), status: 'IN_TRANSIT', shipperId: shipperUser.id } });
+    const c4 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Antofagasta', cargoType: 'Insumos Mineros', weightKg: 22000, volumeM3: 60, pickupDate: addDays(now, 3), deliveryDate: addDays(now, 5), status: 'PENDING', shipperId: shipperUser.id } });
+    const c5 = await prisma.cargoOffer.create({ data: { origin: 'Concepción', destination: 'Santiago', cargoType: 'Madera Procesada', weightKg: 20000, volumeM3: 75, pickupDate: addDays(now, -7), deliveryDate: addDays(now, -5), status: 'DELIVERED', shipperId: shipperUser.id } });
+    const c6 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Temuco', cargoType: 'Productos Farmacéuticos', weightKg: 800, volumeM3: 3, pickupDate: addDays(now, 4), deliveryDate: addDays(now, 5), status: 'PENDING', shipperId: shipperUser.id } });
+    const c7 = await prisma.cargoOffer.create({ data: { origin: 'Valparaíso', destination: 'La Serena', cargoType: 'Frutas Frescas', weightKg: 8000, volumeM3: 35, pickupDate: addDays(now, 2), deliveryDate: addDays(now, 3), status: 'MATCHED', shipperId: shipperUser.id } });
+    const c8 = await prisma.cargoOffer.create({ data: { origin: 'Santiago', destination: 'Iquique', cargoType: 'Materiales de Construcción', weightKg: 25000, volumeM3: 80, pickupDate: addDays(now, 5), deliveryDate: addDays(now, 8), status: 'PENDING', shipperId: shipperUser.id } });
     console.log('✅ 8 ofertas de carga creadas');
 
     // =============================================
@@ -228,21 +230,21 @@ async function main() {
     // =============================================
     // 6. ALERTS (6 alertas variadas)
     // =============================================
-    await prisma.alert.create({ data: { message: 'Envío en camino — ETA 3 horas', severity: 'INFO', relatedShipmentId: s1.id, recipientId: shipper.id } });
-    await prisma.alert.create({ data: { message: 'Retraso detectado en Ruta 5 Sur — tráfico pesado', severity: 'WARNING', relatedShipmentId: s5.id, recipientId: shipper.id } });
-    await prisma.alert.create({ data: { message: 'Envío entregado exitosamente en Quilicura', severity: 'INFO', relatedShipmentId: s2.id, recipientId: shipper.id, isRead: true } });
-    await prisma.alert.create({ data: { message: 'Temperatura fuera de rango en camión refrigerado', severity: 'CRITICAL', relatedShipmentId: s3.id, recipientId: carrier1.id } });
-    await prisma.alert.create({ data: { message: 'Vehículo VAN en mantención — fecha estimada retorno: mañana', severity: 'WARNING', recipientId: carrier2.id } });
-    await prisma.alert.create({ data: { message: 'Nuevo envío disponible: Santiago → Antofagasta (22 ton)', severity: 'INFO', recipientId: carrier1.id } });
+    await prisma.alert.create({ data: { message: 'Envío en camino — ETA 3 horas', severity: 'INFO', relatedShipmentId: s1.id, recipientId: shipperUser.id } });
+    await prisma.alert.create({ data: { message: 'Retraso detectado en Ruta 5 Sur — tráfico pesado', severity: 'WARNING', relatedShipmentId: s5.id, recipientId: shipperUser.id } });
+    await prisma.alert.create({ data: { message: 'Envío entregado exitosamente en Quilicura', severity: 'INFO', relatedShipmentId: s2.id, recipientId: shipperUser.id, isRead: true } });
+    await prisma.alert.create({ data: { message: 'Temperatura fuera de rango en camión refrigerado', severity: 'CRITICAL', relatedShipmentId: s3.id, recipientId: fleetUser.id } });
+    await prisma.alert.create({ data: { message: 'Vehículo VAN en mantención — fecha estimada retorno: mañana', severity: 'WARNING', recipientId: fleetUser.id } });
+    await prisma.alert.create({ data: { message: 'Nuevo envío disponible: Santiago → Antofagasta (22 ton)', severity: 'INFO', recipientId: fleetUser.id } });
     console.log('✅ 6 alertas creadas');
 
     // =============================================
     // 7. NOTIFICATIONS
     // =============================================
-    await prisma.notification.create({ data: { userId: shipper.id, type: 'SHIPMENT_UPDATE', title: 'Envío actualizado', message: 'Tu envío de repuestos está en tránsito por Casablanca.', data: { shipmentId: s1.id } } });
-    await prisma.notification.create({ data: { userId: shipper.id, type: 'MATCH_CREATED', title: 'Match encontrado', message: 'Se encontró un transportista disponible para tu carga de frutas.', data: { cargoId: c7.id }, isRead: true } });
-    await prisma.notification.create({ data: { userId: carrier1.id, type: 'CARGO_AVAILABLE', title: 'Nueva carga disponible', message: 'Carga de 22 ton disponible: Santiago → Antofagasta.', data: { cargoId: c4.id } } });
-    await prisma.notification.create({ data: { userId: carrier2.id, type: 'SYSTEM', title: 'Mantenimiento programado', message: 'Tu vehículo VAN tiene mantención programada para mañana.' } });
+    await prisma.notification.create({ data: { userId: shipperUser.id, type: 'SHIPMENT_UPDATE', title: 'Envío actualizado', message: 'Tu envío de repuestos está en tránsito por Casablanca.', data: { shipmentId: s1.id } } });
+    await prisma.notification.create({ data: { userId: shipperUser.id, type: 'MATCH_CREATED', title: 'Match encontrado', message: 'Se encontró un transportista disponible para tu carga de frutas.', data: { cargoId: c7.id }, isRead: true } });
+    await prisma.notification.create({ data: { userId: fleetUser.id, type: 'CARGO_AVAILABLE', title: 'Nueva carga disponible', message: 'Carga de 22 ton disponible: Santiago → Antofagasta.', data: { cargoId: c4.id } } });
+    await prisma.notification.create({ data: { userId: fleetUser.id, type: 'SYSTEM', title: 'Mantenimiento programado', message: 'Tu vehículo VAN tiene mantención programada para mañana.' } });
     console.log('✅ 4 notificaciones creadas');
 
     // =============================================
@@ -279,7 +281,7 @@ async function main() {
             shipmentId: s2.id, distanceKm: 510, vehicleType: 'TRUCK_FTL', fuelType: 'DIESEL',
             fuelConsumed: 163.2, cargoWeightKg: 20000, emissionsKgCO2e: 437.4, emissionFactor: 0.043,
             wellToWheelFactor: 1.14, wasEmptyLeg: true, emissionsSaved: 45.3,
-            verified: true, verifiedAt: addDays(now, -4), verifiedBy: admin.id,
+            verified: true, verifiedAt: addDays(now, -4), verifiedBy: adminUser.id,
             verificationNotes: 'Verificado con datos GPS y consumo real', methodology: 'GLEC_V3',
         },
     });
@@ -299,7 +301,7 @@ async function main() {
         where: { certificateNumber: 'CERT-BOOSTER-2025-Q4-001' },
         update: {},
         create: {
-            companyId: carrier1.id, periodStart: new Date('2025-10-01'), periodEnd: new Date('2025-12-31'),
+            companyId: fleetUser.id, periodStart: new Date('2025-10-01'), periodEnd: new Date('2025-12-31'),
             totalEmissions: 12450, emissionsSaved: 890, netEmissions: 11560,
             tripCount: 48, totalDistanceKm: 28500, totalCargoTonKm: 342000, emptyLegMatches: 12,
             carbonIntensity: 0.034, sustainabilityScore: 78, improvementVsPrevious: 8.5,
@@ -311,7 +313,7 @@ async function main() {
         where: { certificateNumber: 'CERT-BOOSTER-2026-Q1-001' },
         update: {},
         create: {
-            companyId: carrier1.id, periodStart: new Date('2026-01-01'), periodEnd: new Date('2026-03-31'),
+            companyId: fleetUser.id, periodStart: new Date('2026-01-01'), periodEnd: new Date('2026-03-31'),
             totalEmissions: 8200, emissionsSaved: 620, netEmissions: 7580,
             tripCount: 35, totalDistanceKm: 19200, totalCargoTonKm: 230400, emptyLegMatches: 8,
             carbonIntensity: 0.033, sustainabilityScore: 82,
@@ -447,14 +449,14 @@ async function main() {
             pickupDate: addDays(now, 3), pickupTimeWindow: '06:00-10:00',
             deliveryDate: addDays(now, 5), deliveryTimeWindow: '08:00-18:00',
             paymentTerms: 'PAYMENT_30_DAYS', budgetMin: 1800000, budgetMax: 2500000, currency: 'CLP',
-            status: 'REVIEWING_OFFERS', shipperId: shipper.id,
+            status: 'REVIEWING_OFFERS', shipperId: shipperUser.id,
         },
     });
 
     // Service offers for sr1
     const so1 = await prisma.serviceOffer.create({
         data: {
-            requestId: sr1.id, carrierId: carrier1.id,
+            requestId: sr1.id, carrierId: fleetUser.id,
             proposedPrice: 2100000, currency: 'CLP',
             deliveryConditions: 'Entrega en faena con descarga incluida',
             vehicleType: 'TRUCK_FTL', vehicleDescription: 'Camión FTL 28 ton — GPS y seguro total',
@@ -464,19 +466,7 @@ async function main() {
             status: 'SHORTLISTED',
         },
     });
-    await prisma.serviceOffer.create({
-        data: {
-            requestId: sr1.id, carrierId: carrier2.id,
-            proposedPrice: 2350000, currency: 'CLP',
-            deliveryConditions: 'Entrega en portería de minera',
-            vehicleType: 'TRUCK_LTL', vehicleDescription: 'Camión LTL 10 ton — requiere 3 viajes',
-            driverName: 'Luis Herrera',
-            estimatedPickup: addDays(now, 3), estimatedDelivery: addDays(now, 7),
-            estimatedEmissions: 520.8, carbonScore: 52,
-            status: 'PENDING',
-        },
-    });
-    console.log('✅ 1 solicitud de servicio + 2 ofertas');
+    console.log('✅ 1 solicitud de servicio + 1 oferta');
 
     // =============================================
     // 15. ORDERS + QUOTES
@@ -485,7 +475,7 @@ async function main() {
         where: { orderNumber: 'ORD-2026-0001' },
         update: {},
         create: {
-            orderNumber: 'ORD-2026-0001', shipperId: shipper.id, carrierId: carrier1.id,
+            orderNumber: 'ORD-2026-0001', shipperId: shipperUser.id, carrierId: fleetUser.id,
             origin: 'Santiago', destination: 'Concepción', cargoType: 'Madera Procesada',
             weightKg: 20000, volumeM3: 75, pickupDate: addDays(now, -8), deliveryDate: addDays(now, -5),
             agreedPrice: 950000, currency: 'CLP', status: 'DELIVERED',
@@ -495,7 +485,7 @@ async function main() {
         where: { orderNumber: 'ORD-2026-0002' },
         update: {},
         create: {
-            orderNumber: 'ORD-2026-0002', shipperId: shipper.id,
+            orderNumber: 'ORD-2026-0002', shipperId: shipperUser.id,
             origin: 'Santiago', destination: 'Antofagasta', cargoType: 'Insumos Mineros',
             weightKg: 22000, volumeM3: 60, pickupDate: addDays(now, 3), deliveryDate: addDays(now, 5),
             specialRequirements: 'Seguro adicional, GPS tracking',
@@ -503,10 +493,10 @@ async function main() {
         },
     });
     // Quote for order2 — skip if already exists
-    const existingQuotes = await prisma.quote.findMany({ where: { orderId: order2.id, carrierId: carrier1.id } });
+    const existingQuotes = await prisma.quote.findMany({ where: { orderId: order2.id, carrierId: fleetUser.id } });
     if (existingQuotes.length === 0) {
         await prisma.quote.create({
-            data: { orderId: order2.id, carrierId: carrier1.id, price: 2100000, currency: 'CLP', validUntil: addDays(now, 5), notes: 'Precio incluye seguro y GPS', status: 'PENDING' },
+            data: { orderId: order2.id, carrierId: fleetUser.id, price: 2100000, currency: 'CLP', validUntil: addDays(now, 5), notes: 'Precio incluye seguro y GPS', status: 'PENDING' },
         });
     }
     console.log('✅ 2 órdenes + 1 cotización');
@@ -514,20 +504,19 @@ async function main() {
     // =============================================
     // 16. CONTRACTS + CLAUSES + ANALYSIS
     // =============================================
-    // Contracts — skip if already exists (no unique field to upsert on)
     let contract1;
-    const existingContract = await prisma.contract.findFirst({ where: { userId: shipper.id, title: 'Contrato de Transporte TransAustral - González Ltda.' } });
+    const existingContract = await prisma.contract.findFirst({ where: { userId: shipperUser.id, title: 'Contrato de Transporte Booster - Fleet SpA' } });
     if (existingContract) {
         contract1 = existingContract;
     } else {
         contract1 = await prisma.contract.create({
             data: {
-                userId: shipper.id, title: 'Contrato de Transporte TransAustral - González Ltda.',
+                userId: shipperUser.id, title: 'Contrato de Transporte Booster - Fleet SpA',
                 contractType: 'TRANSPORT_SERVICE', status: 'ACTIVE',
-                partyA: 'TransAustral Logística SpA', partyB: 'Transportes González Ltda.',
+                partyA: 'Booster Logistics', partyB: 'Booster Fleet SpA',
                 startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31'),
                 totalValue: 24000000, currency: 'CLP',
-                rawText: 'CONTRATO DE TRANSPORTE DE CARGA\n\nEntre TransAustral Logística SpA (RUT 76.543.210-K) y Transportes González Ltda. se acuerda:\n\n1. OBJETO: Servicio exclusivo de transporte de carga en rutas Santiago-Valparaíso y Santiago-Concepción.\n2. VIGENCIA: 01 Enero 2026 al 31 Diciembre 2026.\n3. PRECIO: $2.000.000 CLP mensuales + variable por km recorrido.\n4. PENALIDAD: Atraso mayor a 4 horas genera multa del 5% del valor del viaje.\n5. SEGURO: El transportista debe mantener seguro de carga vigente por $500.000.000 CLP.\n6. RESCISIÓN: Cualquier parte puede rescindir con 30 días de aviso.',
+                rawText: 'CONTRATO DE TRANSPORTE DE CARGA\n\nEntre Booster Logistics y Booster Fleet SpA se acuerda:\n\n1. OBJETO: Servicio exclusivo de transporte de carga en rutas Santiago-Valparaíso y Santiago-Concepción.\n2. VIGENCIA: 01 Enero 2026 al 31 Diciembre 2026.\n3. PRECIO: $2.000.000 CLP mensuales + variable por km recorrido.\n4. PENALIDAD: Atraso mayor a 4 horas genera multa del 5% del valor del viaje.\n5. SEGURO: El transportista debe mantener seguro de carga vigente por $500.000.000 CLP.\n6. RESCISIÓN: Cualquier parte puede rescindir con 30 días de aviso.',
                 summary: 'Contrato anual de transporte en rutas Santiago-Valpo y Santiago-Conce. Valor $24M CLP/año.',
             },
         });
@@ -569,26 +558,26 @@ async function main() {
     // =============================================
     await prisma.extractedDocument.create({
         data: {
-            userId: shipper.id, originalFileName: 'factura_transporte_001.pdf',
+            userId: shipperUser.id, originalFileName: 'factura_transporte_001.pdf',
             mimeType: 'application/pdf', fileSizeBytes: 245000, docType: 'INVOICE', status: 'COMPLETED',
-            extractedData: { invoiceNumber: 'F-2026-00142', issuer: 'Transportes González Ltda.', receiver: 'TransAustral Logística SpA', netAmount: 950000, tax: 180500, totalAmount: 1130500, currency: 'CLP', date: '2026-01-15', items: [{ description: 'Transporte Stgo-Concepción 20 ton', quantity: 1, unitPrice: 950000 }] },
-            rawText: 'FACTURA ELECTRÓNICA\nN° F-2026-00142\nTransportes González Ltda.\nRUT: 76.XXX.XXX-X\n...',
+            extractedData: { invoiceNumber: 'F-2026-00142', issuer: 'Booster Fleet SpA', receiver: 'Booster Logistics', netAmount: 950000, tax: 180500, totalAmount: 1130500, currency: 'CLP', date: '2026-01-15', items: [{ description: 'Transporte Stgo-Concepción 20 ton', quantity: 1, unitPrice: 950000 }] },
+            rawText: 'FACTURA ELECTRÓNICA\nN° F-2026-00142\nBooster Fleet SpA\nRUT: 76.XXX.XXX-X\n...',
             confidence: 0.94, processingTimeMs: 2800, modelUsed: 'gemini-2.5-flash',
-            isValidated: true, validatedById: shipper.id, validatedAt: addDays(now, -3),
+            isValidated: true, validatedById: shipperUser.id, validatedAt: addDays(now, -3),
         },
     });
     await prisma.extractedDocument.create({
         data: {
-            userId: shipper.id, originalFileName: 'guia_despacho_0089.pdf',
+            userId: shipperUser.id, originalFileName: 'guia_despacho_0089.pdf',
             mimeType: 'application/pdf', fileSizeBytes: 180000, docType: 'DISPATCH_GUIDE', status: 'COMPLETED',
-            extractedData: { guideNumber: 'GD-2026-0089', origin: 'Santiago Quilicura', destination: 'Valparaíso Puerto', date: '2026-02-10', items: [{ description: 'Repuestos automotrices', quantity: 120, weight: 4500 }], carrier: 'Transportes González Ltda.', driverName: 'Pedro Soto', licensePlate: 'HHXX-12' },
+            extractedData: { guideNumber: 'GD-2026-0089', origin: 'Santiago Quilicura', destination: 'Valparaíso Puerto', date: '2026-02-10', items: [{ description: 'Repuestos automotrices', quantity: 120, weight: 4500 }], carrier: 'Booster Fleet SpA', driverName: 'Pedro Soto', licensePlate: 'HHXX-12' },
             rawText: 'GUÍA DE DESPACHO ELECTRÓNICA\nN° GD-2026-0089\n...',
             confidence: 0.91, processingTimeMs: 2100, modelUsed: 'gemini-2.5-flash',
         },
     });
     await prisma.extractedDocument.create({
         data: {
-            userId: shipper.id, originalFileName: 'carta_porte_regional.pdf',
+            userId: shipperUser.id, originalFileName: 'carta_porte_regional.pdf',
             mimeType: 'application/pdf', fileSizeBytes: 320000, docType: 'WAYBILL', status: 'QUEUED',
         },
     });
@@ -598,32 +587,32 @@ async function main() {
     // 18. INTEGRATIONS CONFIG
     // =============================================
     await prisma.integrationConfig.upsert({
-        where: { companyId_type: { companyId: shipper.id, type: 'AIM' } },
+        where: { companyId_type: { companyId: shipperUser.id, type: 'AIM' } },
         update: {},
-        create: { companyId: shipper.id, type: 'AIM', name: 'AIM Terminal Valparaíso', endpoint: 'https://api.aim-terminal.cl/v2', status: 'ACTIVE', lastSyncAt: addHours(now, -2), config: { fieldMappings: { containerId: 'booking_ref' }, webhookUrl: 'https://booster-backend-448545840272.southamerica-west1.run.app/api/webhooks/aim' } },
+        create: { companyId: shipperUser.id, type: 'AIM', name: 'AIM Terminal Valparaíso', endpoint: 'https://api.aim-terminal.cl/v2', status: 'ACTIVE', lastSyncAt: addHours(now, -2), config: { fieldMappings: { containerId: 'booking_ref' }, webhookUrl: 'https://booster-backend-448545840272.southamerica-west1.run.app/api/webhooks/aim' } },
     });
     await prisma.integrationConfig.upsert({
-        where: { companyId_type: { companyId: shipper.id, type: 'RUBIK' } },
+        where: { companyId_type: { companyId: shipperUser.id, type: 'RUBIK' } },
         update: {},
-        create: { companyId: shipper.id, type: 'RUBIK', name: 'Rubik WMS Quilicura', endpoint: 'https://rubik.warehouse.cl/api', status: 'INACTIVE', config: { warehouseId: 'WH-QUILICURA-01' } },
+        create: { companyId: shipperUser.id, type: 'RUBIK', name: 'Rubik WMS Quilicura', endpoint: 'https://rubik.warehouse.cl/api', status: 'INACTIVE', config: { warehouseId: 'WH-QUILICURA-01' } },
     });
     console.log('✅ 2 integraciones configuradas');
 
     // =============================================
     // 19. BOOSTER TRUST — Verification + Ratings + Badges
     // =============================================
-    await prisma.verificationDocument.create({ data: { userId: carrier1.id, docType: 'RUT', docNumber: '76.XXX.XXX-X', fileUrl: 'gs://booster-docs/verifications/rut_gonzalez.pdf', status: 'APPROVED', reviewedBy: admin.id, reviewedAt: addDays(now, -30) } });
-    await prisma.verificationDocument.create({ data: { userId: carrier1.id, docType: 'INSURANCE', docNumber: 'POL-2026-0045', fileUrl: 'gs://booster-docs/verifications/seguro_gonzalez.pdf', expiresAt: addDays(now, 300), status: 'APPROVED', reviewedBy: admin.id, reviewedAt: addDays(now, -28) } });
-    await prisma.verificationDocument.create({ data: { userId: carrier2.id, docType: 'RUT', docNumber: '12.XXX.XXX-X', fileUrl: 'gs://booster-docs/verifications/rut_herrera.pdf', status: 'APPROVED', reviewedBy: admin.id, reviewedAt: addDays(now, -20) } });
+    await prisma.verificationDocument.create({ data: { userId: fleetUser.id, docType: 'RUT', docNumber: '76.XXX.XXX-X', fileUrl: 'gs://booster-docs/verifications/rut_fleet.pdf', status: 'APPROVED', reviewedBy: adminUser.id, reviewedAt: addDays(now, -30) } });
+    await prisma.verificationDocument.create({ data: { userId: fleetUser.id, docType: 'INSURANCE', docNumber: 'POL-2026-0045', fileUrl: 'gs://booster-docs/verifications/seguro_fleet.pdf', expiresAt: addDays(now, 300), status: 'APPROVED', reviewedBy: adminUser.id, reviewedAt: addDays(now, -28) } });
+    await prisma.verificationDocument.create({ data: { userId: driverUser.id, docType: 'RUT', docNumber: '12.XXX.XXX-X', fileUrl: 'gs://booster-docs/verifications/rut_driver.pdf', status: 'APPROVED', reviewedBy: adminUser.id, reviewedAt: addDays(now, -20) } });
 
     // Ratings — upsert using composite unique
-    await prisma.rating.upsert({ where: { fromUserId_toUserId_orderId: { fromUserId: shipper.id, toUserId: carrier1.id, orderId: order1.id } }, update: {}, create: { fromUserId: shipper.id, toUserId: carrier1.id, orderId: order1.id, score: 4.8, comment: 'Excelente servicio, puntual y cuidadoso con la carga.', punctuality: 5, communication: 4.5, professionalism: 5, cargoCondition: 5 } });
-    await prisma.rating.upsert({ where: { fromUserId_toUserId_orderId: { fromUserId: carrier1.id, toUserId: shipper.id, orderId: order1.id } }, update: {}, create: { fromUserId: carrier1.id, toUserId: shipper.id, orderId: order1.id, score: 4.5, comment: 'Buen cliente, carga lista a tiempo y documentación en orden.', punctuality: 4.5, communication: 4, professionalism: 5 } });
+    await prisma.rating.upsert({ where: { fromUserId_toUserId_orderId: { fromUserId: shipperUser.id, toUserId: fleetUser.id, orderId: order1.id } }, update: {}, create: { fromUserId: shipperUser.id, toUserId: fleetUser.id, orderId: order1.id, score: 4.8, comment: 'Excelente servicio, puntual y cuidadoso con la carga.', punctuality: 5, communication: 4.5, professionalism: 5, cargoCondition: 5 } });
+    await prisma.rating.upsert({ where: { fromUserId_toUserId_orderId: { fromUserId: fleetUser.id, toUserId: shipperUser.id, orderId: order1.id } }, update: {}, create: { fromUserId: fleetUser.id, toUserId: shipperUser.id, orderId: order1.id, score: 4.5, comment: 'Buen cliente, carga lista a tiempo y documentación en orden.', punctuality: 4.5, communication: 4, professionalism: 5 } });
 
     // Badges — upsert using composite unique
-    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: carrier1.id, badgeType: 'VERIFIED' } }, update: {}, create: { userId: carrier1.id, badgeType: 'VERIFIED', metadata: { verifiedAt: addDays(now, -30).toISOString() } } });
-    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: carrier1.id, badgeType: 'RELIABLE' } }, update: {}, create: { userId: carrier1.id, badgeType: 'RELIABLE', metadata: { onTimeRate: 0.95, trips: 156 } } });
-    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: carrier1.id, badgeType: 'ECO_FRIENDLY' } }, update: {}, create: { userId: carrier1.id, badgeType: 'ECO_FRIENDLY', metadata: { carbonIntensity: 0.034, sustainabilityScore: 78 } } });
+    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: fleetUser.id, badgeType: 'VERIFIED' } }, update: {}, create: { userId: fleetUser.id, badgeType: 'VERIFIED', metadata: { verifiedAt: addDays(now, -30).toISOString() } } });
+    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: fleetUser.id, badgeType: 'RELIABLE' } }, update: {}, create: { userId: fleetUser.id, badgeType: 'RELIABLE', metadata: { onTimeRate: 0.95, trips: 156 } } });
+    await prisma.userBadge.upsert({ where: { userId_badgeType: { userId: fleetUser.id, badgeType: 'ECO_FRIENDLY' } }, update: {}, create: { userId: fleetUser.id, badgeType: 'ECO_FRIENDLY', metadata: { carbonIntensity: 0.034, sustainabilityScore: 78 } } });
     console.log('✅ Trust: 3 verificaciones, 2 ratings, 3 badges');
 
     // =============================================
@@ -634,13 +623,13 @@ async function main() {
         { type: 'CONTRACT_CREATED', details: { contractId: contract1.id, title: contract1.title }, entity: contract1.id },
         { type: 'SHIPMENT_CREATED', details: { shipmentId: s1.id, origin: 'Valparaíso', destination: 'Santiago' }, entity: s1.id },
         { type: 'SHIPMENT_DELIVERED', details: { shipmentId: s2.id, deliveredAt: addDays(now, -5).toISOString() }, entity: s2.id },
-        { type: 'ESG_CERT_ISSUED', details: { certificateNumber: 'CERT-BOOSTER-2025-Q4-001' }, entity: carrier1.id },
+        { type: 'ESG_CERT_ISSUED', details: { certificateNumber: 'CERT-BOOSTER-2025-Q4-001' }, entity: fleetUser.id },
         { type: 'CARBON_VERIFIED', details: { shipmentId: s2.id, emissions: 437.4, saved: 45.3 }, entity: s2.id },
     ];
     for (const ev of events) {
         const hash = sha256(JSON.stringify({ timestamp: now.toISOString(), eventType: ev.type, details: ev.details, previousHash: prevHash }));
         await prisma.blockchainEvent.create({
-            data: { eventType: ev.type, details: ev.details, relatedEntityId: ev.entity, actorId: admin.id, previousHash: prevHash, currentHash: hash },
+            data: { eventType: ev.type, details: ev.details, relatedEntityId: ev.entity, actorId: adminUser.id, previousHash: prevHash, currentHash: hash },
         });
         prevHash = hash;
     }
@@ -650,21 +639,21 @@ async function main() {
     // RESUMEN FINAL
     // =============================================
     console.log('\n' + '='.repeat(50));
-    console.log('🎉 SEED COMPLETADO — TransAustral Logística SpA');
+    console.log('🎉 SEED COMPLETADO — Fase 4.1 Data Parity');
     console.log('='.repeat(50));
     console.log('\n📊 Datos creados:');
-    console.log('   👤 4 usuarios    🚛 6 vehículos     📦 8 cargas');
-    console.log('   📍 5 envíos      🌡️  5 sensores IoT  🔔 6 alertas');
-    console.log('   🔗 3 matches     🌿 2 carbon recs   📜 2 certificados ESG');
-    console.log('   🛣️  2 rutas       📈 4 hist. rutas   🤖 4 predicciones ML');
-    console.log('   📋 1 solicitud   💰 2 órdenes       📝 1 contrato');
-    console.log('   📄 3 documentos  🔌 2 integraciones  ⛓️  5 blockchain');
-    console.log('   ✅ 3 verific.    ⭐ 2 ratings        🏅 3 badges');
-    console.log('\n🔑 Credenciales:');
-    console.log('   Admin:    admin            / Booster2026!');
-    console.log('   Shipper:  transaustral     / Booster2026!');
-    console.log('   Carrier:  carrier_maria    / Booster2026!');
-    console.log('   Carrier:  carrier_luis     / Booster2026!');
+    console.log('   👤 4 usuarios RBAC  🚛 6 vehículos     📦 8 cargas');
+    console.log('   📍 5 envíos         🌡️  5 sensores IoT  🔔 6 alertas');
+    console.log('   🔗 3 matches        🌿 2 carbon recs   📜 2 certificados ESG');
+    console.log('   🛣️  2 rutas          📈 4 hist. rutas   🤖 4 predicciones ML');
+    console.log('   📋 1 solicitud      💰 2 órdenes       📝 1 contrato');
+    console.log('   📄 3 documentos     🔌 2 integraciones  ⛓️  5 blockchain');
+    console.log('   ✅ 3 verific.       ⭐ 2 ratings        🏅 3 badges');
+    console.log('\n🔑 Cuentas RBAC Unificadas (alineadas con producción):');
+    console.log('   Admin:    admin@booster.cl    / booster2026');
+    console.log('   Driver:   driver@booster.cl   / booster2026');
+    console.log('   Shipper:  shipper@booster.cl  / booster2026');
+    console.log('   Fleet:    fleet@booster.cl    / booster2026');
 }
 
 main()

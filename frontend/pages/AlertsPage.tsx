@@ -7,13 +7,7 @@ import { geminiService } from '../services/geminiService';
 import { apiService } from '../services/apiService.config';
 import { DEFAULT_ERROR_MESSAGE } from '../constants';
 
-const initialMockAlerts: Alert[] = [
-  { id: 'ALERT001', timestamp: '2024-07-30 10:15:00', message: 'Envío SMRTCGO-003: Detección de apertura de puerta no autorizada en Baquedano.', severity: AlertSeverity.CRITICAL, relatedShipmentId: 'SMRTCGO-003' },
-  { id: 'ALERT002', timestamp: '2024-07-30 09:30:00', message: 'Vehículo VEH002: Temperatura fuera de rango (-2°C) para carga refrigerada.', severity: AlertSeverity.WARNING, relatedShipmentId: 'SMRTCGO-002' },
-  { id: 'ALERT003', timestamp: '2024-07-30 08:00:00', message: 'Ruta para SMRTCGO-001 optimizada, ahorro de 15 min estimado.', severity: AlertSeverity.INFO, relatedShipmentId: 'SMRTCGO-001' },
-  { id: 'ALERT004', timestamp: '2024-07-29 17:45:00', message: 'Pronóstico de fuertes lluvias en ruta de VEH001 para mañana.', severity: AlertSeverity.WARNING, relatedShipmentId: 'SMRTCGO-001' },
-  { id: 'ALERT005', timestamp: '2024-07-29 16:00:00', message: 'Mantenimiento preventivo para VEH003 completado.', severity: AlertSeverity.INFO },
-];
+
 
 const AlertsPage: React.FC = () => {
   const cardBaseStyle = "bg-[#1a1f25] border border-[#40474f] shadow-lg rounded-xl p-4 sm:p-6 text-white";
@@ -31,12 +25,8 @@ const AlertsPage: React.FC = () => {
     const loadData = async () => {
       setIsPageLoading(true);
       const res = await apiService.getData<Alert[]>('alerts');
-      if (res.success && res.data!.length === 0) {
-        apiService.initializeData('alerts', initialMockAlerts);
-        const newRes = await apiService.getData<Alert[]>('alerts');
-        if (newRes.success) setAlertsList(newRes.data!);
-      } else if (res.success) {
-        setAlertsList(res.data!);
+      if (res.success) {
+        setAlertsList(res.data || []);
       }
       setIsPageLoading(false);
     };
@@ -152,7 +142,7 @@ const AlertsPage: React.FC = () => {
         </h2>
 
         {alertsList.length === 0 ? (
-          <p className="text-center text-[#a2abb3]/80 py-5 text-sm sm:text-base">No hay alertas para mostrar.</p>
+          <p className="text-center text-[#a2abb3]/80 py-5 text-sm sm:text-base">No hay alertas operativas en este momento.</p>
         ) : (
           <div className="space-y-3 sm:space-y-4">
             {alertsList.map((alert) => {

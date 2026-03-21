@@ -105,8 +105,9 @@ const DashboardPage: React.FC = () => {
     { label: "Gestionar Usuarios", path: "/settings", icon: UsersIcon, style: "bg-blue-600 hover:bg-blue-700", roles: ['Admin'] },
     { label: "Crear Oferta de Carga", path: "/create-request", icon: PackageIconPhosphor, style: "bg-green-600 hover:bg-green-700", roles: ['Shipper'] },
     { label: "Buscar Cargas", path: "/loads", icon: TruckIconPhosphor, style: "bg-blue-600 hover:bg-blue-700", roles: ['Carrier'] },
+    { label: "Ir a Mi Portal", path: "/portal/driver", icon: TruckIconPhosphor, style: "bg-green-600 hover:bg-green-700", roles: ['Driver'] },
     { label: "Ver Mis Envíos", path: "/shipments", icon: TruckIconPhosphor, style: "bg-[#2c3035] hover:bg-[#40474f]", roles: ['Shipper'] },
-    { label: "Ver Mis Alertas", path: "/alerts", icon: WarningCircleIcon, style: "bg-yellow-600 hover:bg-yellow-700", roles: ['Admin', 'Shipper', 'Carrier'] },
+    { label: "Ver Mis Alertas", path: "/alerts", icon: WarningCircleIcon, style: "bg-yellow-600 hover:bg-yellow-700", roles: ['Admin', 'Shipper', 'Carrier', 'Driver'] },
     { label: "Análisis de Sostenibilidad", path: "/analytics", icon: LeafIcon, style: "bg-teal-600 hover:bg-teal-700", roles: ['Admin', 'Shipper', 'Carrier'] },
     { label: "Mi Perfil", path: "/settings", icon: GearIcon, style: "bg-[#2c3035] hover:bg-[#40474f]", roles: ['Shipper', 'Carrier'] },
   ];
@@ -197,6 +198,8 @@ const DashboardPage: React.FC = () => {
         return 'Gestiona tus cargas y envíos. Crea ofertas, haz seguimiento en tiempo real y optimiza rutas.';
       case 'Carrier':
         return 'Encuentra oportunidades de carga para tu flota. Optimiza rutas y maximiza tus viajes.';
+      case 'Driver':
+        return 'Gestiona tus viajes en curso y revisa alertas operativas. Accede a tu portal de conductor.';
       default:
         return 'Bienvenido a Booster 2.0';
     }

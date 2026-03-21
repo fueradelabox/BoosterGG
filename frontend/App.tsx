@@ -5,6 +5,7 @@ import Layout from './components/Layout';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import RoleGuard from './components/RoleGuard';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import LoadingSpinner from './components/LoadingSpinner';
 import { APIProvider } from '@vis.gl/react-google-maps';
@@ -91,51 +92,77 @@ const App: React.FC = () => {
 
                       {/* Protected routes within the layout */}
                       <Route element={<ProtectedRoute />}>
+                        {/* ===== Universal (all authenticated users) ===== */}
                         <Route path="/dashboard" element={<DashboardPage />} />
-                        <Route path="/loads" element={<LoadOrchestrationPage />} />
-                        <Route path="/shipments" element={<VisibilitySecurityPage />} />
                         <Route path="/alerts" element={<AlertsPage />} />
-                        <Route path="/analytics" element={<AnalyticsPage />} />
-                        <Route path="/matching" element={<SmartMatchingPage />} />
-                        <Route path="/carbon" element={<CarbonDashboardPage />} />
-                        <Route path="/routes" element={<RouteOptimizerPage />} />
-                        <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
-                        <Route path="/analytics-assistant" element={<AnalyticsAssistantPage />} />
-                        <Route path="/contracts" element={<ContractCopilotPage />} />
-                        <Route path="/documents-ai" element={<DocuBoosterPage />} />
-                        <Route path="/carbon-vault" element={<CarbonVaultPage />} />
-                        <Route path="/integrations" element={<IntegrationsPage />} />
-                        <Route path="/simulator" element={<SimulatorPage />} />
-                        <Route path="/fleet" element={<FleetPage />} />
-                        {/* Shipper Workflow */}
-                        <Route path="/create-request" element={<CreateShipmentRequestPage />} />
-                        <Route path="/my-requests" element={<MyRequestsPage />} />
-                        {/* Carrier Workflow */}
-                        <Route path="/opportunities" element={<AvailableRequestsPage />} />
-                        <Route path="/carrier-dashboard" element={<CarrierDashboard />} />
-                        <Route path="/carrier-company" element={<CarrierCompanyDashboard />} />
-                        <Route path="/carrier-independent" element={<CarrierIndependentDashboard />} />
-                        {/* Driver / Owner Routes */}
-                        <Route path="/driver-dashboard" element={<DriverDashboard />} />
-                        <Route path="/owner-driver-dashboard" element={<OwnerDriverDashboard />} />
-                        {/* ESG Certifier */}
-                        <Route path="/esg-certifier" element={<ESGCertifierDashboard />} />
-                        {/* Transport Observatory */}
-                        <Route path="/observatorio" element={<TransportObservatoryPage />} />
-                        {/* Booster Operator */}
-                        <Route path="/operator" element={<BoosterOperatorDashboard />} />
-                        {/* Strategic Initiatives */}
-                        <Route path="/green-finance" element={<GreenFinancePage />} />
-                        <Route path="/datalake" element={<DataLakeDashboard />} />
-                        {/* Phase 3: Differentiation & Scale */}
-                        <Route path="/api-marketplace" element={<ApiMarketplacePage />} />
-                        <Route path="/gamification" element={<FleetGamificationPage />} />
-                        {/* SaaS Transport Portals */}
-                        <Route path="/portal/driver" element={<DriverPortal />} />
-                        <Route path="/portal/shipper" element={<ShipperPortal />} />
-                        <Route path="/portal/fleet" element={<FleetCommandPortal />} />
-                        <Route path="/portal/admin" element={<AdminPortal />} />
                         <Route path="/settings" element={<SettingsPage />} />
+                        <Route path="/observatorio" element={<TransportObservatoryPage />} />
+
+                        {/* ===== Shared: Admin + Shipper + Carrier ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Shipper', 'Carrier']} />}>
+                          <Route path="/matching" element={<SmartMatchingPage />} />
+                          <Route path="/carbon" element={<CarbonDashboardPage />} />
+                          <Route path="/routes" element={<RouteOptimizerPage />} />
+                          <Route path="/analytics-assistant" element={<AnalyticsAssistantPage />} />
+                          <Route path="/contracts" element={<ContractCopilotPage />} />
+                          <Route path="/documents-ai" element={<DocuBoosterPage />} />
+                          <Route path="/carbon-vault" element={<CarbonVaultPage />} />
+                          <Route path="/analytics" element={<AnalyticsPage />} />
+                          <Route path="/green-finance" element={<GreenFinancePage />} />
+                          <Route path="/gamification" element={<FleetGamificationPage />} />
+                        </Route>
+
+                        {/* ===== Admin + Shipper ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Shipper']} />}>
+                          <Route path="/create-request" element={<CreateShipmentRequestPage />} />
+                          <Route path="/my-requests" element={<MyRequestsPage />} />
+                          <Route path="/shipments" element={<VisibilitySecurityPage />} />
+                          <Route path="/simulator" element={<SimulatorPage />} />
+                        </Route>
+
+                        {/* ===== Admin + Carrier ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Carrier']} />}>
+                          <Route path="/opportunities" element={<AvailableRequestsPage />} />
+                          <Route path="/carrier-dashboard" element={<CarrierDashboard />} />
+                          <Route path="/carrier-company" element={<CarrierCompanyDashboard />} />
+                          <Route path="/carrier-independent" element={<CarrierIndependentDashboard />} />
+                          <Route path="/fleet" element={<FleetPage />} />
+                          <Route path="/loads" element={<LoadOrchestrationPage />} />
+                        </Route>
+
+                        {/* ===== Admin + Driver ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Driver']} />}>
+                          <Route path="/driver-dashboard" element={<DriverDashboard />} />
+                          <Route path="/owner-driver-dashboard" element={<OwnerDriverDashboard />} />
+                        </Route>
+
+                        {/* ===== Admin-Only ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin']} />}>
+                          <Route path="/predictions" element={<PredictiveAnalyticsPage />} />
+                          <Route path="/integrations" element={<IntegrationsPage />} />
+                          <Route path="/datalake" element={<DataLakeDashboard />} />
+                          <Route path="/api-marketplace" element={<ApiMarketplacePage />} />
+                        </Route>
+
+                        {/* ===== ESG Certifier ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'ESGCertifier']} />}>
+                          <Route path="/esg-certifier" element={<ESGCertifierDashboard />} />
+                        </Route>
+
+                        {/* ===== RBAC-Protected SaaS Portals ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Driver']} />}>
+                          <Route path="/portal/driver" element={<DriverPortal />} />
+                        </Route>
+                        <Route element={<RoleGuard allowedRoles={['Shipper']} />}>
+                          <Route path="/portal/shipper" element={<ShipperPortal />} />
+                        </Route>
+                        <Route element={<RoleGuard allowedRoles={['Carrier']} />}>
+                          <Route path="/portal/fleet" element={<FleetCommandPortal />} />
+                        </Route>
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Stakeholder', 'ESGCertifier', 'BoosterOperator']} />}>
+                          <Route path="/portal/admin" element={<AdminPortal />} />
+                          <Route path="/operator" element={<BoosterOperatorDashboard />} />
+                        </Route>
 
                         {/* Old path redirects */}
                         <Route path="load-orchestration" element={<Navigate to="/loads" replace />} />
