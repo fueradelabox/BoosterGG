@@ -31,8 +31,8 @@ async function processMessage(message: Message) {
         console.log(`⚡ Processing telemetry ID: ${message.id}, Device: ${data.deviceId}`);
 
         // 1. Validation (Basic check)
-        if (!data.shipmentId || !data.sensorType || data.value === undefined) {
-            throw new Error('Invalid telemetry format');
+        if (!data.vehicleId || !data.sensorType || data.value === undefined) {
+            throw new Error('Invalid telemetry format: vehicleId, sensorType and value are required');
         }
 
         // 2. Hot Path: Update Postgres Real-time State

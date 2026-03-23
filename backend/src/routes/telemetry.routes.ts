@@ -7,6 +7,7 @@
 
 import { Router } from 'express';
 import { getRouteHistory, getActiveDevices, getDeviceSensors } from '../controllers/telemetry-history.controller.js';
+import { ingestMobileTelemetry } from '../controllers/mobile-telemetry.controller.js';
 import { authenticate } from '../middleware/auth.js';
 
 const router = Router();
@@ -84,5 +85,39 @@ router.get('/sensors/:deviceId', getDeviceSensors);
  *         description: Route history with GPS points
  */
 router.get('/history/:deviceId', getRouteHistory);
+
+/**
+ * @swagger
+ * /api/telemetry/mobile:
+ *   post:
+ *     summary: Ingest GPS telemetry from mobile app
+ *     tags: [Telemetry]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [latitude, longitude]
+ *             properties:
+ *               latitude:
+ *                 type: number
+ *               longitude:
+ *                 type: number
+ *               speed:
+ *                 type: number
+ *               vehicleId:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Telemetry reading created
+ *       401:
+ *         description: Authentication required
+ *       404:
+ *         description: No vehicle found
+ */
+router.post('/mobile', ingestMobileTelemetry);
 
 export default router;

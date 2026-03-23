@@ -222,7 +222,7 @@ async function main() {
     ];
     for (const s of sensorTypes) {
         await prisma.sensorReading.create({
-            data: { shipmentId: s1.id, sensorType: s.type, value: s.value, unit: s.unit, latitude: -33.3167, longitude: -71.4083, deviceId: 'FMC130-001', isSimulated: false },
+            data: { shipmentId: s1.id, vehicleId: v2.id, sensorType: s.type, value: s.value, unit: s.unit, latitude: -33.3167, longitude: -71.4083, deviceId: 'FMC130-001', isSimulated: false },
         });
     }
     console.log('✅ 5 lecturas de sensores IoT');

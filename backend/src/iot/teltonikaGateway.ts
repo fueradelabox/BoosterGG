@@ -12,6 +12,7 @@
 
 import * as net from 'net';
 import prisma from '../config/database.js';
+import { parseCodec8 } from './codec8Parser.js';
 
 export function startTeltonikaGateway(port: number): void {
     const server = net.createServer((socket) => {
@@ -68,18 +69,32 @@ export function startTeltonikaGateway(port: number): void {
                     const dataLength = buffer.length;
                     console.log(`📦 [Teltonika] Trama AVL recibida del vehículo ${connectedVehicleId} (IMEI: ${connectedImei}) — ${dataLength} bytes`);
 
-                    // TODO: Decodificar Codec 8 Extended y extraer:
-                    //   - Timestamp, GPS (lat/lng), Altitude, Angle, Speed
-                    //   - IO Elements: Fuel Level (CAN), Engine RPM (CAN), Odometer
-                    //   - Insertar en SensorReading con source = 'TELTONIKA_FMC'
+                    const { recordCount, records } = parseCodec8(buffer);
+
+                    if (records.length > 0) {
+                        const record = records[0];
+                        await prisma.sensorReading.create({
+                            data: {
+                                vehicleId: connectedVehicleId!, // Vinculación directa al camión (FMS)
+                                sensorType: 'GPS',
+                                value: record.speed,
+                                unit: 'km/h',
+                                latitude: record.latitude,
+                                longitude: record.longitude,
+                                timestamp: new Date(record.timestampMs),
+                                source: 'TELTONIKA_FMC',
+                                isSimulated: true,
+                            },
+                        });
+                        console.log(`📍 GPS Insertado -> Lat: ${record.latitude}, Lng: ${record.longitude} | Vel: ${record.speed} km/h`);
+                    }
 
                     // Responder con ACK: número de registros procesados (4 bytes big-endian)
-                    // Por ahora respondemos "1 registro procesado" para evitar retransmisión
                     const ack = Buffer.alloc(4);
-                    ack.writeUInt32BE(1, 0);
+                    ack.writeInt32BE(recordCount, 0);
                     socket.write(ack);
 
-                    console.log(`📨 [Teltonika] ACK enviado al vehículo ${connectedVehicleId}`);
+                    console.log(`📨 [Teltonika] ACK enviado al vehículo ${connectedVehicleId} (${recordCount} registros)`);
                 }
             } catch (error) {
                 console.error(`💥 [Teltonika] Error procesando datos de ${remoteAddr}:`, error);

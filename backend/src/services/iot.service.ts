@@ -2,7 +2,8 @@ import prisma from '../config/database.js';
 import { SensorType } from '@prisma/client';
 
 export interface CreateSensorReadingInput {
-    shipmentId: string;
+    shipmentId?: string;
+    vehicleId: string;
     sensorType: SensorType;
     value: number;
     unit: string;
@@ -16,6 +17,7 @@ export const iotService = {
     async createReading(data: CreateSensorReadingInput) {
         const reading = await prisma.sensorReading.create({
             data: {
+                vehicleId: data.vehicleId,
                 shipmentId: data.shipmentId,
                 sensorType: data.sensorType,
                 value: data.value,
@@ -27,8 +29,10 @@ export const iotService = {
             },
         });
 
-        // Also update the shipment's realTimeData
-        await this.updateShipmentRealTimeData(data);
+        // Also update the shipment's realTimeData (only if linked to a shipment)
+        if (data.shipmentId) {
+            await this.updateShipmentRealTimeData(data);
+        }
 
         return reading;
     },
@@ -66,6 +70,8 @@ export const iotService = {
     },
 
     async updateShipmentRealTimeData(data: CreateSensorReadingInput) {
+        if (!data.shipmentId) return;
+
         const shipment = await prisma.shipment.findUnique({
             where: { id: data.shipmentId },
         });
@@ -110,10 +116,11 @@ export const iotService = {
     async simulateReadings(shipmentId: string) {
         const shipment = await prisma.shipment.findUnique({
             where: { id: shipmentId },
-            include: { cargo: true },
+            include: { cargo: true, vehicle: true },
         });
 
         if (!shipment) throw new Error('Shipment not found');
+        const vehicleId = shipment.vehicleId;
 
         const currentData = (shipment.realTimeData as any) || {
             latitude: -33.45,
@@ -124,6 +131,7 @@ export const iotService = {
         const readings: CreateSensorReadingInput[] = [
             {
                 shipmentId,
+                vehicleId,
                 sensorType: 'TEMPERATURE',
                 value: Math.round((Math.random() * 6 + 2) * 10) / 10, // 2-8°C
                 unit: '°C',
@@ -134,6 +142,7 @@ export const iotService = {
             },
             {
                 shipmentId,
+                vehicleId,
                 sensorType: 'HUMIDITY',
                 value: Math.round(Math.random() * 30 + 50), // 50-80%
                 unit: '%',
@@ -144,6 +153,7 @@ export const iotService = {
             },
             {
                 shipmentId,
+                vehicleId,
                 sensorType: 'LOCATION',
                 value: Math.round(Math.random() * 60 + 40), // 40-100 km/h speed
                 unit: 'km/h',
@@ -154,6 +164,7 @@ export const iotService = {
             },
             {
                 shipmentId,
+                vehicleId,
                 sensorType: 'VIBRATION',
                 value: Math.round(Math.random() * 100), // 0-100
                 unit: 'level',
@@ -162,6 +173,7 @@ export const iotService = {
             },
             {
                 shipmentId,
+                vehicleId,
                 sensorType: 'DOOR_STATUS',
                 value: Math.random() > 0.95 ? 1 : 0, // 5% chance door is open
                 unit: 'boolean',

@@ -67,6 +67,7 @@ async function bootstrap() {
         console.log(`   GET  /api/assistant/ops/quick-status`);
         console.log(`   GET  /api/contracts                (Contract Copilot)`);
         console.log(`   POST /api/contracts/:id/analyze    (AI Analysis)`);
+        console.log(`   POST /api/telemetry/mobile         (Mobile GPS)`);
     });
 
     // 5. Start IoT TCP Gateway (Teltonika FMC150) — non-blocking, parallel to HTTP

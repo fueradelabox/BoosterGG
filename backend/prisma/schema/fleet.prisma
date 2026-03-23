@@ -17,6 +17,7 @@ model Vehicle {
   carrier         User            @relation(fields: [carrierId], references: [id], onDelete: Cascade)
   shipments       Shipment[]
   emptyLegMatches EmptyLegMatch[]
+  sensorReadings  SensorReading[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -127,13 +128,16 @@ enum SensorType {
   LOCATION
   VIBRATION
   DOOR_STATUS
+  GPS
 }
 
 model SensorReading {
   id          String          @id @default(uuid())
   timestamp   DateTime        @default(now())
-  shipmentId  String
-  shipment    Shipment        @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  shipmentId  String?
+  shipment    Shipment?       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  vehicleId   String
+  vehicle     Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   sensorType  SensorType
   value       Float
   unit        String
@@ -147,6 +151,7 @@ model SensorReading {
   odometer    Float? // Kilometraje absoluto del tablero
 
   @@index([shipmentId])
+  @@index([vehicleId])
   @@index([sensorType])
   @@index([timestamp])
 }
