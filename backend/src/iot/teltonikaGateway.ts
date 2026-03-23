@@ -13,6 +13,7 @@
 import * as net from 'net';
 import prisma from '../config/database.js';
 import { parseCodec8 } from './codec8Parser.js';
+import { eventBus, EVENTS } from '../services/eventBus.service.js';
 
 export function startTeltonikaGateway(port: number): void {
     const server = net.createServer((socket) => {
@@ -87,6 +88,15 @@ export function startTeltonikaGateway(port: number): void {
                             },
                         });
                         console.log(`📍 GPS Insertado -> Lat: ${record.latitude}, Lng: ${record.longitude} | Vel: ${record.speed} km/h`);
+
+                        // Emit to EventBus for WebSocket broadcast
+                        eventBus.emit(EVENTS.NEW_TELEMETRY, {
+                            vehicleId: connectedVehicleId,
+                            latitude: record.latitude,
+                            longitude: record.longitude,
+                            speed: record.speed,
+                            source: 'TELTONIKA_FMC',
+                        });
                     }
 
                     // Responder con ACK: número de registros procesados (4 bytes big-endian)

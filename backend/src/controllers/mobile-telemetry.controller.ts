@@ -12,6 +12,7 @@
 import { Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth.js';
+import { eventBus, EVENTS } from '../services/eventBus.service.js';
 
 const prisma = new PrismaClient();
 
@@ -90,6 +91,15 @@ export const ingestMobileTelemetry = async (req: AuthRequest, res: Response): Pr
         });
 
         console.log(`📱 [Mobile] GPS Insertado → Lat: ${latitude}, Lng: ${longitude} | Vel: ${speed ?? 0} km/h | Vehículo: ${vehicle.id} | Viaje: ${activeShipment?.id ?? 'ninguno'}`);
+
+        // Emit to EventBus for WebSocket broadcast
+        eventBus.emit(EVENTS.NEW_TELEMETRY, {
+            vehicleId: vehicle.id,
+            latitude,
+            longitude,
+            speed: speed ?? 0,
+            source: 'MOBILE_APP',
+        });
 
         // ── 7. Response ──────────────────────────────────────────────
         res.status(201).json({

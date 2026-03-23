@@ -13,6 +13,7 @@ import { loadEnv } from './config/env.js';
 import SocketService from './services/socket.service.js';
 import RedisService from './services/redis.service.js';
 import { startTeltonikaGateway } from './iot/teltonikaGateway.js';
+import { eventBus, EVENTS } from './services/eventBus.service.js';
 
 async function bootstrap() {
     // 1. Load secrets from GCP Secret Manager → inject into process.env
@@ -30,6 +31,12 @@ async function bootstrap() {
 
     // 4. Initialize Socket.io
     SocketService.init(server);
+
+    // 5. Bridge EventBus → Socket.io (Real-Time Telemetry Broadcasting)
+    eventBus.on(EVENTS.NEW_TELEMETRY, (data) => {
+        SocketService.getIO().emit('telemetry:update', data);
+        console.log(`📡 [WebSocket] Broadcast telemetry:update → ${data.source} (${data.latitude}, ${data.longitude})`);
+    });
 
     server.listen(PORT, () => {
         console.log(`🚀 Booster API server running on port ${PORT}`);
@@ -68,9 +75,10 @@ async function bootstrap() {
         console.log(`   GET  /api/contracts                (Contract Copilot)`);
         console.log(`   POST /api/contracts/:id/analyze    (AI Analysis)`);
         console.log(`   POST /api/telemetry/mobile         (Mobile GPS)`);
+        console.log(`   🔌  ws://0.0.0.0:${PORT}           (WebSocket Real-Time)`);
     });
 
-    // 5. Start IoT TCP Gateway (Teltonika FMC150) — non-blocking, parallel to HTTP
+    // 6. Start IoT TCP Gateway (Teltonika FMC150) — non-blocking, parallel to HTTP
     startTeltonikaGateway(5000);
 }
 
