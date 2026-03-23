@@ -1,5 +1,6 @@
 import prisma from '../config/database.js';
 import { FuelType, VehicleType, CertStatus } from '@prisma/client';
+import { calculateHaversineDistance } from '../utils/geo.util.js';
 
 // ============================================
 // GLEC Framework v3.0 Emission Factors
@@ -399,4 +400,96 @@ export async function getGlobalCarbonStats() {
         emissionsSavedKg: emptyLegRecords._sum.emissionsSaved || 0,
         treesEquivalent: Math.round((emptyLegRecords._sum.emissionsSaved || 0) / 21),
     };
+}
+
+// ============================================
+// CarbonEngine — Telemetry-Aware ESG Motor
+// Fase 6.8: Scope 3 Emissions from Real GPS Data
+// ============================================
+
+const DIESEL_CO2_FACTOR = 2.68; // kg CO2e por Litro de Diésel
+const AVG_LITERS_PER_KM = 0.33; // Estimación FTL (3 km/litro)
+
+export class CarbonEngine {
+    /**
+     * Calculates shipment emissions from real SensorReading GPS data.
+     * 
+     * Dual-mode:
+     *  - EXACT_CANBUS: Uses physical fuel level readings from Teltonika hardware
+     *  - ESTIMATED_ALGORITHMIC: Falls back to Haversine distance × average consumption
+     * 
+     * @param shipmentId The shipment to certify
+     * @returns The created CarbonRecord
+     */
+    static async calculateShipmentEmissions(shipmentId: string) {
+        const shipment = await prisma.shipment.findUnique({
+            where: { id: shipmentId },
+            include: { vehicle: true, cargo: true },
+        });
+        if (!shipment || !shipment.vehicle) throw new Error('Viaje o vehículo no encontrado');
+
+        const readings = await prisma.sensorReading.findMany({
+            where: { shipmentId, sensorType: 'GPS' },
+            orderBy: { timestamp: 'asc' },
+        });
+
+        if (readings.length < 2) throw new Error('Data GPS insuficiente para certificar el viaje');
+
+        let totalDistanceKm = 0;
+        let exactFuelConsumed: number | null = null;
+        let isCanBusExact = false;
+
+        // 1. Calcular distancia matemática sumando todos los tramos (Haversine)
+        for (let i = 1; i < readings.length; i++) {
+            const prev = readings[i - 1];
+            const curr = readings[i];
+            if (prev.latitude !== null && prev.longitude !== null && curr.latitude !== null && curr.longitude !== null) {
+                totalDistanceKm += calculateHaversineDistance(
+                    prev.latitude, prev.longitude,
+                    curr.latitude, curr.longitude
+                );
+            }
+        }
+
+        // 2. Extraer telemetría de Hardware (CAN Bus fuelLevel)
+        const canbusReadings = readings.filter(r => r.source === 'TELTONIKA_FMC' && r.fuelLevel !== null);
+        if (canbusReadings.length >= 2) {
+            const startFuel = canbusReadings[0].fuelLevel!;
+            const endFuel = canbusReadings[canbusReadings.length - 1].fuelLevel!;
+
+            // Seguridad: si el camión reabastece (final > inicio), fallback a estimación
+            if (startFuel > endFuel) {
+                exactFuelConsumed = startFuel - endFuel;
+                isCanBusExact = true;
+            }
+        }
+
+        // 3. Resolver Consumo y Emisiones
+        const finalFuelConsumed = isCanBusExact ? exactFuelConsumed! : (totalDistanceKm * AVG_LITERS_PER_KM);
+        const emissionsKgCO2e = finalFuelConsumed * DIESEL_CO2_FACTOR;
+
+        // Manejar peso desde la carga asociada o fallback a capacidad del vehículo
+        const cargoWeight = shipment.cargo?.weightKg ?? shipment.vehicle.capacityKg ?? 15000;
+
+        // 4. Emitir Certificado ESG inmutable
+        const record = await prisma.carbonRecord.create({
+            data: {
+                shipmentId: shipment.id,
+                distanceKm: Number(totalDistanceKm.toFixed(2)),
+                vehicleType: shipment.vehicle.type,
+                fuelType: 'DIESEL',
+                fuelConsumed: Number(finalFuelConsumed.toFixed(2)),
+                cargoWeightKg: cargoWeight,
+                emissionsKgCO2e: Number(emissionsKgCO2e.toFixed(2)),
+                emissionFactor: DIESEL_CO2_FACTOR,
+                accuracy: isCanBusExact ? 'EXACT_CANBUS' : 'ESTIMATED_ALGORITHMIC',
+                calculationNote: isCanBusExact
+                    ? `Medición determinista extraída del Hardware IoT del motor (CAN Bus).`
+                    : `Estimación algorítmica GLEC V3. Distancia Haversine: ${totalDistanceKm.toFixed(2)}km.`,
+                methodology: 'GLEC_V3',
+            },
+        });
+
+        return record;
+    }
 }

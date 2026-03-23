@@ -1,39 +1,48 @@
-# Resumen — Estado del Proyecto Booster 2.0
+# Resumen — Booster 2.0 State Tracker
 
-**Última actualización**: 2026-03-21 (Fase 6.4)
+**Última actualización**: 2026-03-23
 
 ---
 
-## Estado Actual
+## Estado del Sistema
 
-El Motor IoT de Booster 2.0 **superó la prueba End-to-End** con un gemelo digital (simulador Teltonika FMC150), validando la ruta completa: **TCP Socket → Teltonika Gateway → Prisma ORM → PostgreSQL**.
+Booster 2.0 es una plataforma de logística inteligente con las siguientes capacidades operativas:
 
-## Hitos Fase 6.1–6.4
+### 🏗 Infraestructura
 
-| Fase | Hito | Estado |
-|------|------|--------|
-| 6.1 | Enums `TelemetrySource` + `AccuracyLevel` | ✅ |
-| 6.1 | Campos CAN Bus en `SensorReading` | ✅ |
-| 6.1 | Campos ESG en `CarbonRecord` | ✅ |
-| 6.2 | DB Push — PostgreSQL sincronizado | ✅ |
-| 6.2 | Seed ejecutado sin errores | ✅ |
-| 6.3 | Campo `Vehicle.imei` (unique) | ✅ |
-| 6.3 | TCP Gateway Teltonika (puerto 5000) | ✅ |
-| 6.3 | TypeScript `tsc --noEmit` — 0 errores | ✅ |
-| 6.4 | IMEI inyectado en seed (`355312345678901`) | ✅ |
-| 6.4 | Simulador E2E — respuesta `0x01` validada | ✅ |
+- **Backend API**: Cloud Run (`southamerica-west1`)
+- **Base de Datos**: Cloud SQL (PostgreSQL) + Prisma ORM modular
+- **Cache**: Memorystore Redis (`booster-redis`, IP: 10.131.223.227)
+- **Seguridad**: Rate Limiting + Token Blacklist (Redis Store)
 
-## Capacidades Desbloqueadas
+### 🔌 Motor IoT Dual-Engine
 
-1. **Ingesta Dual**: Hardware Teltonika (CAN Bus) + Mobile App.
-2. **Autenticación IoT**: IMEI validado contra BD vía TCP handshake.
-3. **Gateway TCP (puerto 5000)**: Acepta conexiones Teltonika, valida IMEI, responde `0x01`.
-4. **Gemelo Digital**: Simulador TCP que reproduce el comportamiento exacto del FMC150.
-5. **Métricas de Motor**: RPM, combustible, odómetro en `SensorReading`.
-6. **Certificación ESG**: `EXACT_CANBUS` vs `ESTIMATED_ALGORITHMIC`.
+- **TCP Gateway**: Teltonika FMC150 (Codec 8 Extended) en puerto 5000
+- **REST API**: Telemetría móvil JWT-protegida (`POST /api/telemetry/ingest`)
+- **WebSocket**: Broadcast en tiempo real vía Socket.io + EventBus
 
-## Restricciones Vigentes
+### 🍃 Motor ESG — Huella de Carbono Scope 3 (Fase 6.8)
 
-- Test coverage `routing.service.ts` ≥ 96.55% — NO degradar.
-- Rate Limiting + Blacklist en Redis (ADR-007).
-- GCP `big-cabinet-482101-s3`, Redis `booster-redis`, VPC `booster-final`.
+Booster 2.0 posee un **Motor ESG (Scope 3)** capaz de certificar huella de carbono automáticamente al finalizar rutas:
+
+| Modo | Fuente | Precisión |
+|------|--------|-----------|
+| **EXACT_CANBUS** | Hardware IoT (Teltonika `fuelLevel`) | Medición físico-determinista |
+| **ESTIMATED_ALGORITHMIC** | App Móvil (GPS Haversine) | Estimación GLEC V3 |
+
+**Componentes**:
+
+- `geo.util.ts` — Fórmula de Haversine (distancia por curvatura terrestre)
+- `CarbonEngine` — Clase en `carbon.service.ts` que genera `CarbonRecord` inmutables
+- `test-esg.ts` — Laboratorio de validación E2E
+
+### 🧪 Calidad
+
+- **Cobertura**: `routing.service.ts` al 96.55% (no reducir)
+- **Tests**: Vitest (unit) + Playwright (E2E) + Docker ephemeral env
+- **Compilación**: TypeScript strict mode con `noUnusedLocals`
+
+### 👥 RBAC (4 Roles)
+
+- Admin, Shipper, Carrier/Fleet, Driver
+- `RoleGuard.tsx` protege rutas corporativas en frontend
