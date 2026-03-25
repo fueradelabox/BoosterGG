@@ -10,8 +10,9 @@
  */
 
 import express from 'express';
+import cors from 'cors';
 import helmet from 'helmet';
-import { corsMiddleware } from './middleware/cors.js';
+import rateLimit from 'express-rate-limit';
 import { errorHandler } from './middleware/errorHandler.js';
 import { statsRateLimiter, apiRateLimiter } from './middleware/rateLimit.js';
 import { setupSwagger } from './config/swagger.js';
@@ -25,33 +26,64 @@ const app = express();
 // ============================================
 // Security & Middleware
 // ============================================
-app.use(helmet({
-    contentSecurityPolicy: {
-        directives: {
-            defaultSrc: ["'self'"],
-            scriptSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'"],
-            imgSrc: ["'self'", "data:", "https:"],
-            connectSrc: ["'self'"],
-            fontSrc: ["'self'", "https:", "data:"],
-            objectSrc: ["'none'"],
-            mediaSrc: ["'self'"],
-            frameSrc: ["'none'"],
-        }
-    },
-    crossOriginEmbedderPolicy: false,
-    crossOriginResourcePolicy: { policy: "cross-origin" },
+
+// 1. CONFIANZA EN EL PROXY DE CLOUD RUN (CRÍTICO)
+// Cloud Run opera detrás de un balanceador de carga de Google.
+// Si no habilitas esto, el Rate Limiter creerá que TODO el tráfico
+// viene de la misma IP (el balanceador) y bloqueará a tus usuarios legítimos.
+app.set('trust proxy', 1);
+
+// 2. HELMET: Seguridad de Cabeceras HTTP
+app.use(helmet());
+
+// 3. CORS ESTRICTO (El guardia de la puerta frontal)
+const allowedOrigins = [
+  'https://app.boosterchile.com',
+  'http://localhost:5173'
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // Permite peticiones internas (sin origin) o desde dominios permitidos
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Bloqueado por CORS: Dominio no autorizado.'));
+    }
+  },
+  credentials: true
 }));
-app.use(corsMiddleware);
 
 // Explicit preflight handler — respond immediately to OPTIONS before rate limiters
-app.options('*', corsMiddleware);
+app.options('*', cors());
 
 // Telemetry Endpoint (Raw Body for Codec 8) - MUST be before express.json() to handle binary
 app.use('/api/telemetry/teltonika', apiRateLimiter, express.raw({ type: '*/*', limit: '1mb' }), receiveTelemetry);
 
+// 4. RATE LIMITING: EL ESCUDO ANTI-DDOS GLOBAL
+const globalLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minuto
+  max: 100, // Límite de 100 peticiones por minuto por IP
+  message: { success: false, error: 'El escudo Anti-DDoS ha bloqueado tu IP temporalmente. Intenta en 1 minuto.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api', globalLimiter);
+
+// 5. RATE LIMITING AGRESIVO (Protección Financiera FinOps)
+const costHeavyLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minuto
+  max: 15, // MÁXIMO 15 peticiones por minuto por IP
+  message: { success: false, error: 'Límite de cálculos de IA y Logística excedido por seguridad financiera. Evite el spam.' }
+});
+// Aplica el escudo agresivo SOLO a los endpoints facturables de GCP
+app.use('/api/routes', costHeavyLimiter);
+app.use('/api/chat', costHeavyLimiter);
+app.use('/api/documents', costHeavyLimiter);
+
+// 6. EXPANSIÓN DE PAYLOAD
 app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ============================================
 // Observability
