@@ -378,3 +378,20 @@ enum AnomalyStatus {
   RESOLVED
   DISMISSED
 }
+
+model LogisticsMemory {
+  id String @id @default(uuid())
+
+  origen             String
+  destino            String
+  vehiculo           String
+  litros_combustible Float
+  kg_co2             Float
+
+  embedding Unsupported("vector(768)")?
+
+  createdAt DateTime @default(now())
+
+  @@index([origen])
+  @@index([destino])
+}

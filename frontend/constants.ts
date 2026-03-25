@@ -49,6 +49,10 @@ export const NAV_ITEMS = [
   { name: 'Integraciones', path: '/integrations', icon: 'LinkIcon', description: 'Conecta con AIM, Rubik y Starlink.', allowedRoles: ['Admin'], isNew: true },
   { name: 'Simulador', path: '/simulator', icon: 'LightningIcon', description: 'What-if: rutas, flota, demanda.', allowedRoles: ['Admin', 'Shipper'], isNew: true },
 
+  // Fase 7.1: Visual Frontier
+  { name: 'Radar en Vivo', path: '/live-radar', icon: 'ChartLineIcon', description: 'Telemetría de flota en tiempo real.', allowedRoles: ['Admin', 'Carrier'], isNew: true },
+  { name: 'Huella ESG', path: '/esg-dashboard', icon: 'LeafIcon', description: 'Certificados de emisiones Scope 3.', allowedRoles: ['Admin', 'Shipper', 'Carrier'], isNew: true },
+
   // Comunes
   { name: 'Alertas', path: '/alerts', icon: 'BellIcon', description: 'Alertas operativas.', allowedRoles: ['Admin', 'Shipper', 'Carrier', 'Driver'] },
   { name: 'Análisis', path: '/analytics', icon: 'ChartLineIcon', description: 'Métricas de rendimiento.', allowedRoles: ['Admin', 'Shipper', 'Carrier'] },

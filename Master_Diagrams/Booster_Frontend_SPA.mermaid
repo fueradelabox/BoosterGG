@@ -1,0 +1,59 @@
+graph LR
+    classDef entry fill:#1565C0,stroke:#0D47A1,color:#fff,stroke-width:2px
+    classDef react fill:#61DAFB,stroke:#21a1c4,color:#333,stroke-width:2px
+    classDef state fill:#FF7043,stroke:#E64A19,color:#fff,stroke-width:2px
+    classDef api fill:#66BB6A,stroke:#388E3C,color:#fff,stroke-width:2px
+    classDef map fill:#AB47BC,stroke:#7B1FA2,color:#fff,stroke-width:2px
+    classDef ws fill:#FFA726,stroke:#EF6C00,color:#fff,stroke-width:2px
+    classDef auth fill:#EF5350,stroke:#C62828,color:#fff,stroke-width:2px
+
+    subgraph BROWSER["Navegador del Usuario"]
+        direction TB
+
+        subgraph BUILD["Build Pipeline"]
+            VITE["Vite 5<br/>HMR + Tree Shaking"]:::entry
+            TS["TypeScript 5<br/>Strict Mode"]:::entry
+        end
+
+        subgraph APP["React 18 SPA"]
+            direction TB
+            ROUTER["React Router v6<br/>Lazy Loading por Rol"]:::react
+            RBAC["RoleGuard HOC<br/>11 Roles RBAC"]:::auth
+
+            subgraph PORTALS["Portales por Rol"]
+                ADMIN["Admin Portal<br/>Gestion Global"]:::react
+                SHIPPER["Shipper Portal<br/>Mis Cargas"]:::react
+                DRIVER["Driver Portal<br/>Mis Viajes"]:::react
+                FLEET["Fleet Manager<br/>Flota + IoT"]:::react
+            end
+
+            subgraph STATE_MGMT["Gestion de Estado"]
+                TANSTACK["TanStack Query v5<br/>Cache + Mutations"]:::state
+                ZUSTAND["Zustand Store<br/>Estado Global UI"]:::state
+            end
+        end
+
+        subgraph VIS["Visualizacion"]
+            MAPS["vis.gl / deck.gl<br/>WebGL Map Layers"]:::map
+            CHARTS["Recharts<br/>Dashboards Analiticos"]:::map
+        end
+    end
+
+    subgraph BACKEND_API["Backend API"]
+        REST["Node.js REST API<br/>Express Gateway"]:::api
+        WSRV["WebSocket Server<br/>Socket.io v4"]:::ws
+    end
+
+    VITE --> TS
+    TS --> ROUTER
+    ROUTER --> RBAC
+    RBAC --> PORTALS
+    TANSTACK -->|"GET/POST/PUT"| REST
+    WSRV -->|"Push Telemetria"| TANSTACK
+    ZUSTAND --> MAPS
+    ZUSTAND --> CHARTS
+    TANSTACK --> ZUSTAND
+    ADMIN --> TANSTACK
+    SHIPPER --> TANSTACK
+    DRIVER --> TANSTACK
+    FLEET --> TANSTACK

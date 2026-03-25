@@ -89,22 +89,30 @@ const DocuBoosterPage: React.FC = () => {
         setUploadState(s => ({ ...s, processing: true }));
 
         try {
-            const reader = new FileReader();
-            reader.onload = async () => {
-                const base64 = (reader.result as string).split(',')[1];
-                await processMutation.mutateAsync({
-                    originalFileName: uploadState.file!.name,
-                    docType: uploadState.docType,
-                    fileBase64: base64,
-                    mimeType: uploadState.file!.type,
-                    fileSizeBytes: uploadState.file!.size,
-                });
-                setUploadState({ docType: 'INVOICE', isDragging: false, file: null, processing: false });
-                setView('dashboard');
-            };
-            reader.readAsDataURL(uploadState.file);
-        } catch {
+            // Convert file to base64 via Promise-wrapped FileReader
+            const base64 = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const result = (reader.result as string).split(',')[1];
+                    resolve(result);
+                };
+                reader.onerror = () => reject(new Error('Error al leer el archivo'));
+                reader.readAsDataURL(uploadState.file!);
+            });
+
+            await processMutation.mutateAsync({
+                originalFileName: uploadState.file.name,
+                docType: uploadState.docType,
+                fileBase64: base64,
+                mimeType: uploadState.file.type,
+                fileSizeBytes: uploadState.file.size,
+            });
+
+            setUploadState({ docType: 'INVOICE', isDragging: false, file: null, processing: false });
+            setView('dashboard');
+        } catch (error) {
             setUploadState(s => ({ ...s, processing: false }));
+            alert(error instanceof Error ? error.message : 'Error al procesar el documento. Intente nuevamente.');
         }
     }, [uploadState.file, uploadState.docType, processMutation]);
 

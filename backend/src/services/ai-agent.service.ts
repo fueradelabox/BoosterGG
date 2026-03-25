@@ -11,7 +11,8 @@
  * Uses Gemini Function Calling for tool execution.
  */
 
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Type, Schema } from '@google/genai';
+import { embeddingService } from './embedding.service.js';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -21,7 +22,7 @@ const ai = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null;
 // Types
 // ============================================
 
-export type AgentRole = 'FLEET_ANALYST' | 'ROUTE_OPTIMIZER' | 'CARBON_AUDITOR' | 'OPERATIONS_MANAGER';
+export type AgentRole = 'FLEET_ANALYST' | 'ROUTE_OPTIMIZER' | 'CARBON_AUDITOR' | 'OPERATIONS_MANAGER' | 'AGENT_ROUTER';
 
 export interface AgentConfig {
     role: AgentRole;
@@ -209,6 +210,21 @@ Si detectas un problema potencial, alerta proactivamente.`,
             },
         ],
     },
+    AGENT_ROUTER: {
+        role: 'AGENT_ROUTER',
+        name: 'Enrutador de Agentes',
+        description: 'Vertex AI Agent Engine Router - Decide qué agente especializado debe procesar la solicitud.',
+        icon: '🧠',
+        systemPrompt: `Eres el "Agent Router" del sistema Booster 2.0. Tu única función es analizar la solicitud del usuario y decidir qué agente especializado es el más adecuado para responder.
+Responde ÚNICAMENTE con el ID del Agente Especializado (ej: "ROUTE_OPTIMIZER"), sin ningún texto o formato adicional.
+Aquí están los roles:
+- ROUTE_OPTIMIZER: Optimización de rutas, mapas, peajes, tráfico, estimación de tiempo.
+- CARBON_AUDITOR: Certificados de carbono, huella verde, emisiones, ISO 14083.
+- FLEET_ANALYST: Análisis de costos, tendencias, estadísticas generales de flota.
+- OPERATIONS_MANAGER: Asignación de conductores, estados de envíos, creación de alertas logísticas.
+Si la solicitud es muy genérica, devuelve FLEET_ANALYST.`,
+        tools: [],
+    },
 };
 
 // ============================================
@@ -221,7 +237,124 @@ const sessions = new Map<string, AgentSession>();
 // Service
 // ============================================
 
+export enum IntentType {
+    ROUTE_OPTIMIZER = "ROUTE_OPTIMIZER",
+    CARBON_AUDITOR = "CARBON_AUDITOR",
+    DOCUMENT_EXTRACTION = "DOCUMENT_EXTRACTION"
+}
+
+const routerSchema: Schema = {
+    type: Type.OBJECT,
+    properties: {
+        intent: {
+            type: Type.STRING,
+            enum: Object.values(IntentType),
+            description: "Clasificación del intent del usuario",
+        }
+    },
+    required: ["intent"],
+};
+
 export const aiAgentService = {
+
+    /**
+     * Dispatcher semántico ultrarrápido (Mixture of Experts)
+     */
+    async dispatchIntent(userQuery: string): Promise<IntentType> {
+        if (!ai) {
+            throw new Error("Gemini API key not configured");
+        }
+
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: `Read the following user query and classify its intent. \n\nQuery: "${userQuery}"`,
+            config: {
+                responseMimeType: "application/json",
+                responseSchema: routerSchema,
+                temperature: 0.1,
+            }
+        });
+
+        const intentObj = JSON.parse(response.text || "{}");
+        return intentObj.intent as IntentType;
+    },
+
+    /**
+     * EXPERT: Route Optimizer Grounded with Google Maps
+     */
+    async routeOptimizerExpert(userQuery: string): Promise<string> {
+        if (!ai) throw new Error("Gemini API missing");
+
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: userQuery,
+            config: {
+                systemInstruction: "You are the Booster Route Optimizer expert. You help calculate routes, tolls, and times using Google Maps grounding.",
+                tools: [{ googleMaps: {} }] as any,
+            }
+        });
+
+        return response.text || "";
+    },
+
+    /**
+     * EXPERT: Carbon Auditor RAG
+     */
+    async carbonAuditorExpert(userQuery: string): Promise<string> {
+        if (!ai) throw new Error("Gemini API missing");
+
+        // 1. Search Prisma using Vector Similarity
+        const similarMemories = await embeddingService.searchLogisticsMemory(userQuery, 3);
+        
+        const contextStr = similarMemories.map(m => 
+            `- Ruta: ${m.origen} -> ${m.destino}. Vehículo: ${m.vehiculo}. Consumo: ${m.litros_combustible}L. Emisiones: ${m.kg_co2} kgCO2e.`
+        ).join("\n");
+
+        const prompt = `
+Contexto de historial de rutas (base de datos vectorial):
+${contextStr || "Sin historial relevante."}
+
+Consulta del usuario:
+"${userQuery}"
+
+Genera un reporte analítico basado *estrictamente* en el contexto proporcionado.
+        `;
+
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+            config: {
+                systemInstruction: "You are the Booster Carbon Auditor expert. You analyze historical carbon footprint data.",
+            }
+        });
+
+        return response.text || "";
+    },
+
+    /**
+     * Main handler integrating dispatchIntent
+     */
+    async handleCopilotQuery(userQuery: string): Promise<{ intent: string, response: string }> {
+        const intent = await this.dispatchIntent(userQuery);
+        console.log(`🤖 Agent Router decidio el intent: ${intent}`);
+
+        let responseText = "";
+        switch (intent) {
+            case IntentType.ROUTE_OPTIMIZER:
+                responseText = await this.routeOptimizerExpert(userQuery);
+                break;
+            case IntentType.CARBON_AUDITOR:
+                responseText = await this.carbonAuditorExpert(userQuery);
+                break;
+            case IntentType.DOCUMENT_EXTRACTION:
+                responseText = "El experto en Extracción de Documentos procesará esta solicitud.";
+                break;
+            default:
+                responseText = "No se pudo determinar el intent de la consulta.";
+        }
+
+        return { intent, response: responseText };
+    },
 
     /**
      * Get available agents
@@ -252,7 +385,36 @@ export const aiAgentService = {
         agentRole?: AgentRole;
     }): Promise<AgentResponse> {
         const startTime = Date.now();
-        const agentRole = params.agentRole || 'FLEET_ANALYST';
+        
+        let targetRole = params.agentRole;
+
+        // --- VERTEX AI AGENT ENGINE ROUTER ---
+        // If agentRole is not explicitly provided, the Router determines it
+        if (!targetRole && ai) {
+            try {
+                const routerAgent = AGENTS['AGENT_ROUTER'];
+                const routerResponse = await ai.models.generateContent({
+                    model: GEMINI_MODEL,
+                    contents: `${routerAgent.systemPrompt}\n\nSolicitud del usuario: ${params.message}`,
+                    config: { disableThinking: true } as any // Fast classification
+                });
+                
+                const classifiedRole = routerResponse.text?.trim().toUpperCase() as AgentRole;
+                if (AGENTS[classifiedRole] && classifiedRole !== 'AGENT_ROUTER') {
+                    targetRole = classifiedRole;
+                    console.log(`🤖 Agent Router delegated task to: ${classifiedRole}`);
+                } else {
+                    targetRole = 'FLEET_ANALYST';
+                }
+            } catch (err) {
+                 console.warn("Agent Router classification failed, falling back to FLEET_ANALYST.");
+                 targetRole = 'FLEET_ANALYST';
+            }
+        } else if (!targetRole) {
+            targetRole = 'FLEET_ANALYST';
+        }
+
+        const agentRole = targetRole as AgentRole;
         const agent = AGENTS[agentRole];
 
         // Get or create session

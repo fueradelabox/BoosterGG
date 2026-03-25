@@ -34,6 +34,7 @@ import geminiRoutes from './gemini.routes.js';
 import analyticsRoutes from './analytics.routes.js';
 import analyticsNlqRoutes from './analytics-nlq.routes.js';
 import routesV2Routes from './routes-v2.routes.js';
+import chatRoutes from './chat.routes.js';
 
 // ============================================
 // Route Imports — Platform Modules
@@ -105,6 +106,7 @@ const routes: RouteConfig[] = [
     { path: '/api/routes', router: routesV2Routes, rateLimiter: businessRateLimiter, description: 'Routes v2 (Eco-friendly)' },
     { path: '/api/predictions', router: predictiveRoutes, rateLimiter: businessRateLimiter, description: 'Predictive Analytics' },
     { path: '/api/gemini', router: geminiRoutes, rateLimiter: businessRateLimiter, description: 'Gemini AI' },
+    { path: '/api/chat', router: chatRoutes, description: 'Copilot Chat' },
     { path: '/api/ai', router: aiRoutes, rateLimiter: businessRateLimiter, description: 'BoosterAI' },
     { path: '/api/ai-agents', router: aiAgentsRoutes, rateLimiter: businessRateLimiter, description: 'AI Agents' },
     { path: '/api/assistant/ops', router: opsAssistantRoutes, rateLimiter: businessRateLimiter, description: 'Ops Assistant' },

@@ -3,11 +3,13 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const getShipperDashboard = async (req: Request, res: Response) => {
     try {
         const shipperId = (req as any).user?.id || req.query.shipperId as string;
-        if (!shipperId) {
-            return res.status(400).json({ error: 'Shipper ID is required' });
+        if (!shipperId || !UUID_REGEX.test(shipperId)) {
+            return res.status(400).json({ error: 'Valid Shipper ID (UUID) is required' });
         }
 
         // 1. Active Shipments / Orders

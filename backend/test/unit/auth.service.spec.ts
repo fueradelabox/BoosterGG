@@ -76,6 +76,8 @@ describe('Auth Service', () => {
             expect(result.user.username).toBe('newuser');
             expect(result.token).toBe('jwt_token_123');
             expect(result.user).not.toHaveProperty('passwordHash');
+            expect(result.user.shipperId).toBe('user-1');
+            expect(result.user.carrierId).toBeNull();
             expect(passwordUtils.hashPassword).toHaveBeenCalledWith('SecurePass123!');
             expect(jwtUtils.signToken).toHaveBeenCalledWith({
                 userId: 'user-1',
@@ -274,6 +276,9 @@ describe('Auth Service', () => {
             expect(result.token).toBe('access_token');
             expect(result.refreshToken).toBe('refresh_token');
             expect(result.user).not.toHaveProperty('passwordHash');
+            // Admin role: neither shipperId nor carrierId
+            expect(result.user.shipperId).toBeNull();
+            expect(result.user.carrierId).toBeNull();
         });
 
         it('should throw error for non-existent user', async () => {
@@ -366,6 +371,9 @@ describe('Auth Service', () => {
 
             expect(result.username).toBe('admin');
             expect('passwordHash' in result).toBe(false);
+            // Admin role: neither shipperId nor carrierId
+            expect(result.shipperId).toBeNull();
+            expect(result.carrierId).toBeNull();
         });
 
         it('should throw error for non-existent user', async () => {

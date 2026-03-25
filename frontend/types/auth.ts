@@ -15,6 +15,8 @@ export interface UserPreferences {
 
 export interface UserProfile {
     id: string;
+    shipperId: string | null;
+    carrierId: string | null;
     name: string;
     email: string;
     role: 'Shipper' | 'Carrier' | 'Admin' | 'Driver' | 'ESGCertifier' | 'BoosterOperator' | 'Stakeholder';

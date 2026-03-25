@@ -1,0 +1,61 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'primaryColor': '#1a1a2e', 'primaryTextColor': '#e0e0e0', 'primaryBorderColor': '#0f3460', 'lineColor': '#16213e', 'secondaryColor': '#0f3460', 'tertiaryColor': '#533483', 'noteBkgColor': '#16213e', 'noteTextColor': '#e0e0e0', 'noteBorderColor': '#533483', 'actorBkg': '#0f3460', 'actorTextColor': '#e0e0e0', 'actorBorder': '#533483', 'signalColor': '#e0e0e0', 'activationBkgColor': '#16213e', 'activationBorderColor': '#533483'}}}%%
+sequenceDiagram
+    actor User as 👤 Customs Agent<br/>(Shipper Portal)
+    participant FE as 🌐 React Frontend<br/>FileUpload Component
+    participant API as ⚡ Node.js API Gateway<br/>(Cloud Run)
+    participant GCS as ☁️ Cloud Storage<br/>Bucket: booster-ocr-docs
+    participant GEMINI as 🤖 Gemini 1.5 Flash<br/>Vision API
+    participant PARSER as 📋 Extraction Parser<br/>Pydantic/Zod Validator
+    participant DB as 🗄️ PostgreSQL 14<br/>(Cloud SQL)
+    participant HUMAN as 👁️ Human Validator<br/>(Admin Portal)
+
+    Note over User,HUMAN: 📄 OCR Multimodal Document Processing Pipeline
+
+    User->>FE: Upload customs document<br/>(PDF/JPG/PNG, max 20MB)
+    activate FE
+    FE->>FE: Client-side validation<br/>• File type check<br/>• Size limit: 20MB<br/>• Preview generation
+    FE->>API: POST /api/v1/ocr/extract<br/>Content-Type: multipart/form-data<br/>Authorization: Bearer {JWT}
+    deactivate FE
+
+    activate API
+    API->>API: authMiddleware.verifyToken()<br/>rateLimiter.check(userId)<br/>multer: memoryStorage()
+    API->>GCS: uploadObject()<br/>path: ocr/{userId}/{uuid}.{ext}<br/>metadata: {contentType, uploadedBy}
+    activate GCS
+    GCS-->>API: Signed URL<br/>(expiry: 15 min)
+    deactivate GCS
+
+    Note right of API: Document stored with<br/>UUID traceability
+
+    API->>GEMINI: generateContent()<br/>model: gemini-1.5-flash<br/>contents: [{<br/>  role: 'user',<br/>  parts: [<br/>    {text: systemPrompt},<br/>    {inlineData: {<br/>      mimeType: 'application/pdf',<br/>      data: base64Buffer<br/>    }}<br/>  ]<br/>}]
+    activate GEMINI
+
+    Note right of GEMINI: System Prompt:<br/>"Extract ALL fields from this<br/>customs document. Return JSON<br/>with: document_number, issuer,<br/>date, goods_description,<br/>hs_code, weight_kg, value_usd,<br/>origin_country, dest_country,<br/>confidence_per_field."<br/><br/>Config:<br/>temperature: 0.0<br/>response_mime: application/json<br/>safety: BLOCK_NONE
+
+    GEMINI-->>API: JSON Response<br/>{<br/>  document_number: "DUS-2026-4521",<br/>  issuer: "Aduana Chile",<br/>  hs_code: "0304.61",<br/>  weight_kg: 12500,<br/>  value_usd: 89000,<br/>  confidence: {<br/>    document_number: 0.98,<br/>    hs_code: 0.85,<br/>    weight_kg: 0.92<br/>  }<br/>}
+    deactivate GEMINI
+
+    API->>PARSER: Validate & Transform<br/>Zod Schema: ExtractedDocument<br/>• Required fields check<br/>• HS Code format: /\d{4}\.\d{2}/<br/>• confidence threshold: 0.80<br/>• Normalize: trim, uppercase
+    activate PARSER
+
+    alt All fields confidence >= 0.80
+        PARSER-->>API: ✅ Validation PASSED<br/>status: AUTO_APPROVED
+    else Any field confidence < 0.80
+        PARSER-->>API: ⚠️ Low confidence detected<br/>status: NEEDS_REVIEW<br/>flagged_fields: [hs_code]
+    end
+    deactivate PARSER
+
+    API->>DB: INSERT INTO extracted_documents<br/>(id, user_id, gcs_path,<br/>raw_json, parsed_data,<br/>status, model_version,<br/>prompt_tokens, completion_tokens,<br/>extraction_latency_ms,<br/>created_at)
+    activate DB
+    DB-->>API: id: uuid-generated
+    deactivate DB
+    deactivate API
+
+    alt status == NEEDS_REVIEW
+        API->>HUMAN: Push Notification<br/>WebSocket: 'ocr:review_needed'<br/>{doc_id, flagged_fields}
+        activate HUMAN
+        HUMAN->>API: PUT /api/v1/ocr/{id}/validate<br/>{corrections: {hs_code: "0304.61.00"},<br/>approved: true}
+        API->>DB: UPDATE extracted_documents<br/>SET status = 'HUMAN_APPROVED',<br/>corrections = {jsonb},<br/>reviewer_id = {userId}
+        deactivate HUMAN
+    end
+
+    Note over User,HUMAN: 📊 Metrics: extraction_latency_p99 < 8s | confidence_avg > 0.90

@@ -1,23 +1,16 @@
 /**
  * API Base — Shared infrastructure for all API modules
+ * 
+ * Auth tokens are now sourced from localStorage (JWT from backend)
+ * instead of Firebase Auth.
  */
-import { LOCALSTORAGE_KEYS } from '../../constants';
-// Initialize firebase instance before calling getAuth()
-import { auth } from '../../src/firebase';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 export const FMS_API_URL = import.meta.env.VITE_FMS_API_URL || API_BASE_URL;
 
-/** Read the auth token from Firebase Auth directly */
+/** Read the auth token from localStorage (backend JWT) */
 export const getAuthToken = async (): Promise<string | null> => {
-    if (auth.currentUser) {
-        try {
-            return await auth.currentUser.getIdToken();
-        } catch (e) {
-            console.error("Error fetching Firebase token:", e);
-        }
-    }
-    return null;
+    return localStorage.getItem('token');
 };
 
 /** Authenticated fetch wrapper — injects Authorization header automatically */

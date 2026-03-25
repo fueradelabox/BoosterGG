@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ThermometerIcon, MapPinIcon, AlertTriangleIcon } from './icons';
-import { API_BASE_URL } from '../constants';
+import { API_BASE_URL, LOCALSTORAGE_KEYS } from '../constants';
 
 // ===== Teltonika FMC130 Sensor Definitions =====
 // Maps internal names to display labels and thresholds
@@ -205,7 +205,7 @@ const IoTSensorPanel: React.FC<IoTSensorPanelProps> = ({
         if (!deviceId) return;
 
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
             const response = await fetch(
                 `${API_BASE_URL}/telemetry/sensors/${encodeURIComponent(deviceId)}`,
                 {

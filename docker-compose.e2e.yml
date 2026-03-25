@@ -70,6 +70,9 @@ services:
       PYTHON_API_URL: "http://python_api:8080"
       GOOGLE_MAPS_API_KEY: "e2e-maps-key-not-real"
       GEMINI_API_KEY: "e2e-gemini-key-not-real"
+      GOOGLE_APPLICATION_CREDENTIALS: "/app/credentials/booster-agent-key.json"
+    volumes:
+      - ./booster-agent-key.json:/app/credentials/booster-agent-key.json:ro
     depends_on:
       postgres:
         condition: service_healthy

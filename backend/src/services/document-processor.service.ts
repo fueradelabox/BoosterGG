@@ -1,13 +1,14 @@
 /**
  * Document Processor Service (DocuBooster)
  * 
+ * ARCHITECTURE: Synchronous Real-Time (v2)
+ * 
  * Automated document extraction using Gemini AI vision.
  * Processes invoices, dispatch guides, bills of lading, etc.
- * Extracts structured data from uploaded documents.
+ * All processing is synchronous — no queues, no workers.
  */
 
 import { PrismaClient, ProcessableDocType, DocumentProcessingStatus } from '@prisma/client';
-import { enqueueDocumentJob } from './document-worker.service.js';
 import { GoogleGenAI } from '@google/genai';
 
 const prisma = new PrismaClient();
@@ -92,11 +93,15 @@ Si un campo no es legible, usa null.`,
 export const documentProcessorService = {
 
     /**
-     * Enqueue a document for async processing via Pub/Sub.
-     * Returns immediately with 202 Accepted and the document ID.
+     * Process a document synchronously with Gemini AI vision.
+     * Creates the DB record, calls Gemini, updates with results — all in one request cycle.
      */
-    async enqueueDocument(input: ProcessDocumentInput, userId: string) {
-        // Create record in QUEUED state
+    async processDocument(input: ProcessDocumentInput, userId: string) {
+        if (!ai) {
+            throw new Error('Gemini API no configurada. Verifique GEMINI_API_KEY en las variables de entorno.');
+        }
+
+        // Create record in PROCESSING state
         const doc = await prisma.extractedDocument.create({
             data: {
                 userId,
@@ -104,53 +109,9 @@ export const documentProcessorService = {
                 docType: input.docType,
                 mimeType: input.mimeType,
                 fileSizeBytes: input.fileSizeBytes || null,
-                status: 'QUEUED',
+                status: 'PROCESSING',
             },
         });
-
-        // Publish job to Pub/Sub
-        await enqueueDocumentJob({
-            documentId: doc.id,
-            userId,
-            originalFileName: input.originalFileName,
-            docType: input.docType,
-            fileBase64: input.fileBase64,
-            mimeType: input.mimeType,
-            fileSizeBytes: input.fileSizeBytes,
-        });
-
-        return doc;
-    },
-
-    /**
-     * Process a document with Gemini AI vision.
-     * Can be called directly (sync) or by the worker (async).
-     * If existingDocId is provided, updates the existing record.
-     */
-    async processDocument(input: ProcessDocumentInput, userId: string, existingDocId?: string) {
-        if (!ai) {
-            throw new Error('Gemini API no configurada');
-        }
-
-        // Use existing record or create new one
-        let doc;
-        if (existingDocId) {
-            doc = await prisma.extractedDocument.update({
-                where: { id: existingDocId },
-                data: { status: 'PROCESSING' },
-            });
-        } else {
-            doc = await prisma.extractedDocument.create({
-                data: {
-                    userId,
-                    originalFileName: input.originalFileName,
-                    docType: input.docType,
-                    mimeType: input.mimeType,
-                    fileSizeBytes: input.fileSizeBytes || null,
-                    status: 'PROCESSING',
-                },
-            });
-        }
 
         const startTime = Date.now();
 
@@ -168,7 +129,7 @@ REGLAS:
 5. Los RUT deben incluir dígito verificador (formato XX.XXX.XXX-X o sin puntos).`;
 
             const response = await ai.models.generateContent({
-                model: 'gemini-1.5-flash',
+                model: 'gemini-2.5-flash',
                 contents: [{
                     role: 'user',
                     parts: [
@@ -200,7 +161,7 @@ REGLAS:
                 extractedData = JSON.parse(cleaned);
             } catch (e) {
                 console.error('Failed to parse document extraction:', responseText);
-                throw new Error('Error al parsear datos extraídos');
+                throw new Error('Error al parsear datos extraídos del documento');
             }
 
             // Estimate confidence based on null fields
@@ -217,7 +178,7 @@ REGLAS:
                     rawText: responseText,
                     confidence,
                     processingTimeMs,
-                    modelUsed: 'gemini-1.5-flash',
+                    modelUsed: 'gemini-2.5-flash',
                 },
             });
 

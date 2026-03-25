@@ -1,20 +1,23 @@
 /**
  * Document Processor Controller (DocuBooster)
  * 
- * REST endpoints for document upload, extraction, validation.
+ * ARCHITECTURE: Synchronous Real-Time (v2)
+ * 
+ * Each request invokes Gemini Flash directly and returns the extracted
+ * JSON in the same HTTP response cycle. No Pub/Sub, no workers, no
+ * background jobs — fully compatible with Cloud Run's CPU-throttling model.
  */
 
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
 import { documentProcessorService } from '../services/document-processor.service.js';
-import { getDocumentStatus } from '../services/document-worker.service.js';
 
 export const documentProcessorController = {
 
     /**
      * POST /api/documents/process
-     * Enqueue a document for async AI processing.
-     * Returns 202 Accepted with the document ID for polling.
+     * Synchronous AI extraction — returns HTTP 200 with extracted data.
+     * Gemini Flash typically responds in < 4s for a single PDF page.
      */
     async processDocument(req: AuthRequest, res: Response): Promise<void> {
         try {
@@ -33,21 +36,21 @@ export const documentProcessorController = {
                 return;
             }
 
-            const result = await documentProcessorService.enqueueDocument(
+            const result = await documentProcessorService.processDocument(
                 { originalFileName, docType, fileBase64, mimeType, fileSizeBytes },
                 req.user.userId
             );
 
-            res.status(202).json({
+            res.status(200).json({
                 success: true,
-                message: 'Documento encolado para procesamiento',
-                data: { id: result.id, status: result.status },
+                message: 'Documento procesado exitosamente',
+                data: result,
             });
         } catch (error) {
-            console.error('Document enqueue error:', error);
+            console.error('Document processing error:', error);
             res.status(500).json({
                 success: false,
-                message: error instanceof Error ? error.message : 'Error encolando documento',
+                message: error instanceof Error ? error.message : 'Error procesando documento',
             });
         }
     },
@@ -63,8 +66,20 @@ export const documentProcessorController = {
                 return;
             }
 
-            const status = await getDocumentStatus(req.params.id, req.user.userId);
-            res.json({ success: true, data: status });
+            const doc = await documentProcessorService.getById(req.params.id, req.user.userId);
+            res.json({
+                success: true,
+                data: {
+                    id: doc.id,
+                    status: doc.status,
+                    originalFileName: doc.originalFileName,
+                    confidence: doc.confidence,
+                    processingTimeMs: doc.processingTimeMs,
+                    errorMessage: doc.errorMessage,
+                    createdAt: doc.createdAt,
+                    updatedAt: doc.updatedAt,
+                },
+            });
         } catch (error) {
             res.status(404).json({
                 success: false,

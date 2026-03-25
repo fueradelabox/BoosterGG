@@ -1,0 +1,69 @@
+graph TB
+    classDef schema fill:#1E88E5,stroke:#1565C0,color:#fff,stroke-width:2px
+    classDef pg fill:#E53935,stroke:#C62828,color:#fff,stroke-width:2px
+    classDef redis fill:#FF6D00,stroke:#E65100,color:#fff,stroke-width:2px
+    classDef ai fill:#7E57C2,stroke:#5E35B1,color:#fff,stroke-width:2px
+    classDef orm fill:#26A69A,stroke:#00897B,color:#fff,stroke-width:2px
+    classDef cache fill:#FFA726,stroke:#FB8C00,color:#fff,stroke-width:2px
+
+    subgraph PRISMA_LAYER["Prisma ORM - 8 Domain Schemas"]
+        direction LR
+        S_AUTH["auth.prisma<br/>User + Role + Session<br/>Token Management"]:::schema
+        S_BASE["base.prisma<br/>Generator + Datasource<br/>Schema Config"]:::schema
+        S_CARGO["cargo.prisma<br/>Shipment + Package<br/>Tracking + Documents"]:::schema
+        S_CARBON["carbon.prisma<br/>ESG Footprint<br/>Scope 3 Emissions"]:::schema
+        S_FLEET["fleet.prisma<br/>Vehicle + IoT Device<br/>Telemetry + CAN Bus"]:::schema
+        S_MARKETPLACE["marketplace.prisma<br/>Quotes + Pricing<br/>Transaction Records"]:::schema
+        S_MATCHING["matching.prisma<br/>Carga-Transportista<br/>Score Algorithm"]:::schema
+        S_ROUTING["routing.prisma<br/>Routes + Waypoints<br/>Optimization Results"]:::schema
+    end
+
+    subgraph POSTGRES["PostgreSQL 15 - Cloud SQL"]
+        direction TB
+        CORE_DB["Core Database<br/>Relational Tables<br/>Foreign Keys + Indexes"]:::pg
+        PGVEC["pgvector Extension<br/>Vector Embeddings<br/>Semantic Search 1536D"]:::pg
+        TRIGGERS["DB Triggers<br/>Audit Trail<br/>Updated_at Auto"]:::pg
+    end
+
+    subgraph REDIS_LAYER["Memorystore Redis 7 - booster-redis"]
+        direction TB
+
+        subgraph L1["Cache L1 - Hot Data"]
+            SESSION["Session Store<br/>JWT Metadata"]:::cache
+            RATE_LIMIT["Rate Limiter<br/>Sliding Window"]:::cache
+            BLACKLIST["Token Blacklist<br/>Redis SET TTL"]:::cache
+        end
+
+        subgraph L2["Cache L2 - Query Cache"]
+            ROUTE_CACHE["Route Results<br/>TTL 300s"]:::cache
+            MATCH_CACHE["Matching Scores<br/>TTL 600s"]:::cache
+            GEO_CACHE["Geocoding Results<br/>TTL 3600s"]:::cache
+        end
+    end
+
+    subgraph GEMINI["Vertex AI - Gemini 2.5 Pro"]
+        direction TB
+        EMB["Embedding Generation<br/>text-embedding-004<br/>1536 Dimensions"]:::ai
+        NLP_AI["NLP Processing<br/>Intent Classification<br/>Entity Extraction"]:::ai
+        NLQ_AI["NLQ Engine<br/>Natural Language to SQL<br/>Analytics Queries"]:::ai
+        OCR_AI["Multimodal OCR<br/>Document Processing<br/>Logistics Papers"]:::ai
+        RISK_AI["Contract Risk<br/>Clause Analysis<br/>Anomaly Detection"]:::ai
+    end
+
+    S_AUTH --> CORE_DB
+    S_BASE --> CORE_DB
+    S_CARGO --> CORE_DB
+    S_CARBON --> CORE_DB
+    S_FLEET --> CORE_DB
+    S_MARKETPLACE --> CORE_DB
+    S_MATCHING --> CORE_DB
+    S_ROUTING --> CORE_DB
+    CORE_DB --> TRIGGERS
+    EMB -->|"Store Vectors"| PGVEC
+    NLP_AI -->|"Query Context"| CORE_DB
+    NLQ_AI -->|"Generated SQL"| CORE_DB
+    OCR_AI -->|"Extracted Data"| CORE_DB
+    RISK_AI -->|"Risk Scores"| CORE_DB
+    CORE_DB -->|"Hot Queries"| ROUTE_CACHE
+    CORE_DB -->|"Score Results"| MATCH_CACHE
+    SESSION -->|"Auth Validation"| CORE_DB

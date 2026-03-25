@@ -29,6 +29,7 @@ export interface GenerateTextConfig {
     responseMimeType?: "text/plain" | "application/json";
     seed?: number;
     disableThinking?: boolean;
+    useGoogleMapsGrounding?: boolean;
 }
 
 export interface GeminiGenerateRequest {
@@ -94,8 +95,15 @@ export const generateText = async (
             fullConfig.thinkingConfig = { thinkingBudget: GEMINI_THINKING_BUDGET_LOW_LATENCY };
         }
 
+        // Apply Google Maps Grounding
+        if (config?.useGoogleMapsGrounding) {
+            // Use gemini-3-pro or gemini-2.5-pro for complex grounding if required by GCP, 
+            // but we inject the tool into config as requested.
+            fullConfig.tools = [{ googleMaps: {} } as any];
+        }
+
         const requestParams: GenerateContentParameters = {
-            model: GEMINI_TEXT_MODEL,
+            model: config?.useGoogleMapsGrounding ? "gemini-3.0-pro" : GEMINI_TEXT_MODEL,
             contents: prompt,
         };
 
@@ -167,7 +175,11 @@ export const generateRouteOptimization = async (
 
     const prompt = `Generate a concise route optimization summary for a truck going from ${origin} to ${destination}.${contextText}\n\nMention key roads, potential challenges, and estimated travel time. Use the historical context if relevant.`;
 
-    return generateText(prompt, { disableThinking: true });
+    // Enabling Google Maps Grounding for geospatial RAG enrichment
+    return generateText(prompt, { 
+        disableThinking: true,
+        useGoogleMapsGrounding: true 
+    });
 };
 
 /**

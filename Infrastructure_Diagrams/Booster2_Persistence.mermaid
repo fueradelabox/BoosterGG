@@ -1,0 +1,58 @@
+graph LR
+    classDef app fill:#1A237E,stroke:#5C6BC0,stroke-width:2px,color:#C5CAE9
+    classDef pg fill:#004D40,stroke:#26A69A,stroke-width:2px,color:#B2DFDB
+    classDef redis fill:#BF360C,stroke:#FF8A65,stroke-width:2px,color:#FBE9E7
+    classDef schema fill:#311B92,stroke:#B39DDB,stroke-width:2px,color:#EDE7F6
+    classDef ext fill:#E65100,stroke:#FFB74D,stroke-width:2px,color:#FFF3E0
+
+    subgraph "Application Tier"
+        NODE["Node.js 20 Express<br/>Prisma 5 Client<br/>8 Schema Files"]:::app
+        PY["Python 3.11 FastAPI<br/>SQLAlchemy ORM<br/>OR-Tools Solver"]:::app
+    end
+
+    subgraph "PostgreSQL 14 - Cloud SQL"
+        PG_CORE["Core Engine<br/>Private IP<br/>southamerica-west1"]:::pg
+
+        subgraph "Prisma Schema Modules"
+            S1["auth.prisma<br/>User, Role, Session"]:::schema
+            S2["cargo.prisma<br/>Shipment, Package, Tracking"]:::schema
+            S3["fleet.prisma<br/>Vehicle, Driver, VehicleLocation"]:::schema
+            S4["marketplace.prisma<br/>Order, Bid, Contract"]:::schema
+            S5["matching.prisma<br/>MatchRequest, MatchResult"]:::schema
+            S6["routing.prisma<br/>Route, Waypoint, Optimization"]:::schema
+            S7["carbon.prisma<br/>CarbonEmission, ESGCertificate"]:::schema
+            S8["base.prisma<br/>Datasource, Generator Config"]:::schema
+        end
+
+        PGVEC["pgvector Extension<br/>Embedding Search<br/>AI Similarity"]:::ext
+    end
+
+    subgraph "Redis 7 - Memorystore"
+        R_CORE["Redis Instance<br/>IP: 10.131.223.227<br/>Tier: Basic"]:::redis
+
+        R1["Rate Limiting<br/>express-rate-limit<br/>Redis Store"]:::redis
+        R2["Token Blacklist<br/>SET blacklisted_tokens<br/>TTL = JWT expiry"]:::redis
+        R3["Session Cache<br/>IMEI Validation<br/>Telemetry Buffer"]:::redis
+    end
+
+    NODE -- "Prisma Client<br/>Relational Queries" --> PG_CORE
+    PY -- "SQLAlchemy<br/>Orders + Matching" --> PG_CORE
+
+    PG_CORE --- S1
+    PG_CORE --- S2
+    PG_CORE --- S3
+    PG_CORE --- S4
+    PG_CORE --- S5
+    PG_CORE --- S6
+    PG_CORE --- S7
+    PG_CORE --- S8
+    PG_CORE --- PGVEC
+
+    NODE -- "rate-limit-redis<br/>Sliding Window" --> R1
+    NODE -- "Token Invalidation<br/>SADD + SISMEMBER" --> R2
+    NODE -- "IoT Cache<br/>GET/SET + TTL" --> R3
+    PY -- "Health Check<br/>PING" --> R_CORE
+
+    R_CORE --- R1
+    R_CORE --- R2
+    R_CORE --- R3

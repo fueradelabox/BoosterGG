@@ -73,9 +73,16 @@ const ShipperPortal: React.FC = () => {
     React.useEffect(() => {
         if (!currentUser) return;
 
+        const shipperId = currentUser.shipperId || currentUser.id;
+        if (!shipperId) {
+            setDashError('No se pudo determinar tu ID de Shipper. Contacta soporte.');
+            setDashLoading(false);
+            return;
+        }
+
         const fetchDashboard = async () => {
             try {
-                const res = await fetchWithAuth(`/api/dashboard/shipper?shipperId=${currentUser.id}`);
+                const res = await fetchWithAuth(`/api/dashboard/shipper?shipperId=${shipperId}`);
                 const data = await res.json().catch(() => null);
 
                 if (!res.ok || !data) throw new Error(data?.error || 'Error cargando dashboard');

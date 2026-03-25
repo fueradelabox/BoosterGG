@@ -26,7 +26,7 @@ Booster 2.0 es una plataforma de logística inteligente con las siguientes capac
 Booster 2.0 posee un **Motor ESG (Scope 3)** capaz de certificar huella de carbono automáticamente al finalizar rutas:
 
 | Modo | Fuente | Precisión |
-|------|--------|-----------|
+|------|--------|-----------| 
 | **EXACT_CANBUS** | Hardware IoT (Teltonika `fuelLevel`) | Medición físico-determinista |
 | **ESTIMATED_ALGORITHMIC** | App Móvil (GPS Haversine) | Estimación GLEC V3 |
 
@@ -35,6 +35,22 @@ Booster 2.0 posee un **Motor ESG (Scope 3)** capaz de certificar huella de carbo
 - `geo.util.ts` — Fórmula de Haversine (distancia por curvatura terrestre)
 - `CarbonEngine` — Clase en `carbon.service.ts` que genera `CarbonRecord` inmutables
 - `test-esg.ts` — Laboratorio de validación E2E
+
+### 📡 Interfaz Visual Full-Stack (Fase 7.1)
+
+Booster 2.0 posee una **UI conectada en tiempo real** a los motores IoT y ESG:
+
+| Vista | Ruta | Roles | Tecnología |
+|-------|------|-------|------------|
+| Live Command Center | `/live-radar` | Admin, Carrier | WebSocket (`socket.io-client`) |
+| ESG Dashboard | `/esg-dashboard` | Admin, Shipper, Carrier | REST (`GET /api/esg/certificates`) |
+
+**Componentes**:
+
+- `useLiveTelemetry.ts` — Hook WebSocket con cleanup anti-memory-leak
+- `LiveCommandCenter.tsx` — Radar de flota con indicadores CAN Bus vs App Móvil
+- `EsgDashboard.tsx` — Tabla de certificados Scope 3 con badges de precisión
+- `esg.controller.ts` — Controlador REST que expone `CarbonRecord` con relaciones
 
 ### 🧪 Calidad
 
@@ -46,3 +62,4 @@ Booster 2.0 posee un **Motor ESG (Scope 3)** capaz de certificar huella de carbo
 
 - Admin, Shipper, Carrier/Fleet, Driver
 - `RoleGuard.tsx` protege rutas corporativas en frontend
+

@@ -1,0 +1,59 @@
+sequenceDiagram
+    autonumber
+    participant DEV as 📡 Teltonika FMC150<br/>IMEI: 352625066505942
+    participant TCP as 🔌 TCP Gateway<br/>Node.js net.Server :5001
+    participant C8 as ⚙️ Codec 8 Parser<br/>codec8Decoder.ts
+    participant EB as 🔄 EventBus<br/>Node.js EventEmitter
+    participant PR as 🗄️ Prisma ORM<br/>PostgreSQL 15
+    participant WS as 📡 Socket.IO<br/>WebSocket :3000/ws
+
+    Note over DEV,WS: PHASE 1 — TCP Handshake (IMEI Authentication)
+
+    DEV->>+TCP: SYN → Raw TCP Buffer<br/>[0x00, 0x0F, ...IMEI ASCII]
+    TCP->>TCP: Extract IMEI (bytes[2..17])<br/>toString('ascii')
+    TCP->>+PR: prisma.vehicle.findFirst<br/>({ where: { imei } })
+    PR-->>-TCP: Vehicle Record | null
+
+    alt IMEI Found in DB
+        TCP-->>DEV: Response: 0x01 (ACCEPT)
+        TCP->>TCP: Store socket → activeConnections Map<br/>key: IMEI, value: net.Socket
+    else IMEI Not Found
+        TCP-->>DEV: Response: 0x00 (REJECT)
+        TCP->>TCP: socket.destroy()
+    end
+
+    Note over DEV,WS: PHASE 2 — AVL Data Packet Ingestion (Codec 8)
+
+    DEV->>+TCP: AVL Data Packet<br/>[Preamble 0x00000000 | DataFieldLength | Codec ID: 0x08]
+
+    TCP->>+C8: parseCodec8Packet(buffer)
+    C8->>C8: Read Header (4B preamble + 4B length)
+    C8->>C8: Validate Codec ID === 0x08
+    C8->>C8: Parse Number of Records (1B)
+
+    loop For Each AVL Record
+        C8->>C8: Parse Timestamp (8B, Big Endian → ms UTC)
+        C8->>C8: Parse Priority (1B: 0=Low, 1=High, 2=Panic)
+        C8->>C8: Parse GPS Element<br/>(Lon: 4B, Lat: 4B, Alt: 2B, Angle: 2B, Satellites: 1B, Speed: 2B)
+        C8->>C8: Parse IO Elements<br/>(EventID, TotalIO, 1B/2B/4B/8B value groups)
+    end
+
+    C8->>C8: Validate CRC-16 (last 4 bytes)
+    C8-->>-TCP: Parsed AVLRecord[]
+
+    TCP-->>DEV: ACK → Number of Data Received (4B)
+
+    Note over DEV,WS: PHASE 3 — Event-Driven Persistence & Real-Time Push
+
+    TCP->>+EB: eventBus.emit('telemetry:new', {<br/>  imei, records: AVLRecord[],<br/>  vehicleId, timestamp })
+
+    EB->>+PR: prisma.ioTReading.createMany({<br/>  data: records.map(r => ({<br/>    vehicleId, latitude: r.lat / 1e7,<br/>    longitude: r.lon / 1e7,<br/>    speed: r.speed, altitude: r.altitude,<br/>    heading: r.angle, source: 'TELTONIKA',<br/>    rawPayload: buffer.toString('hex'),<br/>    timestamp: new Date(r.timestamp)<br/>  }))<br/>})
+    PR-->>-EB: Created IoTReading[]
+
+    EB->>+PR: prisma.vehicle.update({<br/>  where: { id: vehicleId },<br/>  data: {<br/>    lastLatitude: latestRecord.lat / 1e7,<br/>    lastLongitude: latestRecord.lon / 1e7,<br/>    lastSpeed: latestRecord.speed,<br/>    lastUpdate: new Date()<br/>  }<br/>})
+    PR-->>-EB: Updated Vehicle
+
+    EB->>+WS: io.to('fleet:${companyId}').emit(<br/>  'vehicle:telemetry', {<br/>    vehicleId, lat, lon, speed,<br/>    heading, timestamp<br/>  })
+    WS-->>-EB: Broadcast OK
+
+    Note over DEV,WS: Node.js Event Loop remains non-blocking throughout

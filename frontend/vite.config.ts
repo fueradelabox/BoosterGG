@@ -6,7 +6,8 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
       server: {
-        port: 3000,
+        port: 5173, // 👈 EL PUERTO VIP QUE TUS ESCUDOS CORS Y GOOGLE RECONOCEN
+        strictPort: true, // 🛑 ARQUITECTURA PURA: Si el puerto falla, la app colapsa ruidosamente. NO saltes de puerto a escondidas.
         host: '0.0.0.0',
       },
       plugins: [react()],

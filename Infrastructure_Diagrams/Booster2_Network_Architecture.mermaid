@@ -1,0 +1,25 @@
+graph TD
+    classDef vpc fill:#fefae0,stroke:#dda15e,stroke-width:2px;
+    classDef gcp fill:#e9edc9,stroke:#606c38,stroke-width:2px;
+    classDef service fill:#ccd5ae,stroke:#283618,stroke-width:2px;
+
+    Client[Frontend React SPA <br> Vite + TanStack] --> CDN[Cloud CDN + Storage]
+    Client -- "HTTPS / TLS 1.3" --> LB[Global Load Balancer]
+
+    subgraph "Google Cloud Region: southamerica-west1"
+        LB --> NodeCR[Cloud Run <br> Node.js API]:::service
+        LB --> PyCR[Cloud Run <br> Python FMS]:::service
+
+        subgraph "VPC 'booster-final'"
+            VPC_Conn[Serverless VPC Access Connector]:::vpc
+            
+            NodeCR -.-> VPC_Conn
+            PyCR -.-> VPC_Conn
+            
+            VPC_Conn --> CloudSQL[(Cloud SQL PostgreSQL 14 <br> Private IP)]:::gcp
+            VPC_Conn --> MemoryStore[(Memorystore Redis <br> 10.131.223.227)]:::gcp
+        end
+        
+        NodeCR -- "Async Events" --> PubSub[Pub/Sub]:::gcp
+        PubSub -- "Data Lake" --> BQ[(BigQuery)]:::gcp
+    end

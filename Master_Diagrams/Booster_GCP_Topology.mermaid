@@ -1,0 +1,56 @@
+graph TD
+    classDef cdn fill:#4285F4,stroke:#1a73e8,color:#fff,stroke-width:2px
+    classDef lb fill:#34A853,stroke:#1e8e3e,color:#fff,stroke-width:2px
+    classDef run fill:#FBBC04,stroke:#f9ab00,color:#333,stroke-width:2px
+    classDef db fill:#EA4335,stroke:#d93025,color:#fff,stroke-width:2px
+    classDef redis fill:#FF6D00,stroke:#e65100,color:#fff,stroke-width:2px
+    classDef vpc fill:#7B1FA2,stroke:#6A1B9A,color:#fff,stroke-width:2px
+    classDef user fill:#E8EAF6,stroke:#3F51B5,color:#333,stroke-width:2px
+    classDef bucket fill:#00ACC1,stroke:#00838F,color:#fff,stroke-width:2px
+
+    U["Usuarios Finales<br/>Transportistas / Embarcadores / Admin"]:::user
+
+    subgraph GCP["Google Cloud Platform - southamerica-west1 Santiago"]
+        direction TB
+
+        subgraph EDGE["Capa Edge - CDN y Balanceo"]
+            CDN["Cloud CDN<br/>Cache Global TTL"]:::cdn
+            LB["Cloud Load Balancer<br/>HTTPS L7 + SSL"]:::lb
+            GCS["Cloud Storage<br/>Frontend SPA Bundle"]:::bucket
+        end
+
+        subgraph COMPUTE["Capa Compute - Cloud Run"]
+            NODE["Cloud Run: Node.js 20<br/>Gateway API REST<br/>TCP IoT Codec 8<br/>WebSocket Engine"]:::run
+            PYTHON["Cloud Run: Python 3.11<br/>FastAPI Core Algoritmico<br/>AI/ML Routing + Matching"]:::run
+            WORKER["Cloud Run: Worker<br/>Cloud Tasks + Pub/Sub<br/>Procesamiento Asincrono"]:::run
+        end
+
+        subgraph NETWORK["Capa Networking - VPC"]
+            VPCAC["VPC Access Connector<br/>booster-final<br/>192.168.10.0/28"]:::vpc
+        end
+
+        subgraph DATA["Capa Persistencia"]
+            CSQL["Cloud SQL PostgreSQL 15<br/>8 Prisma Schemas<br/>pgvector Embeddings"]:::db
+            REDIS["Memorystore Redis 7<br/>booster-redis 10.131.223.227<br/>Cache L1 + Rate Limiting<br/>Token Blacklist"]:::redis
+        end
+
+        subgraph AI_SERVICES["Servicios AI"]
+            GEMINI["Vertex AI / Gemini 2.5<br/>NLP + NLQ + OCR<br/>Embeddings + Risk Analysis"]:::cdn
+        end
+    end
+
+    U -->|"HTTPS"| CDN
+    CDN -->|"Static Assets"| GCS
+    CDN -->|"API Requests"| LB
+    LB -->|"/api/*"| NODE
+    LB -->|"/fms/*"| PYTHON
+    NODE -->|"gRPC/REST"| PYTHON
+    NODE -->|"Cloud Tasks"| WORKER
+    WORKER -->|"Pub/Sub"| NODE
+    NODE --- VPCAC
+    PYTHON --- VPCAC
+    WORKER --- VPCAC
+    VPCAC -->|"TCP 5432"| CSQL
+    VPCAC -->|"TCP 6379"| REDIS
+    PYTHON -->|"Embeddings API"| GEMINI
+    NODE -->|"NLP Assist"| GEMINI

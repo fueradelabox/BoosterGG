@@ -48,79 +48,80 @@ export const embeddingService = {
     },
 
     /**
-     * Store a route embedding in the database
+     * TAREA 2: Implementa una función que reciba el resumen en texto de una ruta finalizada,
+     * utilice el modelo text-embedding-004 de Vertex AI para generar el vector de 768 dimensiones, 
+     * y lo guarde en la tabla LogisticsMemory usando consultas SQL raw de Prisma.
      */
-    async indexRoute(data: {
-        routeId: string;
-        origin: string;
-        destination: string;
+    async storeLogisticsMemory(data: {
+        origen: string;
+        destino: string;
+        vehiculo: string;
+        litros_combustible: number;
+        kg_co2: number;
         summary: string;
-        metadata?: any;
     }): Promise<void> {
         try {
             const embedding = await this.generateEmbedding(data.summary);
 
-            // Format vector for PostgreSQL (string representation)
-            // vector(768) format: '[0.1, 0.2, ...]'
+            // Using pgvector array literal format: '[1,2,3...]'
             const vectorString = `[${embedding.join(',')}]`;
 
-            // Use raw query to insert vector data type
-            await prisma.$executeRaw`
-                INSERT INTO "RouteEmbedding" (id, "routeId", origin, destination, summary, embedding, metadata, "createdAt")
+            await prisma.$executeRawUnsafe(`
+                INSERT INTO "LogisticsMemory" (id, origen, destino, vehiculo, litros_combustible, kg_co2, embedding)
                 VALUES (
-                    ${crypto.randomUUID()},
-                    ${data.routeId},
-                    ${data.origin},
-                    ${data.destination},
-                    ${data.summary},
-                    ${vectorString}::vector,
-                    ${data.metadata},
-                    NOW()
+                    gen_random_uuid(),
+                    $1,
+                    $2,
+                    $3,
+                    $4,
+                    $5,
+                    $6::vector
                 )
-            `;
+            `, data.origen, data.destino, data.vehiculo, data.litros_combustible, data.kg_co2, vectorString);
 
-            console.log(`🧠 Indexed route embedding for ${data.routeId}`);
+            console.log(`🧠 Indexed LogisticsMemory for route ${data.origen} -> ${data.destino}`);
         } catch (error) {
-            console.error("Error indexing route:", error);
+            console.error("Error storing logistics memory:", error);
             throw error;
         }
     },
 
     /**
-     * Search for similar routes using vector similarity (cosine distance)
+     * Search for similar LogisticsMemory entries using vector similarity
      */
-    async findSimilarRoutes(text: string, limit: number = 3): Promise<Array<{
+    async searchLogisticsMemory(queryText: string, limit: number = 3): Promise<Array<{
         id: string;
-        summary: string;
-        metadata: any;
+        origen: string;
+        destino: string;
+        vehiculo: string;
+        litros_combustible: number;
+        kg_co2: number;
         similarity: number;
     }>> {
         try {
-            const embedding = await this.generateEmbedding(text);
+            const embedding = await this.generateEmbedding(queryText);
             const vectorString = `[${embedding.join(',')}]`;
 
             // Cosine distance operator is <=>
-            // Similarity = 1 - distance
-            const results = await prisma.$queryRaw`
+            // Query vector using $1 for pgvector comparison
+            const results = await prisma.$queryRawUnsafe(`
                 SELECT 
                     id, 
-                    summary, 
-                    metadata, 
-                    1 - (embedding <=> ${vectorString}::vector) as similarity
-                FROM "RouteEmbedding"
-                ORDER BY embedding <=> ${vectorString}::vector
-                LIMIT ${limit}
-            `;
+                    origen, 
+                    destino,
+                    vehiculo,
+                    litros_combustible,
+                    kg_co2,
+                    1 - (embedding <=> $1::vector) as similarity
+                FROM "LogisticsMemory"
+                WHERE embedding IS NOT NULL
+                ORDER BY embedding <=> $1::vector
+                LIMIT $2
+            `, vectorString, limit);
 
-            return results as Array<{
-                id: string;
-                summary: string;
-                metadata: any;
-                similarity: number;
-            }>;
+            return results as any;
         } catch (error) {
-            console.error("Error searching similar routes:", error);
-            // Return empty array instead of throwing to avoid breaking main flow
+            console.error("Error searching logistics memory routes:", error);
             return [];
         }
     }

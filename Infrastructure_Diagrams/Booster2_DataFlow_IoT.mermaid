@@ -1,0 +1,48 @@
+graph TD
+    classDef iot fill:#0D1B2A,stroke:#00E676,stroke-width:2px,color:#E0E0E0
+    classDef gw fill:#1B3A4B,stroke:#00BCD4,stroke-width:2px,color:#E0F7FA
+    classDef parse fill:#2D4A5E,stroke:#FF9800,stroke-width:2px,color:#FFF3E0
+    classDef persist fill:#37474F,stroke:#7C4DFF,stroke-width:2px,color:#EDE7F6
+    classDef rt fill:#263238,stroke:#FF5252,stroke-width:2px,color:#FFEBEE
+    classDef ui fill:#ECEFF1,stroke:#455A64,stroke-width:2px,color:#212121
+
+    subgraph "LAYER 1: IoT Edge Devices"
+        TEL["Teltonika FMC150<br/>CAN Bus + GPS<br/>IMEI Auth"]:::iot
+        MOBILE["Booster Driver App<br/>React Native<br/>GPS + Manual Events"]:::iot
+    end
+
+    subgraph "LAYER 2: Ingestion Gateway"
+        TCP["TCP Server<br/>teltonikaGateway.ts<br/>Port 6565<br/>Binary Handshake"]:::gw
+        REST["Mobile Telemetry API<br/>mobile-telemetry.controller.ts<br/>POST /api/telemetry/mobile<br/>JWT Protected"]:::gw
+    end
+
+    TEL -- "TCP Socket<br/>Codec 8 Binary" --> TCP
+    MOBILE -- "HTTPS POST<br/>JSON + Bearer Token" --> REST
+
+    subgraph "LAYER 3: Stream Processing"
+        C8P["Codec 8 Parser<br/>Big-Endian Buffer Read<br/>AVL Data Extraction"]:::parse
+        CTX["Context Resolver<br/>Vehicle Lookup<br/>Active Shipment Match<br/>FMS/ESG Rules"]:::parse
+    end
+
+    TCP -- "Raw Buffer" --> C8P
+    REST -- "Validated Payload" --> CTX
+
+    subgraph "LAYER 4: Dual Persistence"
+        REDIS_C["Redis 7 Cache<br/>IMEI Validation<br/>Session TTL<br/>Rate Limiting"]:::persist
+        PG["PostgreSQL 14<br/>SensorReadings Table<br/>VehicleLocations<br/>CarbonEmissions"]:::persist
+    end
+
+    C8P -- "IMEI Check" --> REDIS_C
+    C8P -- "INSERT SensorReadings<br/>source: HARDWARE" --> PG
+    CTX -- "INSERT SensorReadings<br/>source: MOBILE_APP" --> PG
+    CTX -- "UPDATE VehicleLocation" --> PG
+
+    subgraph "LAYER 5: Real-Time Distribution"
+        SIO["Socket.IO Server<br/>EventBus Pattern<br/>Namespace: /telemetry"]:::rt
+        RADAR["React Live Radar UI<br/>LiveCommandCenter.tsx<br/>Google Maps + Markers"]:::ui
+        ESG["ESG Dashboard<br/>EsgDashboard.tsx<br/>Carbon Metrics"]:::ui
+    end
+
+    PG -- "Event Trigger" --> SIO
+    SIO -- "emit telemetry_update" --> RADAR
+    SIO -- "emit esg_update" --> ESG

@@ -1,0 +1,46 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'primaryColor': '#1a1a2e', 'primaryTextColor': '#e0e0e0', 'primaryBorderColor': '#0f3460', 'lineColor': '#16213e', 'secondaryColor': '#0f3460', 'tertiaryColor': '#533483', 'edgeLabelBackground': '#1a1a2e', 'clusterBkg': '#16213e', 'clusterBorder': '#0f3460'}}}%%
+flowchart TB
+    subgraph CLIENT["🌐 Frontend React SPA"]
+        A["Shipper Portal<br/>POST /api/v1/matching/request<br/>JWT Bearer Token"]
+    end
+
+    subgraph GATEWAY["⚡ Node.js API Gateway (Cloud Run)"]
+        B["Express Router<br/>authMiddleware.verifyToken()<br/>rateLimiter: 60 req/min"]
+        C["MatchingController<br/>validateRequest(Zod Schema)<br/>Extracts: origin, destination,<br/>weight_kg, cargo_type, deadline"]
+    end
+
+    subgraph PYTHON_FMS["🐍 Python FastAPI Microservice (Cloud Run)"]
+        direction TB
+        D["FastAPI Router<br/>POST /fms/v1/smart-match<br/>Pydantic RequestModel"]
+        E["DB Query Engine<br/>Prisma Client (Python)<br/>SELECT * FROM empty_legs<br/>WHERE status = 'AVAILABLE'<br/>AND capacity_kg >= {weight}<br/>AND departure_zone = {origin}<br/>ORDER BY departure_date ASC<br/>LIMIT 50"]
+        F["Prompt Constructor<br/>System Prompt: 'You are a logistics<br/>matching engine. Score 0-100.'<br/>Context Injection:<br/>- Available Empty Legs (JSON[])<br/>- Shipment Requirements<br/>- Business Rules v2.3<br/>- Distance Matrix (km)"]
+        G["Gemini API Call<br/>Model: gemini-1.5-pro<br/>temperature: 0.2<br/>top_p: 0.8<br/>max_output_tokens: 4096<br/>response_mime_type:<br/>'application/json'"]
+        H["Response Parser<br/>Pydantic StructuredOutput<br/>MatchResult Schema:<br/>{matches: [{leg_id, score,<br/>reasoning, eta_hours,<br/>cost_estimate_usd}]}<br/>Validation: score ∈ [0,100]"]
+    end
+
+    subgraph DB["🗄️ PostgreSQL 14 (Cloud SQL)"]
+        I["Table: empty_legs<br/>Columns: id, vehicle_id,<br/>origin_lat, origin_lng,<br/>dest_lat, dest_lng,<br/>capacity_kg, status,<br/>departure_date"]
+        J["Table: match_results<br/>Columns: id, request_id,<br/>leg_id, ai_score,<br/>ai_reasoning, model_version,<br/>prompt_tokens, completion_tokens,<br/>latency_ms, created_at"]
+    end
+
+    subgraph MONITORING["📊 Cloud Monitoring"]
+        K["Metrics Exported:<br/>matching.latency_p99<br/>matching.ai_score_avg<br/>matching.token_usage<br/>matching.error_rate"]
+    end
+
+    A -->|"HTTPS/TLS 1.3<br/>JSON Payload"| B
+    B -->|"Token Verified<br/>Request Validated"| C
+    C -->|"gRPC/HTTP2<br/>Internal VPC"| D
+    D -->|"SQL Query<br/>Connection Pool: 10"| E
+    E -->|"ResultSet[]<br/>≤50 candidates"| F
+    F -->|"Structured Prompt<br/>~2000 tokens"| G
+    G -->|"JSON Response<br/>~500 tokens<br/>Latency: 1.2-3.5s"| H
+    H -->|"INSERT match_results<br/>Batch Write"| J
+    E ---|"READ<br/>empty_legs"| I
+    H -->|"HTTP 200<br/>MatchResult JSON"| C
+    G -.->|"Usage Metrics"| K
+
+    style CLIENT fill:#1a1a2e,stroke:#e94560,stroke-width:2px,color:#e0e0e0
+    style GATEWAY fill:#16213e,stroke:#0f3460,stroke-width:2px,color:#e0e0e0
+    style PYTHON_FMS fill:#1a1a2e,stroke:#533483,stroke-width:3px,color:#e0e0e0
+    style DB fill:#16213e,stroke:#0f3460,stroke-width:2px,color:#e0e0e0
+    style MONITORING fill:#1a1a2e,stroke:#e94560,stroke-width:1px,color:#e0e0e0

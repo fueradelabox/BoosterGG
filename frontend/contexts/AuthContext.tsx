@@ -1,11 +1,9 @@
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { UserProfile, AuthContextType, MockUserCredentials } from '../types';
-import { apiService } from '../services/apiService.config';
-import { fetchWithAuth } from '../services/api/base';
-import { auth } from '../src/firebase';
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { localStorageService } from '../services/localStorageService';
+import { LOCALSTORAGE_KEYS } from '../constants';
 import LoadingSpinner from '../components/LoadingSpinner';
+
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -15,54 +13,94 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isLoading, setIsLoading] = useState(true);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
+  // On mount, check localStorage for an existing session
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const restoreSession = async () => {
       setIsLoading(true);
-      if (firebaseUser) {
+      const savedToken = localStorage.getItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
+      if (savedToken) {
         try {
-          const idToken = await firebaseUser.getIdToken();
-          setToken(idToken);
-          // Fetch user profile from backend
-          const response = await fetchWithAuth('/api/auth/me');
+          const response = await fetch(`${API_URL}/api/auth/me`, {
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${savedToken}`,
+            },
+          });
           if (response.ok) {
             const result = await response.json();
+            setToken(savedToken);
             setCurrentUser(result.data);
           } else {
-            setCurrentUser(null);
+            // Token expired or invalid — clean up
+            localStorage.removeItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
             setToken(null);
+            setCurrentUser(null);
           }
         } catch (error) {
-          console.error("Failed to fetch user profile", error);
-          setCurrentUser(null);
+          console.error("Failed to restore session:", error);
+          localStorage.removeItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
           setToken(null);
+          setCurrentUser(null);
         }
-      } else {
-        setCurrentUser(null);
-        setToken(null);
       }
       setIsLoading(false);
       setIsInitialLoad(false);
-    });
+    };
 
-    return () => unsubscribe();
+    restoreSession();
   }, []);
 
   const login = async (username: string, password: string): Promise<void> => {
     try {
-      // If it's not an email, we assume a structured format like the legacy one.
-      const email = username.includes('@') ? username : `${username}@boosterchile.com`;
-      await signInWithEmailAndPassword(auth, email, password);
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ message: 'Error de conexión con el servidor' }));
+        throw new Error(err.message || 'Credenciales inválidas');
+      }
+
+      const data = await response.json();
+
+      if (data.token) {
+        setToken(data.token);
+        setCurrentUser(data.user);
+        localStorage.setItem(LOCALSTORAGE_KEYS.AUTH_TOKEN, data.token);
+      } else if (data.data?.token) {
+        // Support { success: true, data: { token, user } } format
+        setToken(data.data.token);
+        setCurrentUser(data.data.user);
+        localStorage.setItem(LOCALSTORAGE_KEYS.AUTH_TOKEN, data.data.token);
+      }
     } catch (error: any) {
-      throw new Error(error.message || 'Login failed through Firebase');
+      console.error("🔴 ERROR EN LOGIN FRONTEND:", error);
+      throw error;
     }
   };
 
   const register = async (userData: MockUserCredentials): Promise<{ success: boolean; message?: string }> => {
     try {
-      // Only for demonstration since Firebase handles auth, but a real app 
-      // might also call a backend endpoint to ensure DB creation synced.
-      const email = userData.email || `${userData.username}@boosterchile.com`;
-      await createUserWithEmailAndPassword(auth, email, userData.password || "Password123!");
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: userData.username,
+          email: userData.email,
+          password: userData.password,
+          name: userData.name,
+          role: userData.role || 'Shipper',
+          companyName: userData.companyName,
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ message: 'Error de registro' }));
+        return { success: false, message: err.message || 'Registration failed' };
+      }
+
       return { success: true };
     } catch (error: any) {
       return { success: false, message: error.message || 'Registration failed' };
@@ -70,7 +108,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = async () => {
-    await signOut(auth);
+    localStorage.removeItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
     setCurrentUser(null);
     setToken(null);
   };

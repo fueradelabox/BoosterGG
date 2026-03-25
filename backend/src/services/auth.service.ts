@@ -65,10 +65,17 @@ export const authService = {
             role: user.role,
         });
 
-        // Return user without password hash
+        // Return user without password hash, with relational IDs
         const { passwordHash: _, ...userWithoutPassword } = user;
 
-        return { user: userWithoutPassword, token };
+        return {
+            user: {
+                ...userWithoutPassword,
+                shipperId: data.role === 'Shipper' ? user.id : null,
+                carrierId: data.role === 'Carrier' ? user.id : null,
+            },
+            token,
+        };
     },
 
     async login(data: LoginData) {
@@ -105,10 +112,18 @@ export const authService = {
         });
         const refreshToken = signRefreshToken(user.id);
 
-        // Return user without password hash
+        // Return user without password hash, with relational IDs
         const { passwordHash: _, ...userWithoutPassword } = user;
 
-        return { user: userWithoutPassword, token, refreshToken };
+        return {
+            user: {
+                ...userWithoutPassword,
+                shipperId: user.role === 'Shipper' ? user.id : null,
+                carrierId: user.role === 'Carrier' ? user.id : null,
+            },
+            token,
+            refreshToken,
+        };
     },
 
     async validateToken(userId: string) {
@@ -121,6 +136,10 @@ export const authService = {
         }
 
         const { passwordHash: _, ...userWithoutPassword } = user;
-        return userWithoutPassword;
+        return {
+            ...userWithoutPassword,
+            shipperId: user.role === 'Shipper' ? user.id : null,
+            carrierId: user.role === 'Carrier' ? user.id : null,
+        };
     },
 };

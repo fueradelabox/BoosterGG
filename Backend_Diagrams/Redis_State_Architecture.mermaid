@@ -1,0 +1,73 @@
+flowchart TD
+    classDef incoming fill:#1a1a2e,stroke:#e94560,color:#eaeaea,stroke-width:2px
+    classDef rate fill:#d00000,stroke:#9d0208,color:#ffffff,stroke-width:2px
+    classDef jwt fill:#0077b6,stroke:#023e8a,color:#ffffff,stroke-width:2px
+    classDef l1 fill:#f77f00,stroke:#e36414,color:#ffffff,stroke-width:2px
+    classDef l2 fill:#533483,stroke:#2c2c54,color:#eaeaea,stroke-width:2px
+    classDef success fill:#2d6a4f,stroke:#1b4332,color:#eaeaea,stroke-width:2px
+    classDef fail fill:#6c757d,stroke:#495057,color:#ffffff,stroke-width:2px
+    classDef block fill:#d00000,stroke:#6a040f,color:#ffffff,stroke-width:2px
+
+    REQ["🌐 Incoming HTTP Request<br/>Headers: Authorization, X-Forwarded-For<br/>Rate-Limit-Key: IP + UserID hash"]:::incoming
+
+    subgraph RL ["🛡️ LAYER 1: Rate Limiting (express-rate-limit + RedisStore)"]
+        direction TB
+        RL_CHECK["Rate Limiter Check<br/>RedisStore.increment(key)<br/>Window: 15 min | Max: 100 req<br/>Key: rl:${ip}:${route}"]:::rate
+        RL_REDIS["Memorystore Redis<br/>IP: 10.131.223.227:6379<br/>INCR + EXPIRE commands<br/>TTL: 900s per window"]:::l2
+        RL_PASS["✅ Under Limit<br/>Remaining: X-RateLimit-Remaining<br/>Reset: X-RateLimit-Reset"]:::success
+        RL_BLOCK["⛔ 429 Too Many Requests<br/>Retry-After: {seconds}<br/>Body: rate_limit_exceeded"]:::block
+
+        RL_CHECK -->|INCR key| RL_REDIS
+        RL_REDIS -->|count <= 100| RL_PASS
+        RL_REDIS -->|count > 100| RL_BLOCK
+    end
+
+    subgraph JWT ["🔐 LAYER 2: JWT Dual-Token Validation"]
+        direction TB
+        JWT_EXTRACT["Extract Token<br/>Authorization: Bearer {token}<br/>jwt.verify(token, SECRET)<br/>Decode: { sub, role, iat, exp }"]:::jwt
+        BL_CHECK["Blacklist Check<br/>Redis Command:<br/>SISMEMBER bl:tokens {jti}"]:::jwt
+        BL_REDIS["Memorystore Redis<br/>Set: bl:tokens<br/>Members: revoked JTI values<br/>TTL: matches token exp"]:::l2
+        JWT_VALID["✅ Token Valid + Not Blacklisted<br/>req.user = decoded payload<br/>req.user.role → RBAC middleware"]:::success
+        JWT_REVOKED["⛔ 401 Token Revoked<br/>Token found in blacklist set<br/>Force re-authentication"]:::block
+
+        JWT_EXTRACT --> BL_CHECK
+        BL_CHECK -->|SISMEMBER| BL_REDIS
+        BL_REDIS -->|0 - Not found| JWT_VALID
+        BL_REDIS -->|1 - Found| JWT_REVOKED
+    end
+
+    subgraph CACHE ["⚡ LAYER 3: Application Cache (Dual-Tier)"]
+        direction TB
+        L1_CHECK["L1: In-Memory Map<br/>Node.js Map object<br/>TTL: 60s (short-lived)<br/>Max entries: 1000<br/>Key: cache:${resource}:${id}"]:::l1
+        L1_HIT["⚡ L1 Cache HIT<br/>Return from memory<br/>Latency: < 1ms"]:::success
+        L2_CHECK["L2: Redis Memorystore<br/>GET cache:${resource}:${id}<br/>TTL: 300s (medium-lived)<br/>Serialization: JSON"]:::l2
+        L2_HIT["✅ L2 Cache HIT<br/>Hydrate L1 + Return<br/>Latency: ~2-5ms"]:::success
+        DB_FALL["🗄️ Fallback: PostgreSQL<br/>Prisma Query Execution<br/>Populate L1 + L2<br/>Latency: ~10-50ms"]:::fail
+        FAILOPEN["🔓 Fail-Open Policy<br/>If Redis unreachable:<br/>Skip cache layers<br/>Direct DB query<br/>Log warning to Cloud Logging"]:::fail
+
+        L1_CHECK -->|HIT| L1_HIT
+        L1_CHECK -->|MISS| L2_CHECK
+        L2_CHECK -->|HIT| L2_HIT
+        L2_CHECK -->|MISS| DB_FALL
+        L2_CHECK -->|Connection Error| FAILOPEN
+    end
+
+    subgraph LOGOUT ["🚪 Token Lifecycle Management"]
+        direction TB
+        LOGOUT_REQ["POST /auth/logout<br/>Extract JTI from token<br/>Calculate remaining TTL"]:::jwt
+        LOGOUT_BL["Redis SADD bl:tokens {jti}<br/>EXPIRE bl:tokens {remaining_ttl}<br/>Ensures auto-cleanup"]:::l2
+        LOGOUT_L1["Invalidate L1 Cache<br/>memoryMap.delete(userId)<br/>Clear session data"]:::l1
+        LOGOUT_OK["✅ 200 Logged Out<br/>Token blacklisted<br/>Client must discard tokens"]:::success
+
+        LOGOUT_REQ --> LOGOUT_BL
+        LOGOUT_BL --> LOGOUT_L1
+        LOGOUT_L1 --> LOGOUT_OK
+    end
+
+    REQ --> RL
+    RL_PASS --> JWT
+    JWT_VALID --> CACHE
+    L1_HIT --> HANDLER["🎯 Route Handler<br/>Business Logic Execution"]:::success
+    L2_HIT --> HANDLER
+    DB_FALL --> HANDLER
+    FAILOPEN --> HANDLER

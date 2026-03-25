@@ -1,0 +1,83 @@
+graph TB
+    classDef node fill:#43A047,stroke:#2E7D32,color:#fff,stroke-width:2px
+    classDef python fill:#1976D2,stroke:#1565C0,color:#fff,stroke-width:2px
+    classDef db fill:#E53935,stroke:#C62828,color:#fff,stroke-width:2px
+    classDef iot fill:#FF8F00,stroke:#EF6C00,color:#fff,stroke-width:2px
+    classDef queue fill:#8E24AA,stroke:#6A1B9A,color:#fff,stroke-width:2px
+    classDef client fill:#ECEFF1,stroke:#607D8B,color:#333,stroke-width:2px
+
+    CLIENTS["Clientes<br/>SPA + Dispositivos IoT + Mobile App"]:::client
+
+    subgraph NODE_HEAD["CABEZA 1: Node.js 20 - Gateway I/O"]
+        direction TB
+
+        subgraph NODE_API["API REST Layer"]
+            EXPRESS["Express.js Gateway<br/>Middleware Chain"]:::node
+            JWT["JWT Auth + RBAC<br/>11 Roles Operativos"]:::node
+            RATE["Rate Limiter<br/>Redis Store"]:::node
+        end
+
+        subgraph NODE_REALTIME["Capa Tiempo Real"]
+            TCP["TCP Server<br/>Puerto 5167<br/>Codec 8 Teltonika"]:::iot
+            WS["Socket.io v4<br/>Push Telemetria"]:::iot
+            EVENTBUS["EventBus Interno<br/>Desacoplamiento"]:::iot
+        end
+
+        subgraph NODE_ASYNC["Procesamiento Asincrono"]
+            PUBSUB["Cloud Pub/Sub<br/>Message Queue"]:::queue
+            TASKS["Cloud Tasks<br/>Deferred Jobs"]:::queue
+        end
+
+        PRISMA_NODE["Prisma ORM Client<br/>8 Domain Schemas"]:::node
+    end
+
+    subgraph PYTHON_HEAD["CABEZA 2: Python 3.11 - Core Algoritmico AI"]
+        direction TB
+
+        subgraph PY_API["FastAPI Layer"]
+            FASTAPI["FastAPI + Uvicorn<br/>Async Endpoints"]:::python
+            PYDANTIC["Pydantic v2<br/>Validacion Estricta"]:::python
+        end
+
+        subgraph PY_AI["Motor AI/ML"]
+            ROUTING_AI["Routing Optimizer<br/>Dijkstra + Heuristicas"]:::python
+            MATCHING["Matching Engine<br/>Carga-Transportista"]:::python
+            NLP["NLP Assistant<br/>Gemini SDK"]:::python
+            NLQ["NLQ Analytics<br/>Texto a SQL"]:::python
+            OCR["OCR Multimodal<br/>Documentos Logisticos"]:::python
+            RISK["Risk Analyzer<br/>Contratos"]:::python
+        end
+
+        subgraph PY_DATA["Data Layer"]
+            SQLALCHEMY["SQLAlchemy<br/>Postgres Driver"]:::python
+            PGVECTOR["pgvector Extension<br/>Vector Embeddings"]:::python
+        end
+    end
+
+    subgraph SHARED_DATA["Persistencia Compartida"]
+        PG["PostgreSQL 15<br/>Fuente Unica de Verdad"]:::db
+        REDIS_CACHE["Redis 7<br/>Cache L1/L2 + Blacklist"]:::db
+    end
+
+    CLIENTS -->|"HTTPS REST"| EXPRESS
+    CLIENTS -->|"TCP Binario"| TCP
+    CLIENTS -->|"WebSocket"| WS
+    EXPRESS --> JWT --> RATE
+    RATE --> PRISMA_NODE
+    TCP --> EVENTBUS --> PRISMA_NODE
+    WS --> EVENTBUS
+    PRISMA_NODE -->|"SQL Queries"| PG
+    EXPRESS -->|"REST Interno"| FASTAPI
+    FASTAPI --> PYDANTIC
+    PYDANTIC --> ROUTING_AI
+    PYDANTIC --> MATCHING
+    PYDANTIC --> NLP
+    PYDANTIC --> NLQ
+    PYDANTIC --> OCR
+    PYDANTIC --> RISK
+    SQLALCHEMY -->|"SQL + pgvector"| PG
+    PGVECTOR --> SQLALCHEMY
+    PRISMA_NODE -->|"Cache Ops"| REDIS_CACHE
+    RATE -->|"Rate Check"| REDIS_CACHE
+    JWT -->|"Blacklist Check"| REDIS_CACHE
+    PUBSUB --> TASKS

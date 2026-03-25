@@ -53,7 +53,7 @@ export async function processDocumentJob(job: DocumentJob): Promise<void> {
             data: { status: 'PROCESSING' },
         });
 
-        // Delegate actual processing to existing service
+        // Delegate actual processing to existing service (synchronous)
         await documentProcessorService.processDocument(
             {
                 originalFileName: job.originalFileName,
@@ -62,8 +62,7 @@ export async function processDocumentJob(job: DocumentJob): Promise<void> {
                 mimeType: job.mimeType,
                 fileSizeBytes: job.fileSizeBytes,
             },
-            userId,
-            documentId // Pass existing doc ID to avoid duplicate creation
+            userId
         );
 
         console.log(`✅ DocuWorker: Document ${documentId} processed successfully.`);

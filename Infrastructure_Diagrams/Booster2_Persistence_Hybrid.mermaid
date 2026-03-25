@@ -1,0 +1,25 @@
+graph LR
+    classDef primary fill:#264653,stroke:#2a9d8f,stroke-width:2px,color:#fff;
+    classDef memory fill:#e9c46a,stroke:#f4a261,stroke-width:2px;
+    classDef app fill:#e76f51,stroke:#e9c46a,stroke-width:2px,color:#fff;
+
+    subgraph "Application Layer"
+        Node[Node.js Express <br> + Prisma ORM]:::app
+        Py[Python FastAPI <br> + SQLAlchemy]:::app
+    end
+
+    subgraph "Hybrid Persistence"
+        Redis[(Redis 7 <br> Memorystore)]:::memory
+        PG[(PostgreSQL 14 <br> Cloud SQL)]:::primary
+    end
+
+    Node -- "Rate Limiting <br> Token Blacklist <br> RateLimit-Redis" --> Redis
+    Py -- "JWT Validation / Health" --> Redis
+
+    Node -- "Relational Queries <br> 8 Schemas" --> PG
+    Py -- "Orders / Matching" --> PG
+
+    PG -. "pgvector ext" .-> PG
+    
+    note1[Prisma schemas: <br> Auth, Cargo, Fleet, <br> Marketplace, Matching, <br> Routing, Carbon, Base]
+    note1 -.-> Node

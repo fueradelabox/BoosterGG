@@ -14,7 +14,7 @@
 import * as net from 'net';
 
 const IMEI = '355312345678901';
-const GATEWAY_HOST = '127.0.0.1';
+const GATEWAY_HOST = process.env.GATEWAY_HOST || '127.0.0.1';
 const GATEWAY_PORT = 5000;
 
 const client = new net.Socket();

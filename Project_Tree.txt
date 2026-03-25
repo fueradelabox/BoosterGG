@@ -1,0 +1,555 @@
+Booster-2.0/
+├── .DS_Store
+├── .agent
+│   ├── active_context.md
+│   ├── knowledge
+│   │   ├── FINAL_STATE_V2.md
+│   │   ├── adr
+│   │   ├── business-glossary.md
+│   │   ├── fleet_specs.md
+│   │   ├── system-architecture.md
+│   │   └── tech-stack-decisions.md
+│   ├── mcp_config.json
+│   ├── rules
+│   │   ├── FINAL_STATE_V2.md
+│   │   ├── GCP_NATIVE_PROTOCOL.md
+│   │   ├── MEMORIA_PROYECTO.md
+│   │   ├── OBSERVABILITY_STANDARDS.md
+│   │   ├── PROJECT_STATE_SNAPSHOT.md
+│   │   ├── VPC_TROUBLESHOOTING.md
+│   │   ├── booster-production-ready.md
+│   │   ├── booster-quality-v2.md
+│   │   ├── context-discipline.md
+│   │   ├── document-standard.md
+│   │   └── role-discipline.md
+│   ├── skills
+│   │   ├── backend-engineer
+│   │   ├── codec8_decoder_engineer
+│   │   ├── database-admin
+│   │   ├── database_sync_engineer
+│   │   ├── devops-sre
+│   │   ├── esg_carbon_engineer
+│   │   ├── fleet-health-monitor
+│   │   ├── frontend-engineer
+│   │   ├── fullstack-lead
+│   │   ├── fullstack_visual_engineer
+│   │   ├── gcp-redis-integration
+│   │   ├── iot_gateway_engineer
+│   │   ├── live_auditor
+│   │   ├── mobile_telemetry_engineer
+│   │   ├── mock_debt_eradicator
+│   │   ├── performance-tester
+│   │   ├── planning-architect
+│   │   ├── prisma_forensic_auditor
+│   │   ├── qa-engineer
+│   │   ├── rbac_and_cleanup_engineer
+│   │   ├── repo_analyzer
+│   │   ├── route_optimizer
+│   │   ├── security-auditor
+│   │   ├── security-hardening
+│   │   ├── seed_synchronizer
+│   │   ├── sre_certifier
+│   │   ├── stack-analyzer
+│   │   ├── tech-writer
+│   │   ├── telemetry_schema_engineer
+│   │   ├── teltonika_simulator_engineer
+│   │   ├── true_e2e_architect
+│   │   ├── ui-ux-designer
+│   │   ├── ui_navigation_engineer
+│   │   ├── ui_ux_auditor
+│   │   ├── unified_router_auditor
+│   │   ├── ux_ui_executor_phase1
+│   │   ├── websocket_telemetry_engineer
+│   │   └── workflow-creator
+│   └── workflows
+│       ├── booster-comercial-audit.md
+│       ├── code-review.md
+│       ├── complete-task.md
+│       ├── database-migration.md
+│       ├── deploy-production.md
+│       ├── generator.md
+│       ├── hotfix.md
+│       ├── maximize-routing-coverage.md
+│       ├── migrate-to-redis.md
+│       ├── new-feature-logistics.md
+│       ├── new-feature.md
+│       ├── post-sprint-push.md
+│       ├── refactor-component.md
+│       ├── run-tests.md
+│       ├── security-audit.md
+│       ├── security-hardening.md
+│       ├── setup-dev.md
+│       ├── sprint-closure.md
+│       └── verify-integrity.md
+├── .gcloudignore
+├── .github
+│   └── workflows
+│       ├── ci.yml
+│       ├── deploy-prod.yml
+│       ├── deploy-staging.yml
+│       ├── deploy.yml
+│       └── security.yml
+├── .gitignore
+├── .zap
+│   └── rules.tsv
+├── ACTUALIZACION-GITHUB.md
+├── BOOSTER2_AUDIT_REPORT.md
+├── BOOSTER_2.0_CONTEXT.md
+├── BOOSTER_2.0_CONTEXT.pdf
+├── BOOSTER_2.0_SITREP.md
+├── BOOSTER_SECURITY_AUDIT.md
+├── CHANGELOG.md
+├── Captura_Admin_Portal_DNS_Error.png
+├── Captura_Driver_Portal.png
+├── Captura_Registration_Page.png
+├── Captura_Shipper_Portal.png
+├── Certificado_SRE_Operaciones.md
+├── DEPLOY.md
+├── DEPLOYMENT_LOG_20260213.md
+├── DEPLOY_GCP.md
+├── Documents
+├── Entorno_E2E_Arquitectura.md
+├── Guia_Resolucion_DNS_Admin.md
+├── Implementation_Plan.md
+├── Mapa_Endpoints.md
+├── Mapa_Navegacion_Unificado.md
+├── Memoria_Arquitectura.md
+├── Plan_Saneamiento_UX_UI.md
+├── Project_Tree.txt
+├── README.md
+├── Reporte_Auditoria_Prisma.md
+├── Reporte_Camino_A.md
+├── Reporte_Codec8_Fase6.5.md
+├── Reporte_Database_Drift.md
+├── Reporte_Database_Drift_Final.md
+├── Reporte_E2E_Playwright.md
+├── Reporte_ESG_Fase6.8.md
+├── Reporte_ESG_Fase6.8.pdf
+├── Reporte_MobileAPI_Fase6.6.md
+├── Reporte_Mock_Eradication.md
+├── Reporte_Schema_Fase6.1.md
+├── Reporte_Seeding_RBAC.md
+├── Reporte_Sidebar_Fase7.2.md
+├── Reporte_Simulador_Fase6.4.md
+├── Reporte_Sync_DB_Fase6.2.md
+├── Reporte_TCP_Gateway_Fase6.3.md
+├── Reporte_UX_Fase5.1.md
+├── Reporte_Visual_Fase7.1.md
+├── Reporte_WebSockets_Fase6.7.md
+├── Resumen 1 220326.md
+├── Resumen 2 220326.md
+├── Resumen 3 220326.md
+├── Resumen.md
+├── Resumen.pdf
+├── SBOM_crypto_hash.txt
+├── Topologia_Diagrama.md
+├── auto-update.sh
+├── backend
+│   ├── .dockerignore
+│   ├── .env
+│   ├── .env.example
+│   ├── .gcloudignore
+│   ├── .gitignore
+│   ├── DB_MIGRATION_NOTE_20260213.md
+│   ├── Dockerfile
+│   ├── Dockerfile.e2e
+│   ├── Dockerfile.worker
+│   ├── README.md
+│   ├── SETUP.md
+│   ├── app.log
+│   ├── backend_python.log
+│   ├── bigquery
+│   │   └── schema
+│   ├── bigquery-schema.sql
+│   ├── deploy-cloudrun.sh
+│   ├── k6-load-test.js
+│   ├── load-test-results-10k.json
+│   ├── load-test-results.json
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── prisma
+│   │   ├── schema
+│   │   └── seed.ts
+│   ├── python_api
+│   │   ├── .coverage
+│   │   ├── .coverage 2
+│   │   ├── .dockerignore
+│   │   ├── .gcloudignore
+│   │   ├── .venv
+│   │   ├── Dockerfile
+│   │   ├── Dockerfile.e2e
+│   │   ├── config.py
+│   │   ├── create_firebase_test_users.py
+│   │   ├── database.py
+│   │   ├── logging_config.py
+│   │   ├── main.py
+│   │   ├── models.py
+│   │   ├── rehash_passwords.py
+│   │   ├── requirements.txt
+│   │   ├── schemas.py
+│   │   ├── secret_manager.py
+│   │   ├── seed_demo.py
+│   │   ├── seed_users.py
+│   │   ├── services
+│   │   ├── setup_alerts.sh
+│   │   ├── sync_firebase_users.py
+│   │   ├── tests
+│   │   └── venv
+│   ├── scripts
+│   │   ├── backfill_embeddings.ts
+│   │   ├── create-developer.ts
+│   │   ├── e2e-telemetry-test.ts
+│   │   ├── k6-telemetry-load.js
+│   │   ├── reate-developer.ts
+│   │   ├── simulate-trip.ts
+│   │   ├── simulate_teltonika.sh
+│   │   ├── test_sustainability.sh
+│   │   ├── verify-routes.ts
+│   │   └── verify_worker_json.ts
+│   ├── setup-gcp-projects.sh
+│   ├── setup-secrets.sh
+│   ├── src
+│   │   ├── __tests__
+│   │   ├── app.ts
+│   │   ├── config
+│   │   ├── controllers
+│   │   ├── index.ts
+│   │   ├── iot
+│   │   ├── middleware
+│   │   ├── routes
+│   │   ├── scripts
+│   │   ├── services
+│   │   ├── utils
+│   │   ├── worker.ts
+│   │   └── workers
+│   ├── test
+│   │   ├── integration
+│   │   ├── security
+│   │   └── unit
+│   ├── testsprite_tests
+│   │   └── tmp
+│   ├── tsconfig.json
+│   ├── vitest-coverage-output.txt
+│   ├── vitest.config.ts
+│   └── worker.log
+├── backend_node.log
+├── booster-agent-key.json
+├── capturas_login.png
+├── capturas_registro.png
+├── cloudbuild.yaml
+├── dashboard.json
+├── deploy.sh
+├── docker-compose.e2e.yml
+├── docker-compose.prod.yml
+├── docs
+│   ├── ACCESSIBILITY.md
+│   ├── ANALISIS_BLOCKCHAIN.md
+│   ├── ANALISIS_COMPLETO_V4.md
+│   ├── API_REFERENCE.md
+│   ├── APM.md
+│   ├── AUDIT_REPORT_V2.md
+│   ├── Analisis_Hardware_Booster_2.0.md
+│   ├── Booster-2.0-API.postman_collection.json
+│   ├── Booster_2.0_TRL10_Handover.html
+│   ├── Booster_Teltonika_Technical_Brief_Google.html
+│   ├── Booster_Teltonika_Technical_Brief_Google.md
+│   ├── Booster_Teltonika_Technical_Brief_Google.pdf
+│   ├── DRP.md
+│   ├── Descripcion_Booster_2.0.docx
+│   ├── Descripcion_Booster_2.0.md
+│   ├── GUIA_DEPLOYMENT_WEB.md
+│   ├── GUIA_INSTALACION_COMPLETA.md
+│   ├── INFORME_MADUREZ_BOOSTER_2.0.md
+│   ├── INFRASTRUCTURE_LEVANTAMIENTO_V2.md
+│   ├── Informe_Inversionista_Booster_2.0.html
+│   ├── Informe_Inversionista_Booster_2.0.pdf
+│   ├── PROBLEMAS_RESUELTOS.md
+│   ├── Plan_Consolidacion_TRL10.md
+│   ├── SECURITY.md
+│   ├── SPRINT_ESTRATEGICO_PROPUESTA_VALOR.md
+│   ├── SPRINT_PLAN_QUALITY.md
+│   ├── Servicios_Especializados_TRL10.docx
+│   ├── Servicios_Especializados_TRL10.md
+│   ├── Servicios_Especializados_TRL10.pdf
+│   ├── Sprint_UX_Fixes.md
+│   ├── TESTING.md
+│   ├── adr
+│   │   ├── 001-glec-framework.md
+│   │   ├── 002-jwt-authentication.md
+│   │   ├── 003-google-maps-integration.md
+│   │   ├── 004-dependency-injection.md
+│   │   ├── 005-canary-deployments.md
+│   │   ├── 008-observability-standards.md
+│   │   ├── ADR-001-Booster-FMS-Architecture.md
+│   │   └── README.md
+│   ├── manuals
+│   │   ├── Guia_Integracion_Teltonika_FMC130.html
+│   │   ├── Guia_Integracion_Teltonika_FMC130.md
+│   │   └── Guia_Integracion_Teltonika_FMC130.pdf
+│   └── tasks_reports
+│       └── informe_migracion_api.md
+├── firebase.json
+├── frontend
+│   ├── .dockerignore
+│   ├── .env
+│   ├── .env.example
+│   ├── .env.local
+│   ├── .env.local.example
+│   ├── .env.production
+│   ├── .gcloudignore
+│   ├── .gitignore
+│   ├── App.tsx
+│   ├── BACKEND_CONFIG.md
+│   ├── CHECKLIST_DEPLOY.md
+│   ├── DEPLOY_SIMPLE.md
+│   ├── Dockerfile
+│   ├── INSTRUCCIONES_INICIO.md
+│   ├── README.md
+│   ├── SUBIR_A_GITHUB.md
+│   ├── TROUBLESHOOTING.md
+│   ├── components
+│   │   ├── DashboardCard.tsx
+│   │   ├── Directions.tsx
+│   │   ├── GoogleMapComponent.tsx
+│   │   ├── Header.tsx
+│   │   ├── IoTSensorPanel.tsx
+│   │   ├── LanguageSelector.tsx
+│   │   ├── Layout.tsx
+│   │   ├── LiveTrackingMap.tsx
+│   │   ├── LoadingSpinner.tsx
+│   │   ├── MapsErrorHandler.tsx
+│   │   ├── NavItem.tsx
+│   │   ├── NotificationBell.tsx
+│   │   ├── OperationsAssistantWidget.tsx
+│   │   ├── PlaceAutocomplete.tsx
+│   │   ├── ProtectedRoute.tsx
+│   │   ├── RoleBadge.tsx
+│   │   ├── RoleGuard.tsx
+│   │   ├── RouteHistoryPanel.tsx
+│   │   ├── Sidebar.tsx
+│   │   ├── ToastContainer.tsx
+│   │   ├── TripControlPanel.tsx
+│   │   ├── VehicleEmissionSelector.tsx
+│   │   ├── accessibility
+│   │   ├── contracts
+│   │   ├── errors
+│   │   ├── forms
+│   │   ├── icons
+│   │   ├── pwa
+│   │   ├── shared
+│   │   └── skeletons
+│   ├── constants.ts
+│   ├── contexts
+│   │   ├── AuthContext.tsx
+│   │   ├── I18nContext.tsx
+│   │   └── ToastContext.tsx
+│   ├── docs
+│   │   ├── API_REFERENCE.md
+│   │   ├── ARCHITECTURE.md
+│   │   └── HOOKS_GUIDE.md
+│   ├── e2e
+│   │   ├── accessibility.spec.ts
+│   │   ├── api.spec.ts
+│   │   ├── auth.spec.ts
+│   │   ├── carbon.spec.ts
+│   │   ├── cargo.spec.ts
+│   │   ├── cloudrun-cross-portal.spec.ts
+│   │   ├── dashboard.spec.ts
+│   │   ├── matching.spec.ts
+│   │   ├── navigation.spec.ts
+│   │   ├── performance.spec.ts
+│   │   ├── security.spec.ts
+│   │   ├── shipper-flow.spec.ts
+│   │   ├── smoke.spec.ts
+│   │   ├── visual.spec.ts
+│   │   └── visual.spec.ts-snapshots
+│   ├── hooks
+│   │   ├── queries
+│   │   ├── useAnalyticsQuery.ts
+│   │   ├── useCarbonVault.ts
+│   │   ├── useContracts.ts
+│   │   ├── useDocumentProcessor.ts
+│   │   ├── useDriverLocation.ts
+│   │   ├── useIntegrations.ts
+│   │   ├── useLiveTelemetry.ts
+│   │   ├── useOperationsChat.ts
+│   │   ├── useSimulator.ts
+│   │   ├── useTelemetrySocket.ts
+│   │   ├── useTripControl.ts
+│   │   └── useWebSocket.ts
+│   ├── index.html
+│   ├── index.tsx
+│   ├── locales
+│   │   ├── en.json
+│   │   └── es.json
+│   ├── metadata.json
+│   ├── my-project
+│   │   ├── .gitignore
+│   │   ├── index.html
+│   │   ├── package-lock.json
+│   │   ├── package.json
+│   │   ├── public
+│   │   └── src
+│   ├── nginx.conf
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── pages
+│   │   ├── AlertsPage.tsx
+│   │   ├── AnalyticsAssistantPage.tsx
+│   │   ├── ApiMarketplacePage.tsx
+│   │   ├── AvailableRequestsPage.tsx
+│   │   ├── BoosterOperatorDashboard.tsx
+│   │   ├── CarbonDashboardPage.tsx
+│   │   ├── CarbonVaultPage.tsx
+│   │   ├── CarrierCompanyDashboard.tsx
+│   │   ├── CarrierDashboard.tsx
+│   │   ├── CarrierIndependentDashboard.tsx
+│   │   ├── CollaborationPage.tsx
+│   │   ├── ContractCopilotPage.tsx
+│   │   ├── CreateShipmentRequestPage.tsx
+│   │   ├── DashboardPage.tsx
+│   │   ├── DataLakeDashboard.tsx
+│   │   ├── DocuBoosterPage.tsx
+│   │   ├── DriverDashboard.tsx
+│   │   ├── ESGCertifierDashboard.tsx
+│   │   ├── EsgDashboard.tsx
+│   │   ├── FleetGamificationPage.tsx
+│   │   ├── FleetPage.tsx
+│   │   ├── GreenFinancePage.tsx
+│   │   ├── HomePage.tsx
+│   │   ├── IntegrationsPage.tsx
+│   │   ├── LiveCommandCenter.tsx
+│   │   ├── LoadOrchestrationPage.tsx
+│   │   ├── LoginPage.tsx
+│   │   ├── MyRequestsPage.tsx
+│   │   ├── OwnerDriverDashboard.tsx
+│   │   ├── PredictiveAnalyticsPage.tsx
+│   │   ├── RegisterPage.tsx
+│   │   ├── RouteOptimizerPage.tsx
+│   │   ├── SimulatorPage.tsx
+│   │   ├── SmartMatchingPage.tsx
+│   │   ├── SustainabilityPage.tsx
+│   │   ├── TransportObservatoryPage.tsx
+│   │   ├── VisibilitySecurityPage.tsx
+│   │   └── portals
+│   ├── playwright-report
+│   │   └── index.html
+│   ├── playwright.config.ts
+│   ├── prompts
+│   │   └── index.ts
+│   ├── providers
+│   │   └── QueryProvider.tsx
+│   ├── public
+│   │   ├── icons
+│   │   ├── index.css
+│   │   ├── manifest.json
+│   │   ├── offline.html
+│   │   └── sw.js
+│   ├── schemas
+│   │   └── authSchemas.ts
+│   ├── services
+│   │   ├── api
+│   │   ├── apiService.config.ts
+│   │   ├── apiService.real.ts
+│   │   ├── geminiService.ts
+│   │   └── localStorageService.ts
+│   ├── src
+│   │   ├── features
+│   │   ├── firebase.ts
+│   │   └── pages
+│   ├── start.sh
+│   ├── test-results
+│   │   ├── .last-run 2.json
+│   │   ├── .last-run.json
+│   │   ├── .playwright-artifacts-28
+│   │   ├── .playwright-artifacts-29
+│   │   ├── accessibility-WCAG---Keybo-06124--focus-within-modal-dialogs-chromium
+│   │   ├── accessibility-WCAG---Keybo-06124--focus-within-modal-dialogs-chromium-retry1
+│   │   ├── api-Maps-API-should-calculate-distance-matrix-chromium-retry1
+│   │   ├── api-Maps-API-should-geocode-address-chromium-retry1
+│   │   ├── api-Public-Endpoints-should-return-matching-empty-legs-chromium-retry1
+│   │   ├── auth-Authentication-should-09d7a-rs-on-empty-form-submission-chromium
+│   │   ├── auth-Authentication-should-09d7a-rs-on-empty-form-submission-chromium-retry1
+│   │   ├── auth-Authentication-should-display-login-page-chromium
+│   │   ├── auth-Authentication-should-display-login-page-chromium-retry1
+│   │   ├── auth-Authentication-should-navigate-to-registration-page-chromium
+│   │   ├── auth-Authentication-should-navigate-to-registration-page-chromium-retry1
+│   │   ├── auth-Authentication-should-show-error-on-invalid-credentials-chromium
+│   │   ├── auth-Authentication-should-show-error-on-invalid-credentials-chromium-retry1
+│   │   ├── navigation-Accessibility-s-d9b54-eyboard-navigation-in-forms-chromium
+│   │   ├── navigation-Accessibility-s-d9b54-eyboard-navigation-in-forms-chromium-retry1
+│   │   ├── navigation-Accessibility-should-have-proper-focus-indicators-chromium
+│   │   ├── navigation-Accessibility-should-have-proper-focus-indicators-chromium-retry1
+│   │   ├── navigation-Navigation-shou-af445-accessible-navigation-links-chromium
+│   │   ├── navigation-Navigation-shou-af445-accessible-navigation-links-chromium-retry1
+│   │   ├── navigation-Responsive-Desi-88990-e-usable-on-mobile-viewport-chromium
+│   │   ├── navigation-Responsive-Desi-88990-e-usable-on-mobile-viewport-chromium-retry1
+│   │   ├── navigation-Responsive-Desi-f998b-e-usable-on-tablet-viewport-chromium
+│   │   ├── navigation-Responsive-Desi-f998b-e-usable-on-tablet-viewport-chromium-retry1
+│   │   ├── navigation-Responsive-Design-should-handle-desktop-viewport-chromium
+│   │   ├── navigation-Responsive-Design-should-handle-desktop-viewport-chromium-retry1
+│   │   ├── security-Input-Sanitizatio-62ac0-ndle-SQL-injection-in-login-chromium-retry1
+│   │   ├── visual-Visual-Regression---0110b-n-validation-errors-display-chromium
+│   │   ├── visual-Visual-Regression---0110b-n-validation-errors-display-chromium-retry1
+│   │   ├── visual-Visual-Regression---9a054-age-login-form-focus-states-chromium
+│   │   └── visual-Visual-Regression---9a054-age-login-form-focus-states-chromium-retry1
+│   ├── test-results 2
+│   ├── test_output.txt
+│   ├── tests
+│   │   ├── components
+│   │   ├── contexts
+│   │   ├── hooks
+│   │   ├── setup.ts
+│   │   └── unit
+│   ├── tsconfig.json
+│   ├── types
+│   │   ├── auth.ts
+│   │   ├── carbon.ts
+│   │   ├── cargo.ts
+│   │   ├── common.ts
+│   │   ├── fleet.ts
+│   │   ├── index.ts
+│   │   ├── matching.ts
+│   │   └── routing.ts
+│   ├── types.ts
+│   ├── utils
+│   │   ├── roleLabels.ts
+│   │   └── wcag-audit.ts
+│   ├── version.ts
+│   ├── vite-env.d.ts
+│   ├── vite.config.ts
+│   └── vitest.config.ts
+├── generate_tree.py
+├── infra
+│   ├── booster-sentinel.sh
+│   └── cloud_run_deploy.sh
+├── infrastructure
+│   ├── .gitignore
+│   ├── README.md
+│   ├── cloud-build-trigger.yaml
+│   ├── main.tf
+│   ├── monitoring
+│   │   ├── finops_views.sql
+│   │   └── slo_definitions.yaml
+│   ├── prod.tfvars.example
+│   └── waf.tf
+├── landing-page
+│   └── src
+│       └── styles
+├── load-test-results.json
+├── performance
+│   ├── load-test-node.js
+│   └── load-test.js
+├── policy.yaml
+├── protection.json
+├── quick-push.sh
+├── response_to_advisor.md
+├── scripts
+│   ├── deploy-canary.sh
+│   ├── md_to_html.py
+│   └── setup-cdn-infrastructure.sh
+├── setup_secrets.sh
+├── smoke_test.py
+├── start-platform.sh
+├── test-doc-upload.js
+└── walkthrough_1_230326.md

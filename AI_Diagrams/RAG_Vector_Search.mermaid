@@ -1,0 +1,52 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'primaryColor': '#1a1a2e', 'primaryTextColor': '#e0e0e0', 'primaryBorderColor': '#0f3460', 'lineColor': '#16213e', 'secondaryColor': '#0f3460', 'tertiaryColor': '#533483', 'edgeLabelBackground': '#1a1a2e', 'clusterBkg': '#16213e', 'clusterBorder': '#0f3460'}}}%%
+flowchart TB
+    subgraph INGESTION["📥 Document Ingestion Pipeline"]
+        A1["Source Documents<br/>- Shipping Manifests (PDF)<br/>- Customs Regulations (HTML)<br/>- Route Histories (CSV)<br/>- SLA Contracts (DOCX)"]
+        A2["Text Extractor<br/>Node.js Worker (Cloud Run)<br/>Libraries: pdf-parse, cheerio<br/>Output: UTF-8 Plain Text"]
+        A3["Chunking Engine<br/>Strategy: Recursive Character<br/>chunk_size: 1000 chars<br/>chunk_overlap: 200 chars<br/>Separator Hierarchy:<br/>['\\n\\n', '\\n', '. ', ' ']"]
+    end
+
+    subgraph EMBEDDING["🧠 Embedding Service (Node.js + Cloud Run)"]
+        B1["Embedding Controller<br/>POST /api/v1/embeddings/generate<br/>Batch Size: 100 chunks<br/>Rate Limit: 1500 RPM"]
+        B2["Gemini Text-Embedding API<br/>Model: text-embedding-004<br/>Task Type: RETRIEVAL_DOCUMENT<br/>Output Dimensions: 768<br/>Tensor: Float32Array[768]"]
+        B3["Vector Normalizer<br/>L2 Normalization<br/>||v|| = 1.0<br/>Null Vector Check"]
+    end
+
+    subgraph STORAGE["🗄️ PostgreSQL 14 + pgvector (Cloud SQL)"]
+        C1["Extension: pgvector v0.5.1<br/>CREATE EXTENSION vector;"]
+        C2["Table: document_embeddings<br/>──────────────────────<br/>id: UUID PRIMARY KEY<br/>document_id: UUID FK<br/>chunk_index: INTEGER<br/>chunk_text: TEXT<br/>embedding: VECTOR(768)<br/>metadata: JSONB<br/>created_at: TIMESTAMPTZ"]
+        C3["Index: HNSW<br/>CREATE INDEX ON<br/>document_embeddings<br/>USING hnsw<br/>(embedding vector_cosine_ops)<br/>WITH (m=16, ef_construction=64)"]
+    end
+
+    subgraph RETRIEVAL["🔍 RAG Query Pipeline"]
+        D1["User Query Input<br/>'Find carriers with<br/>refrigerated capacity<br/>in Santiago region'"]
+        D2["Query Embedding<br/>Gemini text-embedding-004<br/>Task Type: RETRIEVAL_QUERY<br/>Output: Float32Array[768]"]
+        D3["Cosine Similarity Search<br/>SELECT chunk_text,<br/>1 - (embedding <=> query_vec)<br/>AS similarity<br/>FROM document_embeddings<br/>WHERE similarity > 0.75<br/>ORDER BY similarity DESC<br/>LIMIT 10"]
+        D4["Context Assembler<br/>Top-K Results: 10<br/>Max Context: 4000 tokens<br/>Deduplication: chunk_hash<br/>Source Attribution: doc_id"]
+        D5["Gemini Generation<br/>Model: gemini-1.5-pro<br/>System: 'Answer using ONLY<br/>the provided context.'<br/>Context + Query Prompt<br/>temperature: 0.1<br/>Grounding: source citations"]
+    end
+
+    subgraph OUTPUT["📤 Response Layer"]
+        E1["Structured Response<br/>{answer: string,<br/>sources: [{doc_id,<br/>chunk_text, similarity}],<br/>confidence: float,<br/>model_tokens_used: int}"]
+    end
+
+    A1 -->|"Raw Files<br/>Cloud Storage Bucket"| A2
+    A2 -->|"Clean Text<br/>~5KB per doc"| A3
+    A3 -->|"Chunks[]<br/>~50 per doc"| B1
+    B1 -->|"HTTP POST<br/>Batch Request"| B2
+    B2 -->|"768-dim Vectors<br/>Latency: ~200ms/batch"| B3
+    B3 -->|"INSERT<br/>Batch: 100 rows"| C2
+    C1 ---|"Enables"| C2
+    C3 ---|"Indexes"| C2
+    D1 -->|"Query String"| D2
+    D2 -->|"Query Vector<br/>768 dims"| D3
+    D3 -->|"Top-10 Chunks<br/>sim > 0.75"| D4
+    D4 -->|"Augmented Prompt<br/>~5000 tokens"| D5
+    D5 -->|"Grounded Answer"| E1
+    C2 -->|"Vector Search<br/><=> operator"| D3
+
+    style INGESTION fill:#1a1a2e,stroke:#e94560,stroke-width:2px,color:#e0e0e0
+    style EMBEDDING fill:#16213e,stroke:#533483,stroke-width:3px,color:#e0e0e0
+    style STORAGE fill:#1a1a2e,stroke:#0f3460,stroke-width:2px,color:#e0e0e0
+    style RETRIEVAL fill:#16213e,stroke:#533483,stroke-width:3px,color:#e0e0e0
+    style OUTPUT fill:#1a1a2e,stroke:#e94560,stroke-width:2px,color:#e0e0e0

@@ -1,0 +1,57 @@
+flowchart TD
+    classDef request fill:#1a1a2e,stroke:#e94560,color:#eaeaea,stroke-width:2px
+    classDef fastapi fill:#0f3460,stroke:#16213e,color:#eaeaea,stroke-width:2px
+    classDef db fill:#533483,stroke:#2c2c54,color:#eaeaea,stroke-width:2px
+    classDef ai fill:#e94560,stroke:#c81d4e,color:#ffffff,stroke-width:2px
+    classDef validate fill:#00b4d8,stroke:#0077b6,color:#ffffff,stroke-width:2px
+    classDef response fill:#2d6a4f,stroke:#1b4332,color:#eaeaea,stroke-width:2px
+    classDef error fill:#d00000,stroke:#9d0208,color:#ffffff,stroke-width:2px
+
+    REQ["🌐 HTTP POST Request<br/>/api/v1/ai/optimize-route<br/>Content-Type: application/json<br/>Authorization: Bearer JWT"]:::request
+
+    MW["🔒 FastAPI Middleware Stack<br/>├─ CORSMiddleware (origins: *)<br/>├─ JWT Validation (PyJWT)<br/>└─ Request Logging (structlog)"]:::fastapi
+
+    ROUTER["📍 Router: AIRouter<br/>@router.post('/optimize-route')<br/>Depends: get_current_user<br/>Tags: ['AI Optimization']"]:::fastapi
+
+    VALID_IN["✅ Pydantic Input Validation<br/>class RouteOptimizationRequest:<br/>  shipment_ids: List[UUID]<br/>  vehicle_id: UUID<br/>  constraints: OptConstraints<br/>  max_stops: int = 25"]:::validate
+
+    DB_READ["🗄️ SQLAlchemy Read Operations<br/>Session.query(Shipment)<br/>  .filter(Shipment.id.in_(ids))<br/>  .options(joinedload(Shipment.origin))<br/>  .options(joinedload(Shipment.destination))<br/>  .all()<br/><br/>Session.query(Vehicle)<br/>  .filter(Vehicle.id == vehicle_id)<br/>  .first()"]:::db
+
+    CONTEXT["📋 Context Builder<br/>build_optimization_context()<br/>├─ Extract geocoordinates (lat/lon)<br/>├─ Calculate Haversine distances<br/>├─ Map time windows per stop<br/>├─ Aggregate weight/volume<br/>└─ Apply vehicle capacity limits"]:::fastapi
+
+    PROMPT["📝 Prompt Engineering<br/>PromptTemplate.format(<br/>  system: OPTIMIZER_SYSTEM_PROMPT,<br/>  context: serialized_context,<br/>  constraints: JSON.dumps(constraints),<br/>  output_schema: RouteResponse.schema()<br/>)<br/><br/>Temperature: 0.1<br/>Max Tokens: 4096"]:::ai
+
+    GEMINI["🤖 Google Gemini AI<br/>genai.GenerativeModel('gemini-pro')<br/>model.generate_content(<br/>  contents=formatted_prompt,<br/>  generation_config={<br/>    'temperature': 0.1,<br/>    'top_p': 0.95,<br/>    'max_output_tokens': 4096<br/>  }<br/>)"]:::ai
+
+    RAW["📄 Raw AI Response<br/>response.text → str<br/>(May contain markdown fences,<br/> extra whitespace, or<br/> partial JSON)"]:::ai
+
+    PARSE["🔧 Strict JSON Parser<br/>1. Strip markdown code fences<br/>2. Extract JSON substring<br/>3. json.loads(cleaned_text)<br/>4. Handle nested structures"]:::validate
+
+    VALID_OUT["✅ Pydantic Output Validation<br/>class RouteOptimizationResponse:<br/>  optimized_route: List[RouteStop]<br/>  total_distance_km: float<br/>  total_time_minutes: int<br/>  fuel_estimate_liters: float<br/>  co2_estimate_kg: float<br/>  optimization_score: float<br/><br/>class RouteStop:<br/>  shipment_id: UUID<br/>  sequence: int<br/>  lat: float<br/>  lon: float<br/>  eta: datetime<br/>  action: Literal['PICKUP','DELIVER']"]:::validate
+
+    RESP["✅ HTTP 200 Response<br/>JSONResponse(<br/>  content=validated.dict(),<br/>  status_code=200<br/>)"]:::response
+
+    ERR_VAL["❌ 422 Validation Error<br/>RequestValidationError<br/>→ Pydantic field errors"]:::error
+
+    ERR_DB["❌ 500 DB Error<br/>SQLAlchemyError<br/>→ Rollback + log"]:::error
+
+    ERR_AI["❌ 503 AI Unavailable<br/>GoogleAPIError<br/>→ Retry 3x + fallback"]:::error
+
+    ERR_PARSE["❌ 502 Parse Failure<br/>JSONDecodeError<br/>→ Raw response logged"]:::error
+
+    REQ --> MW
+    MW --> ROUTER
+    ROUTER --> VALID_IN
+    VALID_IN -->|Valid| DB_READ
+    VALID_IN -->|Invalid| ERR_VAL
+    DB_READ -->|Records Found| CONTEXT
+    DB_READ -->|DB Error| ERR_DB
+    CONTEXT --> PROMPT
+    PROMPT --> GEMINI
+    GEMINI -->|Success| RAW
+    GEMINI -->|API Error| ERR_AI
+    RAW --> PARSE
+    PARSE -->|Valid JSON| VALID_OUT
+    PARSE -->|Parse Error| ERR_PARSE
+    VALID_OUT -->|Schema Match| RESP
+    VALID_OUT -->|Schema Mismatch| ERR_PARSE

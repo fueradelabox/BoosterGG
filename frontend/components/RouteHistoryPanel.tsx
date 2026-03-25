@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { API_BASE_URL, GOOGLE_MAPS_API_KEY } from '../constants';
+import { API_BASE_URL, GOOGLE_MAPS_API_KEY, LOCALSTORAGE_KEYS } from '../constants';
 
 interface RoutePoint {
     lat: number;
@@ -46,7 +46,7 @@ const RouteHistoryPanel: React.FC<RouteHistoryPanelProps> = ({ deviceId, deviceL
         setError(null);
 
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
             const response = await fetch(
                 `${API_BASE_URL}/telemetry/history/${encodeURIComponent(deviceId)}?startDate=${startDate}&endDate=${endDate}&limit=2000`,
                 {

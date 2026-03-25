@@ -44,7 +44,7 @@ API REST para gestión de transporte de carga con capacidades avanzadas de IA.
     },
     servers: [
         {
-            url: 'http://localhost:3001',
+            url: process.env.API_URL || 'http://localhost:3001',
             description: 'Development server',
         },
         {

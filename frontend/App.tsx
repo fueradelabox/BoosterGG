@@ -9,7 +9,7 @@ import RoleGuard from './components/RoleGuard';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import LoadingSpinner from './components/LoadingSpinner';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { GOOGLE_MAPS_API_KEY } from './constants';
+import { GOOGLE_MAPS_API_KEY } from './config/maps.config';
 import ToastContainer from './components/ToastContainer';
 import { QueryProvider } from './providers/QueryProvider';
 import MapsErrorHandler from './components/MapsErrorHandler';
@@ -28,7 +28,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const SmartMatchingPage = lazy(() => import('./pages/SmartMatchingPage')); // Booster 2.0
 const CarbonDashboardPage = lazy(() => import('./pages/CarbonDashboardPage')); // Booster 2.0
-const RouteOptimizerPage = lazy(() => import('./pages/RouteOptimizerPage')); // Booster 2.0
+const EcoRoutingPage = lazy(() => import('./pages/EcoRoutingPage')); // Booster 2.0 Eco-Routing
 const PredictiveAnalyticsPage = lazy(() => import('./pages/PredictiveAnalyticsPage')); // Booster 2.0
 const AnalyticsAssistantPage = lazy(() => import('./pages/AnalyticsAssistantPage')); // AAaaS
 const ContractCopilotPage = lazy(() => import('./pages/ContractCopilotPage')); // Contract Copilot
@@ -60,6 +60,9 @@ const DataLakeDashboard = lazy(() => import('./pages/DataLakeDashboard'));
 // Phase 3: Differentiation & Scale
 const ApiMarketplacePage = lazy(() => import('./pages/ApiMarketplacePage'));
 const FleetGamificationPage = lazy(() => import('./pages/FleetGamificationPage'));
+// Fase 7.1: Live Radar & ESG Dashboard
+const LiveCommandCenter = lazy(() => import('./pages/LiveCommandCenter'));
+const EsgDashboard = lazy(() => import('./pages/EsgDashboard'));
 // SaaS Transport Portals
 const DriverPortal = lazy(() => import('./pages/portals/DriverPortal'));
 const ShipperPortal = lazy(() => import('./pages/portals/ShipperPortal'));
@@ -102,7 +105,7 @@ const App: React.FC = () => {
                         <Route element={<RoleGuard allowedRoles={['Admin', 'Shipper', 'Carrier']} />}>
                           <Route path="/matching" element={<SmartMatchingPage />} />
                           <Route path="/carbon" element={<CarbonDashboardPage />} />
-                          <Route path="/routes" element={<RouteOptimizerPage />} />
+                          <Route path="/routes" element={<EcoRoutingPage />} />
                           <Route path="/analytics-assistant" element={<AnalyticsAssistantPage />} />
                           <Route path="/contracts" element={<ContractCopilotPage />} />
                           <Route path="/documents-ai" element={<DocuBoosterPage />} />
@@ -142,6 +145,14 @@ const App: React.FC = () => {
                           <Route path="/integrations" element={<IntegrationsPage />} />
                           <Route path="/datalake" element={<DataLakeDashboard />} />
                           <Route path="/api-marketplace" element={<ApiMarketplacePage />} />
+                        </Route>
+
+                        {/* ===== Fase 7.1: Live Radar & ESG Dashboard ===== */}
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Carrier']} />}>
+                          <Route path="/live-radar" element={<LiveCommandCenter />} />
+                        </Route>
+                        <Route element={<RoleGuard allowedRoles={['Admin', 'Shipper', 'Carrier']} />}>
+                          <Route path="/esg-dashboard" element={<EsgDashboard />} />
                         </Route>
 
                         {/* ===== ESG Certifier ===== */}
