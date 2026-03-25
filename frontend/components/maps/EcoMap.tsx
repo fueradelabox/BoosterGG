@@ -27,7 +27,12 @@ const PolylineComponent = ({ encodedPolyline }: { encodedPolyline: string }) => 
   useEffect(() => {
     if (!polyline || !encodedPolyline || !map) return;
     try {
-      const path = decode(encodedPolyline).map(([lat, lng]) => ({ lat, lng }));
+      let path: { lat: number; lng: number }[] = [];
+      if (encodedPolyline && encodedPolyline !== "simulated_polyline_data") {
+        path = decode(encodedPolyline).map(([lat, lng]) => ({ lat, lng }));
+      } else {
+        return;
+      }
       polyline.setPath(path);
 
       // Auto-fit bounds

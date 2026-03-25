@@ -16,10 +16,10 @@ const EcoRoutingPage: React.FC = () => {
     calculateRoute({ originAddress: origin, destinationAddress: destination, vehicleType: vehicle });
   };
 
-  const distanceKm = routeData ? (routeData.distanceMeters / 1000).toFixed(2) : '-';
-  const timeHrs = routeData ? (routeData.durationSeconds / 3600).toFixed(1) : '-';
-  const fuelLiters = routeData ? (routeData.fuelMicroliters / 1000000).toFixed(2) : '-';
-  const co2Kg = routeData ? ((routeData.fuelMicroliters / 1000000) * 2.64).toFixed(2) : '-';
+  const distanceKm = routeData ? ((routeData.distanceMeters || 0) / 1000).toFixed(2) : '-';
+  const timeHrs = routeData ? ((routeData.durationSeconds || 0) / 3600).toFixed(1) : '-';
+  const fuelLiters = routeData ? ((routeData.fuelMicroliters || 0) / 1000000).toFixed(2) : '-';
+  const co2Kg = routeData ? (((routeData.fuelMicroliters || 0) / 1000000) * 2.64).toFixed(2) : '-';
 
   return (
     <div className="flex flex-col md:flex-row h-[calc(100vh-64px)] overflow-hidden bg-gray-50 pt-16 mt-0">

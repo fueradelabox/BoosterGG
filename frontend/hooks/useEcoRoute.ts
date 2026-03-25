@@ -46,14 +46,21 @@ export const useEcoRoute = () => {
         throw new Error(errData.message || 'Error al calcular la ruta ecológica');
       }
 
-      const data = await response.json();
+      const responseData = await response.json();
+      const payload = responseData.data || responseData;
       
+      const durationStr = payload.duration || payload.routes?.[0]?.duration || '';
+      const durationParsed = parseInt(durationStr.replace('s', '')) || payload.durationSeconds || 0;
+      
+      const fuelStr = payload.travelAdvisory?.fuelConsumptionMicroliters || payload.routes?.[0]?.travelAdvisory?.fuelConsumptionMicroliters || '';
+      const fuelParsed = parseInt(fuelStr) || payload.fuelMicroliters || 0;
+
       setState({
         routeData: {
-          encodedPolyline: data.encodedPolyline || data.routes?.[0]?.polyline?.encodedPolyline,
-          distanceMeters: data.distanceMeters || data.routes?.[0]?.distanceMeters,
-          durationSeconds: data.durationSeconds || parseInt(data.routes?.[0]?.duration?.replace('s', '')) || 0,
-          fuelMicroliters: data.fuelMicroliters || data.routes?.[0]?.travelAdvisory?.fuelConsumptionMicroliters,
+          encodedPolyline: payload.polyline?.encodedPolyline || payload.encodedPolyline || payload.routes?.[0]?.polyline?.encodedPolyline,
+          distanceMeters: payload.distanceMeters || payload.routes?.[0]?.distanceMeters || 0,
+          durationSeconds: durationParsed,
+          fuelMicroliters: fuelParsed,
         },
         isLoading: false,
         error: null,
