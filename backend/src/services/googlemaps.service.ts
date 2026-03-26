@@ -6,7 +6,12 @@
  * - Distance Matrix API: Calculate travel distances and times
  * - Directions API: Get route alternatives with traffic
  * - Geocoding API: Convert addresses to coordinates
+ * 
+ * PRODUCTION ONLY: No simulated/fallback data. If the API key is missing or
+ * the Google API fails, errors are propagated to the caller.
  */
+
+import redisService from './redis.service.js';
 
 // =============================================================================
 // TYPES & INTERFACES
@@ -111,7 +116,7 @@ const GOOGLE_MAPS_BASE_URL = 'https://maps.googleapis.com/maps/api';
 
 // Validate API key at startup
 if (!GOOGLE_MAPS_API_KEY) {
-    console.warn('⚠️ WARNING: GOOGLE_MAPS_API_KEY is not configured. Maps endpoints will use simulated data.');
+    console.error('🛑 CRITICAL: GOOGLE_MAPS_API_KEY is not configured. All Maps API calls will fail.');
 }
 
 // =============================================================================
@@ -119,9 +124,20 @@ if (!GOOGLE_MAPS_API_KEY) {
 // =============================================================================
 
 /**
+ * Ensure API key is present before any call. Throws if missing.
+ */
+function assertApiKeyConfigured(): void {
+    if (!GOOGLE_MAPS_API_KEY) {
+        throw new Error('GOOGLE_MAPS_API_KEY is not configured. Cannot call Google Maps API.');
+    }
+}
+
+/**
  * Make a request to Google Maps API
  */
 async function fetchGoogleMapsAPI<T>(endpoint: string, params: Record<string, string | undefined>): Promise<T> {
+    assertApiKeyConfigured();
+
     const url = new URL(`${GOOGLE_MAPS_BASE_URL}/${endpoint}`);
 
     // Add API key
@@ -160,69 +176,24 @@ export function isGoogleMapsAvailable(): boolean {
  * @see https://developers.google.com/maps/documentation/distance-matrix
  */
 export async function getDistanceMatrix(request: DistanceMatrixRequest): Promise<DistanceMatrixResponse> {
-    if (!isGoogleMapsAvailable()) {
-        return simulateDistanceMatrix(request);
-    }
+    assertApiKeyConfigured();
 
-    try {
-        const params: Record<string, string | undefined> = {
-            origins: request.origins.join('|'),
-            destinations: request.destinations.join('|'),
-            mode: request.mode || 'driving',
-            units: request.units || 'metric',
-        };
-
-        if (request.departure_time) {
-            params.departure_time = Math.floor(request.departure_time.getTime() / 1000).toString();
-        }
-
-        if (request.avoid && request.avoid.length > 0) {
-            params.avoid = request.avoid.join('|');
-        }
-
-        return await fetchGoogleMapsAPI<DistanceMatrixResponse>('distancematrix/json', params);
-    } catch (error) {
-        console.error('Error calling Distance Matrix API:', error);
-        return simulateDistanceMatrix(request);
-    }
-}
-
-/**
- * Simulate Distance Matrix API response for development/fallback
- */
-function simulateDistanceMatrix(request: DistanceMatrixRequest): DistanceMatrixResponse {
-    const rows = request.origins.map(() => ({
-        elements: request.destinations.map(() => {
-            // Generate realistic estimates based on typical Chilean road conditions
-            const baseDistance = 50000 + Math.random() * 200000; // 50-250 km in meters
-            const avgSpeed = 60 + Math.random() * 20; // 60-80 km/h average
-            const baseDuration = (baseDistance / 1000) / avgSpeed * 3600; // seconds
-            const trafficMultiplier = 1 + Math.random() * 0.3; // 0-30% traffic delay
-
-            return {
-                status: 'OK' as const,
-                distance: {
-                    text: `${(baseDistance / 1000).toFixed(1)} km`,
-                    value: Math.round(baseDistance),
-                },
-                duration: {
-                    text: `${Math.round(baseDuration / 60)} mins`,
-                    value: Math.round(baseDuration),
-                },
-                duration_in_traffic: {
-                    text: `${Math.round((baseDuration * trafficMultiplier) / 60)} mins`,
-                    value: Math.round(baseDuration * trafficMultiplier),
-                },
-            };
-        }),
-    }));
-
-    return {
-        status: 'OK',
-        origin_addresses: request.origins,
-        destination_addresses: request.destinations,
-        rows,
+    const params: Record<string, string | undefined> = {
+        origins: request.origins.join('|'),
+        destinations: request.destinations.join('|'),
+        mode: request.mode || 'driving',
+        units: request.units || 'metric',
     };
+
+    if (request.departure_time) {
+        params.departure_time = Math.floor(request.departure_time.getTime() / 1000).toString();
+    }
+
+    if (request.avoid && request.avoid.length > 0) {
+        params.avoid = request.avoid.join('|');
+    }
+
+    return await fetchGoogleMapsAPI<DistanceMatrixResponse>('distancematrix/json', params);
 }
 
 // =============================================================================
@@ -235,93 +206,29 @@ function simulateDistanceMatrix(request: DistanceMatrixRequest): DistanceMatrixR
  * @see https://developers.google.com/maps/documentation/directions
  */
 export async function getDirections(request: DirectionsRequest): Promise<DirectionsResponse> {
-    if (!isGoogleMapsAvailable()) {
-        return simulateDirections(request);
-    }
+    assertApiKeyConfigured();
 
-    try {
-        const params: Record<string, string | undefined> = {
-            origin: request.origin,
-            destination: request.destination,
-            alternatives: request.alternatives !== false ? 'true' : 'false',
-            mode: 'driving',
-        };
-
-        if (request.waypoints && request.waypoints.length > 0) {
-            params.waypoints = request.waypoints.join('|');
-        }
-
-        if (request.departure_time) {
-            params.departure_time = Math.floor(request.departure_time.getTime() / 1000).toString();
-            params.traffic_model = request.traffic_model || 'best_guess';
-        }
-
-        if (request.avoid && request.avoid.length > 0) {
-            params.avoid = request.avoid.join('|');
-        }
-
-        return await fetchGoogleMapsAPI<DirectionsResponse>('directions/json', params);
-    } catch (error) {
-        console.error('Error calling Directions API:', error);
-        return simulateDirections(request);
-    }
-}
-
-/**
- * Simulate Directions API response for development/fallback
- */
-function simulateDirections(request: DirectionsRequest): DirectionsResponse {
-    const baseDistance = 150000 + Math.random() * 100000; // 150-250 km in meters
-    const baseDuration = Math.floor(baseDistance / 1000 * 72); // ~72 seconds per km (50 km/h avg)
-
-    const routes: DirectionsRoute[] = [
-        {
-            summary: 'Autopista Central',
-            legs: [{
-                distance: { text: `${(baseDistance / 1000).toFixed(1)} km`, value: Math.round(baseDistance) },
-                duration: { text: `${Math.round(baseDuration / 60)} mins`, value: baseDuration },
-                duration_in_traffic: { text: `${Math.round(baseDuration * 1.15 / 60)} mins`, value: Math.round(baseDuration * 1.15) },
-                start_address: request.origin,
-                end_address: request.destination,
-                start_location: { lat: -33.4489, lng: -70.6693 },
-                end_location: { lat: -33.4513, lng: -70.6653 },
-                steps: [{
-                    html_instructions: 'Dirígete al sur por Autopista Central',
-                    distance: { text: `${(baseDistance / 1000).toFixed(1)} km`, value: Math.round(baseDistance) },
-                    duration: { text: `${Math.round(baseDuration / 60)} mins`, value: baseDuration },
-                    polyline: { points: 'simulated_polyline_fastest' },
-                }],
-            }],
-            overview_polyline: { points: 'simulated_overview_polyline_fastest' },
-            warnings: [],
-            copyrights: 'Map data ©2026 Google',
-        },
-        {
-            summary: 'Ruta 5 Sur (evita peajes)',
-            legs: [{
-                distance: { text: `${(baseDistance * 1.15 / 1000).toFixed(1)} km`, value: Math.round(baseDistance * 1.15) },
-                duration: { text: `${Math.round(baseDuration * 1.25 / 60)} mins`, value: Math.round(baseDuration * 1.25) },
-                start_address: request.origin,
-                end_address: request.destination,
-                start_location: { lat: -33.4489, lng: -70.6693 },
-                end_location: { lat: -33.4513, lng: -70.6653 },
-                steps: [{
-                    html_instructions: 'Dirígete al sur por Ruta 5',
-                    distance: { text: `${(baseDistance * 1.15 / 1000).toFixed(1)} km`, value: Math.round(baseDistance * 1.15) },
-                    duration: { text: `${Math.round(baseDuration * 1.25 / 60)} mins`, value: Math.round(baseDuration * 1.25) },
-                    polyline: { points: 'simulated_polyline_eco' },
-                }],
-            }],
-            overview_polyline: { points: 'simulated_overview_polyline_eco' },
-            warnings: [],
-            copyrights: 'Map data ©2026 Google',
-        },
-    ];
-
-    return {
-        status: 'OK',
-        routes,
+    const params: Record<string, string | undefined> = {
+        origin: request.origin,
+        destination: request.destination,
+        alternatives: request.alternatives !== false ? 'true' : 'false',
+        mode: 'driving',
     };
+
+    if (request.waypoints && request.waypoints.length > 0) {
+        params.waypoints = request.waypoints.join('|');
+    }
+
+    if (request.departure_time) {
+        params.departure_time = Math.floor(request.departure_time.getTime() / 1000).toString();
+        params.traffic_model = request.traffic_model || 'best_guess';
+    }
+
+    if (request.avoid && request.avoid.length > 0) {
+        params.avoid = request.avoid.join('|');
+    }
+
+    return await fetchGoogleMapsAPI<DirectionsResponse>('directions/json', params);
 }
 
 // =============================================================================
@@ -334,97 +241,55 @@ function simulateDirections(request: DirectionsRequest): DirectionsResponse {
  * @see https://developers.google.com/maps/documentation/geocoding
  */
 export async function geocodeAddress(address: string): Promise<GeocodingResponse> {
-    if (!isGoogleMapsAvailable()) {
-        return simulateGeocode(address);
-    }
+    assertApiKeyConfigured();
+
+    const cacheKey = `geo:${address}`;
+    let cachedResponse: string | null = null;
+    let redisClient: any = null;
 
     try {
-        return await fetchGoogleMapsAPI<GeocodingResponse>('geocode/json', {
-            address,
-            region: 'cl', // Prefer Chilean results
-        });
+        if (redisService.isHealthy) {
+            redisClient = redisService.getMainClient();
+            cachedResponse = await redisClient.get(cacheKey);
+            if (cachedResponse) {
+                console.info(`[Geocoding Cache] HIT for address: ${address}`);
+                return JSON.parse(cachedResponse) as GeocodingResponse;
+            }
+        }
     } catch (error) {
-        console.error('Error calling Geocoding API:', error);
-        return simulateGeocode(address);
+        console.warn(`[Geocoding Cache] Redis read error for ${address}:`, error);
+        // Fallback to API on Redis error
     }
+
+    console.info(`[Geocoding Cache] MISS for address: ${address}. Calling Google API.`);
+
+    const response = await fetchGoogleMapsAPI<GeocodingResponse>('geocode/json', {
+        address,
+        region: 'cl', // Prefer Chilean results
+    });
+
+    try {
+        if (response && response.status === 'OK' && redisClient && redisService.isHealthy) {
+            // Guardar en Redis con TTL de 30 días (2592000 segundos)
+            await redisClient.setex(cacheKey, 2592000, JSON.stringify(response));
+        }
+    } catch (error) {
+        console.warn(`[Geocoding Cache] Redis write error for ${address}:`, error);
+        // Non-blocking, return response anyway
+    }
+
+    return response;
 }
 
 /**
  * Convert coordinates to address (reverse geocoding)
  */
 export async function reverseGeocode(lat: number, lng: number): Promise<GeocodingResponse> {
-    if (!isGoogleMapsAvailable()) {
-        return simulateReverseGeocode(lat, lng);
-    }
+    assertApiKeyConfigured();
 
-    try {
-        return await fetchGoogleMapsAPI<GeocodingResponse>('geocode/json', {
-            latlng: `${lat},${lng}`,
-        });
-    } catch (error) {
-        console.error('Error calling Reverse Geocoding API:', error);
-        return simulateReverseGeocode(lat, lng);
-    }
-}
-
-/**
- * Simulate Geocoding API response
- */
-function simulateGeocode(address: string): GeocodingResponse {
-    // Common Chilean city coordinates
-    const cityCoords: Record<string, { lat: number; lng: number }> = {
-        'santiago': { lat: -33.4489, lng: -70.6693 },
-        'valparaiso': { lat: -33.0472, lng: -71.6127 },
-        'concepcion': { lat: -36.8270, lng: -73.0503 },
-        'temuco': { lat: -38.7359, lng: -72.5904 },
-        'antofagasta': { lat: -23.6509, lng: -70.3975 },
-        'rancagua': { lat: -34.1708, lng: -70.7444 },
-        'talca': { lat: -35.4264, lng: -71.6554 },
-        'puerto montt': { lat: -41.4689, lng: -72.9411 },
-    };
-
-    const addressLower = address.toLowerCase();
-    let location = { lat: -33.4489 + (Math.random() - 0.5) * 0.1, lng: -70.6693 + (Math.random() - 0.5) * 0.1 };
-
-    for (const [city, coords] of Object.entries(cityCoords)) {
-        if (addressLower.includes(city)) {
-            location = { lat: coords.lat + (Math.random() - 0.5) * 0.02, lng: coords.lng + (Math.random() - 0.5) * 0.02 };
-            break;
-        }
-    }
-
-    return {
-        status: 'OK',
-        results: [{
-            formatted_address: address,
-            geometry: {
-                location,
-                location_type: 'APPROXIMATE',
-            },
-            place_id: `simulated_place_${Date.now()}`,
-            address_components: [],
-        }],
-    };
-}
-
-/**
- * Simulate Reverse Geocoding API response
- */
-function simulateReverseGeocode(lat: number, lng: number): GeocodingResponse {
-    return {
-        status: 'OK',
-        results: [{
-            formatted_address: `Ubicación ${lat.toFixed(4)}, ${lng.toFixed(4)}, Chile`,
-            geometry: {
-                location: { lat, lng },
-                location_type: 'ROOFTOP',
-            },
-            place_id: `simulated_place_${Date.now()}`,
-            address_components: [
-                { long_name: 'Chile', short_name: 'CL', types: ['country'] },
-            ],
-        }],
-    };
+    return await fetchGoogleMapsAPI<GeocodingResponse>('geocode/json', {
+        latlng: `${lat},${lng}`,
+    });
 }
 
 // =============================================================================

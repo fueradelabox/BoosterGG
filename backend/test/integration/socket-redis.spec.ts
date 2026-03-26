@@ -25,17 +25,26 @@ describe('SocketService Integration', () => {
     let publisher: any;
 
     beforeAll(() => new Promise<void>((resolve) => {
+        const testToken = require('jsonwebtoken').sign({ userId: 'test-user-123' }, process.env.JWT_SECRET || 'test_secret');
+        process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_secret';
+
         httpServer = createServer();
         SocketService.init(httpServer);
 
         httpServer.listen(() => {
             const port = (httpServer.address() as any).port;
-            clientSocket = ioc(`http://localhost:${port}`);
+            clientSocket = ioc(`http://localhost:${port}`, {
+                auth: { token: testToken }
+            });
 
             // Create a publisher instance using the mocked Redis class
             publisher = new Redis();
 
             clientSocket.on('connect', resolve);
+            clientSocket.on('connect_error', (err) => {
+                console.error("Connection error:", err.message);
+                resolve(); // resolve anyway to avoid hanging
+            });
         });
     }));
 

@@ -27,7 +27,7 @@ async function startRadar() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username: 'admin', password: 'booster2026' }),
         });
-        const loginData = await loginRes.json();
+        const loginData = await loginRes.json() as any;
         token = loginData.data?.token;
         if (!token) {
             console.log('⚠️  [Radar] No se pudo obtener JWT — conectando sin auth...');

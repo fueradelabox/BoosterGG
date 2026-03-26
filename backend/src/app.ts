@@ -34,28 +34,29 @@ const app = express();
 app.set('trust proxy', 1);
 
 // 2. HELMET: Seguridad de Cabeceras HTTP
-app.use(helmet());
-
-// 3. CORS ESTRICTO (El guardia de la puerta frontal)
-const allowedOrigins = [
-  'https://app.boosterchile.com',
-  'http://localhost:5173'
-];
-
-app.use(cors({
-  origin: function (origin, callback) {
-    // Permite peticiones internas (sin origin) o desde dominios permitidos
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Bloqueado por CORS: Dominio no autorizado.'));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      frameSrc: ["'none'"]
     }
-  },
-  credentials: true
+  }
 }));
 
+// 3. CORS ESTRICTO (El guardia de la puerta frontal)
+const rawOrigins = process.env.CORS_ORIGIN || '';
+const allowedOrigins = rawOrigins.split(',').map(origin => origin.trim());
+
+const corsOptions = {
+  origin: allowedOrigins,
+  credentials: true
+};
+
+app.use(cors(corsOptions));
+
 // Explicit preflight handler — respond immediately to OPTIONS before rate limiters
-app.options('*', cors());
+app.options('*', cors(corsOptions));
 
 // Telemetry Endpoint (Raw Body for Codec 8) - MUST be before express.json() to handle binary
 app.use('/api/telemetry/teltonika', apiRateLimiter, express.raw({ type: '*/*', limit: '1mb' }), receiveTelemetry);

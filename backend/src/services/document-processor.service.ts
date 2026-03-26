@@ -51,15 +51,28 @@ const EXTRACTION_PROMPTS: Record<string, string> = {
 }
 Si un campo no es legible, usa null. Números sin separadores de miles.`,
 
-    DISPATCH_GUIDE: `Extrae los siguientes datos de esta guía de despacho chilena. Responde SOLO en JSON válido:
+    DISPATCH_GUIDE: `Eres un experto en operaciones logísticas chilenas procesando una Guía de Despacho.
+Tu tarea es extraer los datos con precisión absoluta y devolver un JSON estricto.
+
+REGLAS DE EXTRACCIÓN CRÍTICAS PARA DIRECCIONES:
+1. "originAddress" (Dirección de Origen): Busca exhaustivamente la dirección física desde donde SALE la carga. Busca las palabras "Origen", "Desde", "Punto de Partida", "Dirección de Despacho", "Casa Matriz", "Sucursal" o la dirección que acompaña al emisor/remitente. DEBES extraer calle, número y comuna/ciudad. NO uses el nombre de la empresa como dirección.
+2. "senderAddress" debe ser IDÉNTICO a "originAddress" si solo hay una dirección de emisor.
+3. "destinationAddress" (Dirección de Destino): Busca "Destino", "Lugar de Entrega", "Señor(es)", "Dirección de Entrega". Extrae la dirección completa con calle, número y comuna/ciudad.
+4. Si el documento dice textualmente "Origen: [Dirección]", DEBES capturar ese valor exacto en originAddress.
+5. Nunca inventes datos. Extrae exactamente lo que dice el documento.
+
+Responde SOLO en JSON válido:
 {
   "guideNumber": "<número guía>",
   "issueDate": "<fecha YYYY-MM-DD>",
-  "senderName": "<remitente>",
+  "senderName": "<nombre o razón social del remitente>",
   "senderRUT": "<RUT remitente>",
-  "receiverName": "<destinatario>",
+  "senderAddress": "<dirección física del remitente/emisor>",
+  "originAddress": "<dirección de origen/despacho de la carga>",
+  "receiverName": "<nombre o razón social del destinatario>",
   "receiverRUT": "<RUT destinatario>",
-  "destinationAddress": "<dirección destino>",
+  "receiverAddress": "<dirección física del destinatario>",
+  "destinationAddress": "<dirección de destino/entrega de la carga>",
   "packages": <número bultos>,
   "totalWeight": <peso total numérico>,
   "weightUnit": "kg",
@@ -126,7 +139,9 @@ REGLAS:
 2. Si un campo no es visible o legible, usa null.
 3. Los montos deben ser numéricos (sin puntos de miles, sin "$").
 4. Las fechas deben estar en formato YYYY-MM-DD.
-5. Los RUT deben incluir dígito verificador (formato XX.XXX.XXX-X o sin puntos).`;
+5. Los RUT deben incluir dígito verificador (formato XX.XXX.XXX-X o sin puntos).
+6. DISCRIMINACIÓN DE DIRECCIONES: El nombre de una empresa (ej. "Transportes López Ltda.") NO es una dirección. Una dirección es una ubicación física con calle, número y ciudad/comuna (ej. "Av. Providencia 1234, Providencia, Santiago").
+7. En Guías de Despacho, SIEMPRE busca y extrae tanto la dirección de ORIGEN (de dónde sale la carga) como la de DESTINO (a dónde llega).`;
 
             const response = await ai.models.generateContent({
                 model: 'gemini-2.5-flash',

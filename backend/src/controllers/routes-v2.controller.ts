@@ -1,6 +1,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import * as routesService from '../services/routes-api.service.js';
+import { z } from 'zod';
 
 // Async handler wrapper to avoid try-catch blocks in every controller
 const asyncHandler = (fn: Function) => (req: Request, res: Response, next: NextFunction) => {
@@ -74,16 +75,24 @@ export const computeRoutes = asyncHandler(async (req: Request, res: Response) =>
                 emissionType: vehicleEmissionType
             }
         },
-        requestedReferenceRoutes: ['FUEL_EFFICIENT'],
-        extraComputations: ['FUEL_CONSUMPTION', 'TOLLS']
+        // NOTA: FUEL_EFFICIENT y FUEL_CONSUMPTION eliminados (no soportados en LATAM)
+        extraComputations: ['TOLLS']
     };
 
-    const result = await routesService.computeRoutes(request);
+    try {
+        const result = await routesService.computeRoutes(request);
 
-    return res.json({
-        success: true,
-        data: result
-    });
+        return res.json({
+            success: true,
+            data: result
+        });
+    } catch (error: any) {
+        console.error('REST API Error: computeRoutes failed:', error);
+        return res.status(500).json({
+            success: false,
+            error: error.message || 'Internal server error calculating routes'
+        });
+    }
 });
 
 /**
@@ -99,39 +108,75 @@ export const computeRoutes = asyncHandler(async (req: Request, res: Response) =>
  *           schema:
  *             type: object
  *             required:
- *               - originAddress
- *               - destinationAddress
+ *               - origin
+ *               - destination
  *             properties:
- *               originAddress:
- *                 type: string
- *               destinationAddress:
- *                 type: string
+ *               origin:
+ *                 type: object
+ *                 properties:
+ *                   lat:
+ *                     type: number
+ *                   lng:
+ *                     type: number
+ *               destination:
+ *                 type: object
+ *                 properties:
+ *                   lat:
+ *                     type: number
+ *                   lng:
+ *                     type: number
  *               vehicleType:
  *                 type: string
  *                 enum: [GASOLINE, ELECTRIC, HYBRID, DIESEL]
  *                 default: GASOLINE
  */
 export const getEcoFriendlyRoute = asyncHandler(async (req: Request, res: Response) => {
-    const { originAddress, destinationAddress, vehicleType = 'GASOLINE' } = req.body;
+    const ecoFriendlyRouteSchema = z.object({
+        origin: z.object({
+            lat: z.number(),
+            lng: z.number()
+        }),
+        destination: z.object({
+            lat: z.number(),
+            lng: z.number()
+        }),
+        vehicleType: z.enum(['GASOLINE', 'ELECTRIC', 'HYBRID', 'DIESEL']).optional().default('GASOLINE')
+    });
 
-    if (!originAddress || !destinationAddress) {
+    const parsed = ecoFriendlyRouteSchema.safeParse(req.body);
+
+    if (!parsed.success) {
         return res.status(400).json({
             success: false,
-            error: 'Origin and destination addresses are required'
+            error: 'Invalid request payload',
+            details: parsed.error.errors
         });
     }
 
-    const route = await routesService.getEcoFriendlyRoute(originAddress, destinationAddress, vehicleType);
+    const { origin, destination, vehicleType } = parsed.data;
 
-    if (!route) {
-        return res.status(404).json({
+    const mappedOrigin = { latitude: origin.lat, longitude: origin.lng };
+    const mappedDestination = { latitude: destination.lat, longitude: destination.lng };
+
+    try {
+        const route = await routesService.getEcoFriendlyRoute(mappedOrigin, mappedDestination, vehicleType);
+
+        if (!route) {
+            return res.status(404).json({
+                success: false,
+                error: 'No route found'
+            });
+        }
+
+        // Retornar en formato Google Routes V2 para compatibilidad con el frontend
+        return res.json({
+            routes: [route]
+        });
+    } catch (error: any) {
+        console.error('REST API Error: getEcoFriendlyRoute failed:', error);
+        return res.status(500).json({
             success: false,
-            error: 'No route found'
+            error: error.message || 'Internal server error calculating eco-friendly route'
         });
     }
-
-    return res.json({
-        success: true,
-        data: route
-    });
 });

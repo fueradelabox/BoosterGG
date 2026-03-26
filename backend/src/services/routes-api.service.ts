@@ -11,6 +11,8 @@
  */
 
 import { env } from '../config/env.js';
+import { elevationService } from './elevation.service.js';
+import { geminiService } from './gemini.service.js';
 
 // =============================================================================
 // TYPES & INTERFACES
@@ -177,8 +179,7 @@ export async function computeRoutes(
     fieldMask: string = DEFAULT_FIELD_MASK
 ): Promise<ComputeRoutesResponse> {
     if (!isRoutesApiAvailable()) {
-        console.warn('⚠️ Routes API not configured, returning simulated response');
-        return simulateRoutesResponse(request);
+        throw new Error('Routes API not configured. Google Maps API Key is missing.');
     }
 
     try {
@@ -200,8 +201,7 @@ export async function computeRoutes(
         return await response.json() as ComputeRoutesResponse;
     } catch (error) {
         console.error('❌ Error calling Routes API:', error);
-        // Fallback to simulation in case of error for resilience
-        return simulateRoutesResponse(request);
+        throw error;
     }
 }
 
@@ -209,81 +209,67 @@ export async function computeRoutes(
  * Calculate eco-friendly route with specific vehicle emission type
  */
 export async function getEcoFriendlyRoute(
-    origin: string,
-    destination: string,
+    origin: LatLng,
+    destination: LatLng,
     vehicleType: 'GASOLINE' | 'ELECTRIC' | 'HYBRID' | 'DIESEL' = 'GASOLINE'
 ): Promise<Route | null> {
     const request: ComputeRoutesRequest = {
-        origin: { address: origin },
-        destination: { address: destination },
+        origin: { location: { latLng: origin } },
+        destination: { location: { latLng: destination } },
         travelMode: 'DRIVE',
         routingPreference: 'TRAFFIC_AWARE_OPTIMAL',
-        computeAlternativeRoutes: true,
+        computeAlternativeRoutes: false,
         routeModifiers: {
             vehicleInfo: {
                 emissionType: vehicleType,
             },
+            tollPasses: ['CL_TELEPASS'],
         },
-        requestedReferenceRoutes: ['FUEL_EFFICIENT'],
-        extraComputations: ['FUEL_CONSUMPTION'],
+        // NOTA: FUEL_EFFICIENT y FUEL_CONSUMPTION eliminados.
+        // Google Routes V2 no soporta estos campos en Sudamérica (LATAM).
+        // El cálculo ESG se inyecta sintéticamente abajo.
     };
 
     const response = await computeRoutes(request);
 
-    // Find the route labeled as FUEL_EFFICIENT, or fallback to the first one
+    // Inyectar cálculo ESG sintético para LATAM (Bypass Geográfico)
+    // Rendimiento promedio Camión Pesado: ~3 km/L -> 0.33 L/km -> 333.33 µL/m
     if (response.routes && response.routes.length > 0) {
-        const ecoRoute = response.routes.find(r =>
-            r.routeLabels && r.routeLabels.includes('FUEL_EFFICIENT')
-        );
-        return ecoRoute || response.routes[0];
+        const route = response.routes[0];
+        const distanceMeters = route.distanceMeters || 0;
+
+        if (!route.travelAdvisory) {
+            (route as any).travelAdvisory = {};
+        }
+
+        if (!route.travelAdvisory!.fuelConsumptionMicroliters) {
+            try {
+                // Motor EcoDrive 3D: Dynamic Calculation
+                const encodedPolyline = route.polyline?.encodedPolyline;
+                if (!encodedPolyline) throw new Error("No polyline available");
+                
+                const { elevationGain, elevationLoss } = await elevationService.getElevationProfile(encodedPolyline);
+                const cargoWeightKg = 20000; // Default weight as requested
+                
+                const { fuelConsumptionMicroliters } = await geminiService.calculateDynamicFuelConsumption(
+                    distanceMeters,
+                    elevationGain,
+                    elevationLoss,
+                    cargoWeightKg
+                );
+                
+                route.travelAdvisory!.fuelConsumptionMicroliters = fuelConsumptionMicroliters.toString();
+            } catch (error) {
+                console.warn("⚠️ EcoDrive 3D calculation failed, using fallback:", error);
+                // Fallback Resiliente
+                route.travelAdvisory!.fuelConsumptionMicroliters = Math.round(distanceMeters * 333.33).toString();
+            }
+        }
+
+        return route;
     }
 
     return null;
 }
 
-// =============================================================================
-// SIMULATION (for dev/fallback)
-// =============================================================================
-
-function simulateRoutesResponse(_request: ComputeRoutesRequest): ComputeRoutesResponse {
-    // Basic simulation logic
-    const distanceMeters = 15000 + Math.floor(Math.random() * 50000); // 15-65 km
-    const durationSeconds = Math.floor(distanceMeters / 15); // Avg ~54 km/h
-
-    // Simulate fuel consumption (approx 8L/100km for gasoline)
-    // 8L * distance/100 = liters. Microliters = liters * 1,000,000
-    const fuelConsumptionMicroliters = Math.floor((distanceMeters / 100000) * 8 * 1000000).toString();
-
-    return {
-        routes: [
-            {
-                routeLabels: ['DEFAULT_ROUTE', 'FUEL_EFFICIENT'],
-                distanceMeters,
-                duration: `${durationSeconds}s`,
-                staticDuration: `${Math.floor(durationSeconds * 0.9)}s`,
-                polyline: {
-                    encodedPolyline: 'simulated_polyline_data',
-                },
-                legs: [
-                    {
-                        distanceMeters,
-                        duration: `${durationSeconds}s`,
-                        staticDuration: `${Math.floor(durationSeconds * 0.9)}s`,
-                        polyline: { encodedPolyline: 'simulated_polyline_data' },
-                        startLocation: { latLng: { latitude: -33.4489, longitude: -70.6693 } },
-                        endLocation: { latLng: { latitude: -33.4569, longitude: -70.6483 } },
-                        steps: [],
-                    }
-                ],
-                travelAdvisory: {
-                    fuelConsumptionMicroliters,
-                    tollInfo: {
-                        estimatedPrice: [
-                            { currencyCode: 'CLP', units: '2500', nanos: 0 }
-                        ]
-                    }
-                }
-            }
-        ]
-    };
-}
+// End of service implementation

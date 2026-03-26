@@ -144,6 +144,39 @@ export const generateText = async (
 };
 
 /**
+ * Motor EcoDrive 3D (Thermodynamic calculation via Gemini)
+ */
+export const calculateDynamicFuelConsumption = async (
+    distanceMeters: number,
+    elevationGain: number,
+    elevationLoss: number,
+    cargoWeightKg: number
+): Promise<{ fuelConsumptionMicroliters: number }> => {
+    const prompt = `Calculate the fuel consumption in microliters for a heavy diesel truck trip.
+Distance: ${distanceMeters} meters.
+Elevation Gain: ${elevationGain} meters.
+Elevation Loss: ${elevationLoss} meters.
+Cargo Weight: ${cargoWeightKg} kg.
+
+Instructions: The climb (elevationGain) exponentially multiplies consumption by the cargo weight. The descent (elevationLoss) generates savings due to inertia/engine braking.
+You MUST return EXCLUSIVELY a strict JSON object with a single integer numeric value: {"fuelConsumptionMicroliters": 123456}. Do not include markdown code blocks or additional text.`;
+
+    const responseText = await generateText(prompt, {
+        systemInstruction: "You are an expert in mechanical physics and heavy diesel engine efficiency. Your output must be purely a JSON object.",
+        responseMimeType: "application/json",
+        disableThinking: true
+    });
+
+    const parsed = parseJsonFromGeminiResponse<{ fuelConsumptionMicroliters: number }>(responseText);
+    
+    if (!parsed || typeof parsed.fuelConsumptionMicroliters !== 'number') {
+        throw new Error("Invalid response from Gemini for fuel consumption");
+    }
+
+    return parsed;
+};
+
+/**
  * Generate route optimization summary
  */
 // ... existing code ...
@@ -160,11 +193,11 @@ export const generateRouteOptimization = async (
     // RAG Step: Retrieve similar historical routes
     try {
         const query = `Route from ${origin} to ${destination}`;
-        const similarRoutes = await embeddingService.findSimilarRoutes(query, 3);
+        const similarRoutes = await embeddingService.searchLogisticsMemory(query, 3);
 
         if (similarRoutes.length > 0) {
-            contextText = "\n\nRelevant Historical Context:\n" + similarRoutes.map(r =>
-                `- Route matched (${(r.similarity * 100).toFixed(1)}% similarity): ${r.summary}`
+            contextText = "\n\nRelevant Historical Context:\n" + similarRoutes.map((r: any) =>
+                `- Route matched (${(r.similarity * 100).toFixed(1)}% similarity): ${r.vehiculo} from ${r.origen} to ${r.destino}`
             ).join("\n");
 
             console.log(`🧠 RAG: Injected ${similarRoutes.length} historical routes into context`);
@@ -195,4 +228,5 @@ export const geminiService = {
     parseJsonFromGeminiResponse,
     generateRouteOptimization,
     generateRiskAlert,
+    calculateDynamicFuelConsumption,
 };
