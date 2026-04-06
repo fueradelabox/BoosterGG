@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     useDocuments,
     useDocumentStats,
@@ -50,6 +51,7 @@ const STATUS_LABELS: Record<string, string> = {
 // ============================================
 
 const DocuBoosterPage: React.FC = () => {
+    const navigate = useNavigate();
     const [view, setView] = useState<ViewState>('dashboard');
     const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
     const [typeFilter, setTypeFilter] = useState<string>('');
@@ -60,6 +62,21 @@ const DocuBoosterPage: React.FC = () => {
     const validateMutation = useValidateDocument();
     const deleteMutation = useDeleteDocument();
     const { data: selectedDoc } = useDocument(selectedDocId);
+
+    const handleRouteOptimization = useCallback(() => {
+        if (!selectedDoc) return;
+        const data = selectedDoc.extractedData as Record<string, any> || {};
+        
+        // Zero-hack: La IA DEBE haber extraído estos campos. Sin fallbacks.
+        const origin = data.originAddress || data.senderAddress || '';
+        const dest = data.destinationAddress || data.receiverAddress || '';
+        
+        const params = new URLSearchParams();
+        if (origin) params.append('origin', String(origin));
+        if (dest) params.append('destination', String(dest));
+        
+        navigate(`/routes?${params.toString()}`);
+    }, [selectedDoc, navigate]);
 
     // ============================================
     // Upload Handler
@@ -360,9 +377,18 @@ const DocuBoosterPage: React.FC = () => {
                         </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        {selectedDoc.status === 'COMPLETED' && (
+                            <button
+                                style={{ ...styles.btn, background: '#10b981', color: 'white', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                onClick={handleRouteOptimization}
+                                title="Enviar Direcciones Extraídas al Módulo de Ruteo Ecológico"
+                            >
+                                🍃 Calcular Ruta Ecológica
+                            </button>
+                        )}
                         {selectedDoc.status === 'COMPLETED' && !selectedDoc.isValidated && (
                             <button
-                                style={{ ...styles.btn, background: '#10b981', color: 'white' }}
+                                style={{ ...styles.btn, background: '#3b82f6', color: 'white' }}
                                 onClick={() => validateMutation.mutate({ id: selectedDoc.id })}
                             >
                                 ✅ Validar Datos

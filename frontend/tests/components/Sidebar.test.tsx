@@ -34,6 +34,8 @@ import { apiService } from '../../services/apiService.config';
 import { localStorageService } from '../../services/localStorageService';
 
 const adminUser: UserProfile = {
+    shipperId: null,
+    carrierId: null,
     id: 'admin-1',
     email: 'admin@booster.cl',
     name: 'Felipe Vicencio',
@@ -51,6 +53,8 @@ const adminUser: UserProfile = {
 };
 
 const shipperUser: UserProfile = {
+    shipperId: null,
+    carrierId: null,
     id: 'shipper-1',
     email: 'shipper@test.com',
     name: 'Carlos Muñoz',
@@ -68,6 +72,8 @@ const shipperUser: UserProfile = {
 };
 
 const carrierUser: UserProfile = {
+    shipperId: null,
+    carrierId: null,
     id: 'carrier-1',
     email: 'carrier@test.com',
     name: 'Carrier Express',

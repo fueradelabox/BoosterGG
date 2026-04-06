@@ -1,6 +1,7 @@
 
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
 import Redis from 'ioredis';
 import { env } from '../config/env.js';
 import RedisService from './redis.service.js';
@@ -10,10 +11,12 @@ export class SocketService {
     private static instance: SocketService;
     private io!: Server;
     private redisSubscriber: Redis;
+    private redisPublisher: Redis;
 
     private constructor() {
         // Inject the dedicated Pub/Sub client from the centralized Singleton
         this.redisSubscriber = RedisService.getSubClient();
+        this.redisPublisher = RedisService.getMainClient();
     }
 
     public static getInstance(): SocketService {
@@ -24,17 +27,23 @@ export class SocketService {
     }
 
     public init(httpServer: HttpServer) {
-        const allowedOrigins = env.CORS_ORIGIN
+        const envOrigins = env.CORS_ORIGIN
             ? env.CORS_ORIGIN.split(',').map(o => o.trim())
             : ['http://localhost:5173'];
+
+        // Ensure production origin is explicitly allowed
+        const allowedOrigins = Array.from(new Set([...envOrigins, 'https://big-cabinet-482101-s3.web.app']));
 
         this.io = new Server(httpServer, {
             cors: {
                 origin: allowedOrigins,
-                methods: ['GET', 'POST'],
+                methods: ['GET', 'POST', 'OPTIONS'],
                 credentials: true,
             },
         });
+
+        // Attach Redis Adapter for horizontal scaling in Cloud Run
+        this.io.adapter(createAdapter(this.redisPublisher, this.redisSubscriber));
 
         // JWT Auth middleware — reject unauthenticated connections
         this.io.use((socket, next) => {

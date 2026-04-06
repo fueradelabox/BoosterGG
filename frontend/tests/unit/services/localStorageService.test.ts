@@ -98,6 +98,8 @@ describe('localStorageService', () => {
 
     describe('Auth Data', () => {
         const mockUser: UserProfile = {
+    shipperId: null,
+    carrierId: null,
             id: 'user-123',
             email: 'test@example.com',
             name: 'Test User',

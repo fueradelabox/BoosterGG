@@ -31,6 +31,8 @@ import { localStorageService } from '../../services/localStorageService';
 
 // Mock user with proper UserProfile shape
 const mockUser: UserProfile = {
+    shipperId: null,
+    carrierId: null,
     id: 'user-123',
     email: 'test@example.com',
     name: 'Test User',

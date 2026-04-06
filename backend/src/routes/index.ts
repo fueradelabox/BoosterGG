@@ -23,7 +23,6 @@ import alertRoutes from './alert.routes.js';
 import iotRoutes from './iot.routes.js';
 import telemetryRoutes from './telemetry.routes.js';
 import matchingRoutes from './matching.routes.js';
-import fleetRoutes from './fleet.routes.js';
 
 // ============================================
 // Route Imports — Analytics & AI
@@ -94,7 +93,6 @@ const routes: RouteConfig[] = [
     { path: '/api/iot', router: iotRoutes, rateLimiter: globalRateLimiter, description: 'IoT Devices' },
     { path: '/api/telemetry', router: telemetryRoutes, rateLimiter: globalRateLimiter, description: 'Telemetry' },
     { path: '/api/matching', router: matchingRoutes, rateLimiter: globalRateLimiter, description: 'Smart Matching' },
-    { path: '/api/fleet', router: fleetRoutes, rateLimiter: globalRateLimiter, description: 'Google Fleet Engine' },
 
     // --- Analytics & Carbon ---
     { path: '/api/carbon', router: carbonRoutes, rateLimiter: statsRateLimiter, description: 'Carbon Footprint' },

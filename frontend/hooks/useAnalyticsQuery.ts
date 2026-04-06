@@ -5,7 +5,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://booster-backend-rzadkfstga-tl.a.run.app';
 
 // Get auth token from localStorage
 const getAuthToken = (): string | null => {

@@ -15,8 +15,8 @@ interface EcoRouteData {
 }
 
 interface CalculateRouteParams {
-  originAddress: string;
-  destinationAddress: string;
+  origin: { lat: number; lng: number };
+  destination: { lat: number; lng: number };
   vehicleType: 'GASOLINE' | 'DIESEL' | 'ELECTRIC' | 'HYBRID';
 }
 
@@ -28,49 +28,64 @@ export const useEcoRoute = () => {
   });
 
   const calculateRoute = async (params: CalculateRouteParams) => {
-    setState((prev) => ({ ...prev, isLoading: true, error: null }));
+    // 1. Freno de Mano Visual (Validación de Inputs)
+    if (!params.origin || !params.destination) {
+      setState((prev) => ({
+        ...prev,
+        error: 'Faltan coordenadas exactas. Por favor selecciona las ubicaciones desde la lista desplegable de Google.',
+      }));
+      return;
+    }
+
+    setState({ routeData: null, isLoading: true, error: null });
+
     try {
       const token = localStorage.getItem(LOCALSTORAGE_KEYS.AUTH_TOKEN);
-      
+
       const response = await fetch(`${API_BASE_URL}/api/routes/v2/eco-friendly`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(params),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.message || 'Error al calcular la ruta ecológica');
+        throw new Error(data.message || data.error || `Error del servidor HTTP: ${response.status}`);
       }
 
-      const responseData = await response.json();
-      const payload = responseData.data || responseData;
-      
-      const durationStr = payload.duration || payload.routes?.[0]?.duration || '';
-      const durationParsed = parseInt(durationStr.replace('s', '')) || payload.durationSeconds || 0;
-      
-      const fuelStr = payload.travelAdvisory?.fuelConsumptionMicroliters || payload.routes?.[0]?.travelAdvisory?.fuelConsumptionMicroliters || '';
-      const fuelParsed = parseInt(fuelStr) || payload.fuelMicroliters || 0;
+      // 2. Extracción Defensiva (Estructura real de Google Routes V2)
+      const route = data.routes?.[0];
+      if (!route) {
+        throw new Error('Google calculó la petición, pero no devolvió un trayecto válido.');
+      }
 
+      const encodedPath = route.polyline?.encodedPolyline;
+      if (!encodedPath) {
+        throw new Error('El servidor no devolvió el trazado matemático del mapa (Polyline).');
+      }
+
+      // 3. Inyección al Estado Visual
       setState({
         routeData: {
-          encodedPolyline: payload.polyline?.encodedPolyline || payload.encodedPolyline || payload.routes?.[0]?.polyline?.encodedPolyline,
-          distanceMeters: payload.distanceMeters || payload.routes?.[0]?.distanceMeters || 0,
-          durationSeconds: durationParsed,
-          fuelMicroliters: fuelParsed,
+          encodedPolyline: encodedPath,
+          distanceMeters: route.distanceMeters || 0,
+          // Google devuelve duration como string "3273s". parseInt lo limpia automáticamente.
+          durationSeconds: parseInt(route.duration) || 0,
+          fuelMicroliters: route.travelAdvisory?.fuelConsumptionMicroliters || 0,
         },
         isLoading: false,
         error: null,
       });
-
     } catch (err: any) {
+      console.error('🔥 Crash en Integración de Rutas:', err);
       setState({
         routeData: null,
         isLoading: false,
-        error: err.message || 'Error de conexión',
+        error: err.message || 'Ocurrió un error inesperado al procesar los datos de la ruta.',
       });
     }
   };

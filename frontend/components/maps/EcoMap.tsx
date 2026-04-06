@@ -15,7 +15,7 @@ const PolylineComponent = ({ encodedPolyline }: { encodedPolyline: string }) => 
     if (!polyline) {
       setPolyline(new google.maps.Polyline({
         strokeColor: '#10b981',
-        strokeWeight: 6,
+        strokeWeight: 5,
         map,
       }));
     }
@@ -27,18 +27,14 @@ const PolylineComponent = ({ encodedPolyline }: { encodedPolyline: string }) => 
   useEffect(() => {
     if (!polyline || !encodedPolyline || !map) return;
     try {
-      let path: { lat: number; lng: number }[] = [];
-      if (encodedPolyline && encodedPolyline !== "simulated_polyline_data") {
-        path = decode(encodedPolyline).map(([lat, lng]) => ({ lat, lng }));
-      } else {
-        return;
-      }
-      polyline.setPath(path);
+      const decodedTuples = decode(encodedPolyline);
+      const pathObjects = decodedTuples.map(tuple => ({ lat: tuple[0], lng: tuple[1] }));
+      polyline.setPath(pathObjects);
 
       // Auto-fit bounds
-      if (path.length > 0) {
+      if (pathObjects.length > 0) {
         const bounds = new google.maps.LatLngBounds();
-        path.forEach(pos => bounds.extend(pos));
+        pathObjects.forEach(pos => bounds.extend(pos));
         map.fitBounds(bounds, { top: 40, bottom: 40, left: 40, right: 40 });
       }
     } catch (e) {

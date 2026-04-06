@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const SOCKET_URL = import.meta.env.VITE_API_URL || 'https://booster-backend-rzadkfstga-tl.a.run.app';
 
 export interface TelemetryUpdate {
     deviceId: string;

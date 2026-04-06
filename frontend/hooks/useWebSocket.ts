@@ -31,7 +31,7 @@ interface UseWebSocketReturn {
     disconnect: () => void;
 }
 
-const DEFAULT_WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:3001';
+const DEFAULT_WS_URL = import.meta.env.VITE_WS_URL || 'wss://booster-backend-rzadkfstga-tl.a.run.app';
 
 export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
     const {

@@ -1,8 +1,7 @@
-
 import { PubSub, Message } from '@google-cloud/pubsub';
 import { BigQuery } from '@google-cloud/bigquery';
 import RedisService from './redis.service.js';
-import { FleetEngineService } from './fleet-engine.service.js';
+import { LiveRadarService } from './live-radar.service.js';
 import { Codec8Packet } from '../utils/codec8.js';
 
 
@@ -76,9 +75,9 @@ export class TelemetryProcessor {
                     ...sensorData,
                 }));
 
-                // 1.5 Fleet Engine Live Injection
-                FleetEngineService.updateVehicleLocation(deviceId, gps.latitude, gps.longitude).catch(err => {
-                    console.error('[Worker] Background Fleet Engine update failed:', err.message);
+                // 1.5 Booster Native Live Radar Injection
+                LiveRadarService.processLiveLocation(deviceId, gps.latitude, gps.longitude, gps.speed, 'TELTONIKA').catch(err => {
+                    console.error('[Worker] Background Live Radar update failed:', err.message);
                 });
 
                 // 2. Cold Path: BigQuery

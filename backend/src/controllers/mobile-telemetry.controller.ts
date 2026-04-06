@@ -13,7 +13,7 @@ import { Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth.js';
 import { eventBus, EVENTS } from '../services/eventBus.service.js';
-import { FleetEngineService } from '../services/fleet-engine.service.js';
+import { LiveRadarService } from '../services/live-radar.service.js';
 
 const prisma = new PrismaClient();
 
@@ -93,9 +93,9 @@ export const ingestMobileTelemetry = async (req: AuthRequest, res: Response): Pr
 
         console.log(`📱 [Mobile] GPS Insertado → Lat: ${latitude}, Lng: ${longitude} | Vel: ${speed ?? 0} km/h | Vehículo: ${vehicle.id} | Viaje: ${activeShipment?.id ?? 'ninguno'}`);
 
-        // 6.5. Fleet Engine Live Injection
-        FleetEngineService.updateVehicleLocation(vehicle.id, latitude, longitude).catch(err => {
-            console.error('[Mobile] Background Fleet Engine update failed:', err.message);
+        // 6.5. Booster Native Live Radar Injection
+        LiveRadarService.processLiveLocation(vehicle.id, latitude, longitude, speed ?? 0, 'MOBILE_APP').catch(err => {
+            console.error('[Mobile] Background Live Radar update failed:', err.message);
         });
 
         // Emit to EventBus for WebSocket broadcast

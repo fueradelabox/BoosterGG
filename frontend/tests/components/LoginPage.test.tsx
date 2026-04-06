@@ -34,6 +34,8 @@ import { apiService } from '../../services/apiService.config';
 import { localStorageService } from '../../services/localStorageService';
 
 const mockUser: UserProfile = {
+    shipperId: null,
+    carrierId: null,
     id: 'user-123',
     email: 'admin@booster.cl',
     name: 'Admin User',
